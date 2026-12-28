@@ -1,0 +1,117 @@
+# The commands, and the options of those in reads.toml, that were looked at and left out,
+# by the reason that is given when one is asked for. What is in neither file was not
+# reviewed.
+
+"it writes, moves or deletes a file, and this connection only reads" = [
+  "cp", "mv", "rm", "rmdir", "mkdir", "touch", "ln", "install", "truncate", "dd", "tee",
+  "split", "csplit", "shred", "rsync", "patch", "gzip", "gunzip", "bzip2", "xz", "zstd",
+  "zip", "sponge", "mktemp", "mkfifo", "nano", "vi", "vim", "ed", "emacs", "logrotate",
+  "find -delete", "find -fprint", "find -fprint0", "find -fprintf", "find -fls",
+  "sort -o", "sort --output", "sed -i", "sed --in-place", "tree -o", "ss -D",
+  "tar -x", "tar --extract", "tar -c", "tar --create", "journalctl --cursor-file",
+  "airflow pools export", "airflow dags show --save", "airflow dags show -s",
+  "sar -o", "sort -T", "sort --temporary-directory", "lsof -D", "iconv -o",
+  "iconv --output",
+]
+"it changes the machine, and this connection only reads" = [
+  "chmod", "chown", "chgrp", "setfacl", "chattr", "mkfs", "fdisk", "parted", "umount",
+  "swapoff", "useradd", "usermod", "userdel", "groupadd", "passwd", "chpasswd", "sysctl",
+  "ufw", "iptables", "nft", "modprobe", "apt", "apt-get", "dnf", "yum", "snap", "pip",
+  "pip3", "reboot", "shutdown", "poweroff", "halt", "init", "service", "supervisorctl",
+  "kill", "killall", "pkill", "renice", "at", "batch", "wall", "write", "logger",
+  "systemctl start", "systemctl stop", "systemctl restart", "systemctl reload",
+  "systemctl try-restart", "systemctl reload-or-restart", "systemctl kill",
+  "systemctl enable", "systemctl disable", "systemctl mask", "systemctl unmask",
+  "systemctl edit", "systemctl set-property", "systemctl daemon-reload",
+  "systemctl daemon-reexec", "systemctl reset-failed", "systemctl isolate",
+  "systemctl reboot", "systemctl poweroff", "systemctl halt", "systemctl suspend",
+  "systemctl set-environment", "systemctl unset-environment", "systemctl link",
+  "journalctl --rotate", "journalctl --flush", "journalctl --sync",
+  "journalctl --vacuum-size", "journalctl --vacuum-time", "journalctl --vacuum-files",
+  "dmesg -D", "dmesg -E", "dmesg -c", "dmesg -C", "dmesg --clear", "dmesg --read-clear", "dmesg -n",
+  "date -s", "date --set", "ss -K", "ss --kill", "fuser -k", "fuser --kill",
+  "crontab -e", "crontab -r", "hostnamectl set-hostname", "timedatectl set-time",
+  "timedatectl set-timezone", "timedatectl set-ntp", "resolvectl flush-caches",
+  "resolvectl dns", "resolvectl domain",
+]
+"it runs whatever it is given, which nobody has reviewed" = [
+  "bash", "sh", "dash", "zsh", "eval", "exec", "source", ".", "python", "python3", "perl",
+  "ruby", "node", "php", "xargs", "parallel", "env", "nohup", "watch", "time", "screen",
+  "tmux", "strace", "gdb", "make", "for", "while", "if", "do", "done", "then", "function",
+  "gawk", "mawk", "nawk", "expect", "script", "ssh", "chroot", "nsenter", "unshare",
+  "find -exec", "find -execdir", "find -ok", "find -okdir", "sort --compress-program",
+  "awk -f", "awk --file", "sed -f", "sed --file", "jq -f", "jq --from-file", "man",
+]
+"nothing runs as another user" = ["sudo", "su", "doas", "runuser", "pkexec"]
+"it goes to another system, with what nobody has reviewed" = [
+  "curl", "wget", "scp", "sftp", "ftp", "telnet", "socat", "ncat", "aws", "az", "gcloud",
+  "kubectl", "systemctl -H", "systemctl --host", "systemctl -M", "systemctl --machine",
+  "journalctl -M", "journalctl --machine",
+]
+"a database has a connection of its own" = [
+  "psql", "mysql", "mariadb", "sqlite3", "sqlcmd", "db2", "sqlplus", "mongosh",
+  "airflow db shell",
+]
+"it was not reviewed yet: the owner can ask for it" = ["docker", "podman", "git", "openssl"]
+"it never ends: tail -n, or journalctl -n, brings the last lines, and it can be asked again" = [
+  "tail -f", "tail -F", "tail --follow", "tail --retry", "journalctl -f",
+  "journalctl --follow", "dmesg -w", "dmesg --follow",
+]
+"it repeats itself until somebody stops it: ask for it again, or vmstat 1 5 tells of five seconds" = [
+  "lsof -r", "free -s",
+]
+"it waits for somebody at a keyboard: cat, head -n, tail -n or sed -n '10,20p' bring what is in a file" = [
+  "less", "more", "most", "htop",
+]
+"a connection already gives each request its time, and stops it" = ["timeout", "sleep", "nice", "ionice"]
+"it follows links, and one could lead to a file with a secret: -r does the same without them" = [
+  "grep -R", "grep --dereference-recursive", "egrep -R", "fgrep -R",
+]
+"it takes the names of the files from inside another: give them in the command" = [
+  "grep -f", "grep --file", "grep --exclude-from", "wc --files0-from", "sort --files0-from",
+  "du --files0-from", "du -X", "du --exclude-from", "find -files0-from", "file -f",
+  "date -f", "dig -f", "tree --fromfile", "tar -T", "tar --files-from",
+]
+"it reads the files of two whole folders, and one could hold a secret: find, ls or du say what is in each" = [
+  "diff -r", "diff --recursive",
+]
+"it shows what each process was given in its environment, and that has passwords" = [
+  "printenv", "set", "export", "declare", "systemctl show-environment", "ps e",
+]
+"zcat, bzcat and xzcat give what is in the file, and grep goes after a | of it" = ["zgrep", "zegrep", "zfgrep", "zless", "zmore", "zdiff", "bzgrep", "xzgrep"]
+"echo does the same here" = ["printf"]
+"its second file is one that it writes: od, or hexdump -C, do the same" = ["xxd"]
+"it changes Airflow, and this connection only reads" = [
+  "airflow dags trigger", "airflow dags pause", "airflow dags unpause",
+  "airflow dags delete", "airflow dags reserialize", "airflow backfill create",
+  "airflow tasks clear", "airflow assets materialize", "airflow pools set",
+  "airflow pools delete", "airflow pools import", "airflow teams create",
+  "airflow teams delete", "airflow db reset", "airflow db migrate", "airflow db downgrade",
+  "airflow db clean", "airflow db export-archived", "airflow db drop-archived",
+  "airflow db-manager reset", "airflow db-manager migrate", "airflow db-manager downgrade",
+  "airflow rotate-fernet-key", "airflow config update", "airflow scheduler",
+  "airflow triggerer", "airflow dag-processor", "airflow api-server", "airflow standalone",
+  "airflow kerberos", "airflow connections add", "airflow connections delete",
+  "airflow connections import", "airflow connections create-default-connections",
+  "airflow variables set", "airflow variables delete", "airflow variables import",
+]
+"with a number it means a session, and with a name a group: ask for one with --sid or --group" = [
+  "ps -g",
+]
+"it leaves out, with no word of it, the runs started by hand: ask for all of them, and grep a date" = [
+  "airflow dags list-runs -s", "airflow dags list-runs --start-date",
+  "airflow dags list-runs -e", "airflow dags list-runs --end-date",
+]
+"it shows passwords, or may" = [
+  "airflow variables list", "airflow variables get", "airflow variables export",
+  "airflow connections list", "airflow connections get", "airflow connections export",
+  "airflow connections test", "airflow config list", "airflow config get-value",
+  "airflow info", "airflow tasks render",
+]
+"it loads every DAG at once, which can take much of the server's memory: airflow dags overview says which there are, with their schedule and their last run" = [
+  "airflow dags list", "airflow dags report",
+]
+"it runs the code of the DAG: airflow tasks states-for-dag-run says its tasks" = [
+  "airflow tasks list", "airflow tasks test", "airflow dags test",
+  "airflow dags list-import-errors -l", "airflow dags list-import-errors --local",
+]

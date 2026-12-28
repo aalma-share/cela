@@ -1,0 +1,5 @@
+# ibm_db has the files of its maker for each Python that Cela runs with.
+ibm_db==3.4.0 \
+    --hash=sha256:470e0decdd5441a6f3d4557deb0d9ec20895fbb23c4e2d307fadd09742a8cca7 \
+    --hash=sha256:f96b6d7d6058a14816e12eebc762dbd4328640a750c29a1f8b1d204c63b9b3ff \
+    --hash=sha256:79c377a2d943f9ded2dcec5eece5a64a3c08a225a303819b051cf389046d42aa

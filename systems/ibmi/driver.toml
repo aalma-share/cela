@@ -1,0 +1,20 @@
+# What an IBM i is reached with: IBM's driver, which is of Java, a Java of Cela's own,
+# and what lets Python call it, whose files are in requirements.txt.
+name = "JT400"
+version = "21.0.7"
+maker = "IBM, with the Java of the Eclipse Foundation"
+licence = "IBM Public License 1.0. The Java: GPL 2 with the Classpath Exception. JPype1: Apache 2.0"
+module = "jpype"
+size = "66 MB"
+page = "github.com/IBM/JTOpen"
+
+[[file]]
+name = "jt400.jar"
+address = "https://repo1.maven.org/maven2/net/sf/jt400/jt400/21.0.7/jt400-21.0.7.jar"
+sha256 = "d2c06bba78d20b4733a3fabc9fe6ccabac337f7298bea95c6766108fa0b420f8"
+
+[[file]]
+name = "java"
+address = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip"
+sha256 = "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25"
+unpacked = true

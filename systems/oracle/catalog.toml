@@ -1,0 +1,60 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "Oracle"
+group = "Databases"
+about = "A database of Oracle, 12.1 or later"
+environment = true
+usage = '--file <a .sql with one statement> [--rows <how many, up to 5000>]'
+seconds = 300
+driver = "oracle"
+reads = [
+  "Any SELECT or WITH: the tables, the views and the functions that its login can read, also as they were before",
+  "The catalogue: the views ALL_, DBA_ and V$, and the code of an object with DBMS_METADATA.GET_DDL",
+  "The plans, the statistics and what is running now, with what others run: DBMS_XPLAN.DISPLAY_CURSOR, the reports of SQL Monitor, AWR and ASH",
+  "Another database by a link, if it is on the connection's list",
+]
+never = [
+  "Change data or an object: no statement but a read, in a transaction that only reads, and nothing is ever saved",
+  "Show the hash of a password, or the password of a link",
+  "Open a file or a web address, send a mail, or run a job",
+  "Hold a lock that stops others",
+]
+
+[[field]]
+key = "server"
+label = "Server"
+example = "dw.example.com"
+
+[[field]]
+key = "port"
+label = "Port"
+optional = true
+example = "1521"
+help = "Left empty, 1521. With encryption it is usually another, such as 2484."
+
+[[field]]
+key = "database"
+label = "Service"
+listed = true
+example = "DWPROD"
+help = "The service name, as your own client has it. If it only has a SID, write that."
+
+[[field]]
+key = "user"
+label = "Login"
+example = "reader"
+
+[[field]]
+key = "encryption"
+label = "Encryption"
+optional = true
+choices = ["checked", "unchecked", "none"]
+help = "checked: the server proves who it is. unchecked: encrypted, but another could pass for it. none: what is read goes in the clear, and the password does not."
+
+[[field]]
+key = "database_links"
+label = "Database links it may read"
+list = true
+listed = true
+optional = true
+example = "SALES, ARCHIVE.EXAMPLE.COM"
+help = "With commas, as they go after the @. Each one is another database, maybe of another environment, so none is read unless it is here."

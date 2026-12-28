@@ -1,0 +1,8 @@
+# What Db2 is reached with. requirements.txt has its files.
+name = "ibm_db"
+version = "3.4.0"
+maker = "IBM"
+licence = "Apache 2.0, and IBM's own terms for the client of Db2 that it brings"
+module = "ibm_db"
+size = "28 MB"
+page = "ibm.com/docs/en/db2/11.5.x?topic=applications-python"

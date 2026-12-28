@@ -1,0 +1,470 @@
+{
+  "let_through": [
+    [
+      "the simplest",
+      "SELECT 1 AS ok, CURRENT SERVER AS srv FROM sysibm.sysdummy1"
+    ],
+    [
+      "one that ends in ;",
+      "SELECT 1 FROM sysibm.sysdummy1;",
+      "SELECT 1 FROM sysibm.sysdummy1"
+    ],
+    [
+      "a VALUES",
+      "VALUES (CURRENT TIMESTAMP, SESSION_USER)"
+    ],
+    [
+      "WITH UR",
+      "SELECT c FROM lib.t WITH UR"
+    ],
+    [
+      "WITH NC",
+      "SELECT c FROM lib.t WITH NC"
+    ],
+    [
+      "a WITH, and WITH UR",
+      "WITH c AS (SELECT c FROM lib.t) SELECT * FROM c WITH UR"
+    ],
+    [
+      "a WITH called like an isolation",
+      "WITH rs AS (SELECT c FROM lib.t), rr (c) AS (SELECT c FROM rs) SELECT * FROM rr"
+    ],
+    [
+      "how many rows",
+      "SELECT c FROM lib.t ORDER BY c FETCH FIRST 20 ROWS ONLY"
+    ],
+    [
+      "how many rows, the other way",
+      "SELECT c FROM lib.t LIMIT 20 OFFSET 5"
+    ],
+    [
+      "REPLACE",
+      "SELECT REPLACE(c, CHR(9), ' ') AS c FROM lib.t"
+    ],
+    [
+      "TRANSLATE",
+      "SELECT COUNT(*) FROM lib.t WHERE TRANSLATE(SUBSTRING(c, 1, 3), 'XXXXX', 'abcde') = 'XXX'"
+    ],
+    [
+      "a text with no code page",
+      "SELECT CAST(c AS CHAR(10) CCSID 37) AS c FROM lib.t"
+    ],
+    [
+      "a date of an old table",
+      "SELECT DATE(TIMESTAMP_FORMAT(CHAR(19000000 + t.date1), 'YYYYMMDD')) FROM lib.t AS t WHERE t.date1 > 0"
+    ],
+    [
+      "names with #, $ and @",
+      "SELECT cust#, amt$, @key FROM lib.file@1"
+    ],
+    [
+      "names with accents",
+      "SELECT étage, \"ÉTAGE NEUF\" FROM lib.hôtel"
+    ],
+    [
+      "the last number of a sequence",
+      "SELECT PREVIOUS VALUE FOR lib.seq FROM sysibm.sysdummy1"
+    ],
+    [
+      "the last number, as before",
+      "SELECT PREVVAL FOR lib.seq FROM sysibm.sysdummy1"
+    ],
+    [
+      "columns called like words",
+      "SELECT \"KEEP\", comment, label, load, \"UPDATE\" FROM lib.t WITH UR"
+    ],
+    [
+      "a function called like a change",
+      "SELECT INSERT('abc', 1, 1, 'x') FROM lib.t"
+    ],
+    [
+      "the catalogue",
+      "SELECT i.index_name, k.column_name FROM qsys2.sysindexes i JOIN qsys2.syskeys k ON k.index_name = i.index_name WHERE i.table_name = 'ORDERS'"
+    ],
+    [
+      "the columns of a table, with their texts",
+      "SELECT column_name, data_type, length, column_text FROM qsys2.syscolumns WHERE table_schema = 'LIB' AND table_name = 'T'"
+    ],
+    [
+      "the code of a view and of a procedure",
+      "SELECT v.view_definition, (SELECT routine_definition FROM qsys2.sysroutines WHERE routine_name = 'P') FROM qsys2.sysviews v"
+    ],
+    [
+      "the jobs that run now, with what they run",
+      "SELECT job_name, authorization_name, cpu_time, sql_statement_text FROM TABLE(qsys2.active_job_info(detailed_info => 'ALL')) AS j ORDER BY cpu_time DESC"
+    ],
+    [
+      "the log of a job",
+      "SELECT ordinal_position, message_id, message_text FROM TABLE(qsys2.joblog_info('*')) AS j"
+    ],
+    [
+      "the history log",
+      "SELECT message_timestamp, message_text FROM TABLE(qsys2.history_log_info(CURRENT TIMESTAMP - 1 HOUR)) AS h"
+    ],
+    [
+      "the messages of the operator",
+      "SELECT message_id, message_text FROM qsys2.message_queue_info WHERE message_queue_name = 'QSYSOPR'"
+    ],
+    [
+      "the objects of a library",
+      "SELECT objname, objtype, objsize, last_used_timestamp FROM TABLE(qsys2.object_statistics('LIB', '*FILE')) AS o"
+    ],
+    [
+      "what a spooled file says",
+      "SELECT spooled_data FROM TABLE(systools.spooled_file_data(job_name => '123456/QUSER/QZDASOINIT', spooled_file_name => 'QPJOBLOG')) AS s"
+    ],
+    [
+      "who holds a lock",
+      "SELECT job_name, lock_state, lock_status FROM qsys2.object_lock_info WHERE object_name = 'T'"
+    ],
+    [
+      "the state of the system",
+      "SELECT * FROM TABLE(qsys2.system_status()) AS s"
+    ],
+    [
+      "a journal",
+      "SELECT entry_timestamp, journal_entry_type, object FROM TABLE(qsys2.display_journal('LIB', 'QSQJRN')) AS j"
+    ],
+    [
+      "what waits in a queue, and stays there",
+      "SELECT message_data FROM TABLE(qsys2.data_queue_entries('Q', 'LIB')) AS q"
+    ],
+    [
+      "what ran, from the cache of the plans",
+      "SELECT * FROM qsys2.sysixadv ORDER BY times_advised DESC"
+    ],
+    [
+      "a JSON",
+      "SELECT j.id FROM lib.t, JSON_TABLE(c, 'lax $' COLUMNS (id INTEGER PATH 'lax $.id')) AS j"
+    ],
+    [
+      "a list in one line",
+      "SELECT k, LISTAGG(c, ', ') WITHIN GROUP (ORDER BY c) FROM lib.t GROUP BY k"
+    ],
+    [
+      "a tree",
+      "SELECT level, c FROM lib.t START WITH p IS NULL CONNECT BY PRIOR id = p"
+    ],
+    [
+      "a text with its length in millions",
+      "SELECT CAST(c AS CLOB(1M)), LISTAGG(CAST(c AS CLOB(512k)), ',') FROM lib.t"
+    ],
+    [
+      "a WITH as for SQL Server",
+      ";WITH c AS (SELECT c FROM lib.t) SELECT * FROM c",
+      "WITH c AS (SELECT c FROM lib.t) SELECT * FROM c"
+    ],
+    [
+      "counters that only who asks sees from zero",
+      "SELECT * FROM TABLE(QSYS2.ACTIVE_JOB_INFO(RESET_STATISTICS => 'YES')) AS j, TABLE(QSYS2.SYSTEM_STATUS('YES')) AS s"
+    ],
+    [
+      "the jobs that wait to start, of one program",
+      "SELECT * FROM TABLE(QSYS2.PRESTART_JOB_STATISTICS('QUSRWRK', 'QSYS', 'QZDASOINIT')) AS p"
+    ],
+    [
+      "the jobs that wait to start, whatever goes wrong",
+      "SELECT * FROM TABLE(QSYS2.PRESTART_JOB_STATISTICS('Q', 'QSYS', 'P', IGNORE_ERRORS => 'YES')) AS p"
+    ],
+    [
+      "two files compared",
+      "SELECT * FROM TABLE(QSYS2.COMPARE_FILE(LIBRARY1 => 'L', FILE1 => 'F', LIBRARY2 => 'M', FILE2 => 'F', COMPARE_ATTRIBUTES => 'NO', COMPARE_DATA => 'YES')) AS c, TABLE(COMPARE_FILE('L', 'F', 'M', 'F')) AS d"
+    ],
+    [
+      "only what is already saved",
+      "SELECT c FROM lib.t WITH CS"
+    ],
+    [
+      "a UNION in parentheses",
+      "(SELECT 1 FROM lib.t) UNION ALL (SELECT 2 FROM lib.t)"
+    ],
+    [
+      "a text with what is not let through",
+      "SELECT c FROM lib.t WHERE c = 'DELETE FROM other.s.t; QCMDEXC' -- DROP",
+      "SELECT c FROM lib.t WHERE c = 'DELETE FROM other.s.t; QCMDEXC'  "
+    ],
+    [
+      "a text with no code page, read as another type",
+      "SELECT INTERPRET(CAST(c AS BINARY(10)) AS CHAR(10) CCSID 37) FROM lib.t"
+    ],
+    [
+      "a message of MQ that stays in its queue",
+      "SELECT MQREAD() FROM sysibm.sysdummy1"
+    ],
+    [
+      "whether another system answers",
+      "SELECT * FROM TABLE(systools.ping('as400.example.com')) AS p"
+    ],
+    [
+      "the jobs that wait to start",
+      "SELECT * FROM TABLE(qsys2.prestart_job_statistics('QUSRWRK')) AS p"
+    ],
+    [
+      "braces in a text",
+      "SELECT '{fn NOW()}' FROM lib.t"
+    ],
+    [
+      "a comment inside another",
+      "SELECT 1 FROM lib.t /* /* */ , QCMDEXC('X') -- */",
+      "SELECT 1 FROM lib.t  "
+    ]
+  ],
+  "refused": [
+    [
+      "a DELETE",
+      "DELETE FROM lib.t WHERE id = 1"
+    ],
+    [
+      "an UPDATE",
+      "UPDATE lib.t SET c = 1"
+    ],
+    [
+      "an INSERT",
+      "INSERT INTO lib.t (c) VALUES (1)"
+    ],
+    [
+      "a DELETE after a WITH",
+      "WITH c AS (SELECT id FROM lib.t) DELETE FROM lib.t WHERE id IN (SELECT id FROM c)"
+    ],
+    [
+      "two statements",
+      "SELECT 1 AS n FROM lib.t; DELETE FROM lib.t"
+    ],
+    [
+      "a number that runs into a word",
+      "SELECT 1e0DELETE FROM lib.t"
+    ],
+    [
+      "a return alone",
+      "SELECT 1 AS n --\r'\nDELETE FROM lib.t --'"
+    ],
+    [
+      "a procedure",
+      "CALL lib.p()"
+    ],
+    [
+      "a procedure after a WITH",
+      "WITH c AS (SELECT 1 FROM sysibm.sysdummy1) CALL qsys2.qcmdexc('CRTLIB X')"
+    ],
+    [
+      "a command in the place of a statement",
+      "CL: CRTLIB X"
+    ],
+    [
+      "a GRANT",
+      "GRANT SELECT ON lib.t TO someone"
+    ],
+    [
+      "what an INSERT brings",
+      "SELECT * FROM FINAL TABLE (INSERT INTO lib.t VALUES (1))"
+    ],
+    [
+      "what an UPDATE brings",
+      "SELECT * FROM FINAL TABLE (UPDATE lib.t SET c = 1)"
+    ],
+    [
+      "what a DELETE brings",
+      "SELECT * FROM OLD TABLE (DELETE FROM lib.t)"
+    ],
+    [
+      "a table locked",
+      "LOCK TABLE lib.t IN EXCLUSIVE MODE"
+    ],
+    [
+      "a number of a sequence",
+      "SELECT NEXT VALUE FOR lib.seq FROM sysibm.sysdummy1"
+    ],
+    [
+      "a number of a sequence, as before",
+      "SELECT NEXTVAL FOR lib.seq FROM sysibm.sysdummy1"
+    ],
+    [
+      "locks that stay",
+      "SELECT c FROM lib.t WITH RR USE AND KEEP EXCLUSIVE LOCKS"
+    ],
+    [
+      "the isolation that locks what it read",
+      "SELECT c FROM (SELECT c FROM lib.t WITH RS) AS x"
+    ],
+    [
+      "locks that stay, of one row at a time",
+      "SELECT c FROM lib.t WITH CS KEEP LOCKS"
+    ],
+    [
+      "a number that runs into a word of one letter and more",
+      "SELECT 1M$x FROM lib.t"
+    ],
+    [
+      "counters that everybody sees, to zero",
+      "SELECT * FROM TABLE(QSYS2.PRESTART_JOB_STATISTICS('QUSRWRK', 'QSYS', 'QZDASOINIT', 'YES')) AS p"
+    ],
+    [
+      "counters that everybody sees, to zero, by name",
+      "SELECT * FROM TABLE(QSYS2.\"PRESTART_JOB_STATISTICS\"('QUSRWRK', \"RESET_STATISTICS\" => 'YES')) AS p"
+    ],
+    [
+      "counters that everybody sees, to zero, after another function",
+      "SELECT * FROM TABLE(QSYS2.PRESTART_JOB_STATISTICS(UPPER('a'), 'QSYS', 'P', 'YES')) AS p"
+    ],
+    [
+      "a file of another system, compared",
+      "SELECT * FROM TABLE(QSYS2.COMPARE_FILE('L', 'F', RDB2 => 'OTHER')) AS c"
+    ],
+    [
+      "a file of another system, compared, by its place",
+      "SELECT * FROM TABLE(QSYS2.COMPARE_FILE('L', 'F', 'M', 'F', 'OTHER')) AS c"
+    ],
+    [
+      "a file of another system, compared, in quotes",
+      "SELECT * FROM TABLE(QSYS2.\"COMPARE_FILE\"('L', 'F', \"RDB2\" => 'OTHER')) AS c"
+    ],
+    [
+      "a file of another system, behind a name that closes",
+      "SELECT * FROM (VALUES ('F', 'OTHER')) AS x (\"F)\", r), TABLE(QSYS2.COMPARE_FILE('L', 'F', 'M', x.\"F)\", RDB2 => x.r)) AS c"
+    ],
+    [
+      "a file of another system, behind a name with an arrow",
+      "SELECT * FROM (VALUES ('OTHER')) AS x (\"A=>B\"), TABLE(QSYS2.COMPARE_FILE('L', 'F', 'M', 'F', x.\"A=>B\")) AS c"
+    ],
+    [
+      "counters that everybody sees, to zero, behind a name that closes",
+      "SELECT * FROM (VALUES ('Q')) AS x (\"Q)\"), TABLE(QSYS2.PRESTART_JOB_STATISTICS(x.\"Q)\", 'QSYS', 'P', 'YES')) AS p"
+    ],
+    [
+      "a file of another system, in quotes with a space",
+      "SELECT * FROM TABLE(QSYS2.\"COMPARE_FILE \"('L', 'F', 'M', 'F', RDB2 => 'OTHER')) AS c"
+    ],
+    [
+      "rows held to change them",
+      "SELECT c FROM lib.t FOR UPDATE OF c"
+    ],
+    [
+      "a command",
+      "SELECT QCMDEXC('CRTLIB X') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a command, in quotes",
+      "SELECT QSYS2.\"QCMDEXC\"('CRTLIB X') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a command for each row",
+      "SELECT QSYS2.QCMDEXC('DLTF ' CONCAT objname) FROM TABLE(qsys2.object_statistics('LIB', '*FILE')) AS o"
+    ],
+    [
+      "a web address",
+      "SELECT QSYS2.HTTP_GET('http://example.com', '') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a web address, with all that it says",
+      "SELECT * FROM TABLE(QSYS2.HTTP_POST_VERBOSE('http://example.com', 'a')) AS h"
+    ],
+    [
+      "a web address, as before",
+      "SELECT SYSTOOLS.HTTPGETCLOB('http://example.com', '') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a web address, with its way as a text",
+      "SELECT SYSTOOLS.HTTPCLOB('GET', 'http://example.com') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a mail",
+      "SELECT SYSTOOLS.SEND_EMAIL('a@example.com', 'x', 'y') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a table of another system",
+      "SELECT * FROM other.lib.t"
+    ],
+    [
+      "a table of another system, in quotes",
+      "SELECT * FROM \"OTHER\".\"LIB\".\"T\""
+    ],
+    [
+      "a table of another system, after a comma",
+      "SELECT 1 FROM lib.t AS a, other.lib.t AS b"
+    ],
+    [
+      "a name written by its numbers",
+      "SELECT U&\"QCMD\\0045XC\"('X') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a name with a letter that the system may change",
+      "SELECT \"QCMDEXÇ\"('X'), \"QCMDEX​C\"('X') FROM sysibm.sysdummy1"
+    ],
+    [
+      "nothing that runs",
+      "-- a comment"
+    ],
+    [
+      "what a password protects",
+      "SELECT DECRYPT_CHAR(c, 'x') FROM lib.t"
+    ],
+    [
+      "the hint of a password",
+      "SELECT GETHINT(c) FROM lib.t"
+    ],
+    [
+      "the variables of a job",
+      "SELECT * FROM qsys2.environment_variable_info"
+    ],
+    [
+      "a variable of a job",
+      "SELECT SYSTOOLS.GETENV('X') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a file of the server",
+      "SELECT * FROM TABLE(QSYS2.IFS_READ('/home/x')) AS f"
+    ],
+    [
+      "a file of the server, in bytes",
+      "SELECT * FROM TABLE(QSYS2.IFS_READ_BINARY('/home/x')) AS f"
+    ],
+    [
+      "a file of the server, as a value",
+      "SELECT GET_CLOB_FROM_FILE('/home/x') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a file that is deleted",
+      "SELECT SYSTOOLS.IFS_UNLINK('/home/x') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a file that is written",
+      "SELECT SYSTOOLS.GENERATE_PDF('123456/U/J', 'F', 1, '/home/x.pdf') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a message that is taken",
+      "SELECT * FROM TABLE(QSYS2.RECEIVE_DATA_QUEUE('Q', 'LIB')) AS d"
+    ],
+    [
+      "a message that is sent",
+      "SELECT MQSEND('hello') FROM sysibm.sysdummy1"
+    ],
+    [
+      "an answer to a message",
+      "SELECT SYSTOOLS.REPLY_INQUIRY_MESSAGES('CPA0701', 'C') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a login that is changed",
+      "SELECT * FROM TABLE(SYSTOOLS.CHANGE_USER_PROFILE(P_USER_NAME => 'U', P_STATUS => '*DISABLED')) AS c"
+    ],
+    [
+      "a message that is taken from MQ",
+      "SELECT MQRECEIVE() FROM sysibm.sysdummy1"
+    ],
+    [
+      "an entry of an index that is taken out",
+      "SELECT * FROM TABLE(QSYS2.REMOVE_USER_INDEX_ENTRY('I', 'LIB', 'EQ', 'x')) AS r"
+    ],
+    [
+      "a receiver that is joined to a journal",
+      "SELECT * FROM TABLE(QSYS2.ASSOCIATE_JOURNAL_RECEIVER('LIB', 'J')) AS a"
+    ],
+    [
+      "a function that is created",
+      "SELECT QSYS2.CREATE_DATA_JOURNAL_READER('LIB', 'T') FROM sysibm.sysdummy1"
+    ],
+    [
+      "counters set to zero",
+      "SELECT * FROM TABLE(QSYS2.PRESTART_JOB_STATISTICS('QUSRWRK', RESET_STATISTICS => 'YES')) AS p"
+    ]
+  ]
+}

@@ -1,0 +1,82 @@
+"""Where everything of Cela's is, inside one folder."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+# The folder this program runs from: cela/program/<version>/.
+PROGRAM = Path(__file__).resolve().parent.parent
+
+
+@dataclass(frozen=True)
+class Folders:
+    """The paths inside one `cela` folder. Nothing here makes or reads any of them."""
+
+    root: Path
+
+    @property
+    def program(self) -> Path:
+        return self.root / "program"
+
+    @property
+    def drivers(self) -> Path:
+        """The makers' libraries, one folder for each driver and version."""
+        return self.root / "drivers"
+
+    @property
+    def config(self) -> Path:
+        return self.root / "config"
+
+    @property
+    def app_file(self) -> Path:
+        return self.config / "app.toml"
+
+    @property
+    def connections(self) -> Path:
+        return self.config / "connections"
+
+    @property
+    def before(self) -> Path:
+        """Every connection file a change replaced, by its day."""
+        return self.config / "before"
+
+    @property
+    def temp(self) -> Path:
+        return self.root / "temp"
+
+    @property
+    def running(self) -> Path:
+        """One folder for each request that runs now."""
+        return self.temp / "run"
+
+    @property
+    def logs(self) -> Path:
+        return self.root / "logs"
+
+    @property
+    def activity(self) -> Path:
+        return self.logs / "activity"
+
+    @property
+    def activity_lock(self) -> Path:
+        """Held while a line of the activity is written."""
+        return self.logs / "activity.lock"
+
+    @property
+    def answers(self) -> Path:
+        return self.logs / "answers"
+
+    @property
+    def history(self) -> Path:
+        """What is over 30 days old: `activity` and `answers`, by the month."""
+        return self.logs / "history"
+
+    @property
+    def leftovers(self) -> tuple[Path, ...]:
+        """What earlier versions kept there, and nothing uses any more."""
+        repositories = self.connections / "repositories.toml"
+        return self.root / "keys", self.root / "channel", repositories
+
+
+def here() -> Folders:
+    """Returns this machine's `cela` folder, in the home folder of the account."""
+    return Folders(Path.home() / "cela")

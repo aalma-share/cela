@@ -1,0 +1,21 @@
+# The commands of Azure DevOps that are named as a read and were left out, by the reason
+# that is given when one is asked for. Anything that is in neither file was not reviewed.
+
+"its answer has a credential, or may have one" = [
+  "devops service-endpoint show",
+]
+"az rest reads the same, by its address" = [
+  "devops invoke",
+]
+"it writes a file on this machine" = [
+  "artifacts universal download",
+  "pipelines runs artifact download",
+]
+"it asks outside this organization" = [
+  "devops extension search",
+]
+"it is about moving repositories to GitHub, and was not followed to the end" = [
+  "devops migrations list",
+  "devops migrations pipelines list",
+  "devops migrations status",
+]

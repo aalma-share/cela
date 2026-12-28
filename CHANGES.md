@@ -1,0 +1,15 @@
+# Changes
+
+What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
+
+## 1.0.0
+
+The first version published.
+
+- `cela ask` does the work and ends: nothing is left running, and there is nothing to configure but the connections. Several requests run at the same time, and a slow one holds nobody.
+- **It only reads**: SQL Server, Azure SQL, Oracle, Db2, IBM i, PostgreSQL, MongoDB, Azure with its Data Factory, Azure DevOps, Jira, Linux servers with their Airflow, and a check of the network.
+- A request ends by itself after 100 seconds, before the program of the agent cuts it. With `--seconds 300` it has up to 5 minutes. One that is cut halfway leaves nothing running, and the next request writes how it ended.
+- **SQL goes in a file**, and so does a command of MongoDB: `cela ask dw-dev --file query.sql`. The other systems take what is asked after the connection, or in a file, which is needed if it has any of `& | < > ^ %` or `"`.
+- A read of a database brings 200 rows, or up to 5,000 with `--rows`, however wide they are. A statement may have up to 1 MB.
+- `--file` takes no file whose name says that it holds a secret, nor one of another machine. A file with such a name in a repository of Azure DevOps does not come either.
+- **It is installed with one line in PowerShell**, with no administrator, and the same line brings a newer version. The page says when there is one and what it brings. On a machine that does not reach GitHub, one file carried by hand does the same.

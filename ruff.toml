@@ -1,0 +1,17 @@
+# Line length is ruff's default (88).
+
+[lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes: unused imports and names, undefined names
+    "I",    # import order: standard library, third-party, local
+    "N",    # PEP 8 naming
+    "B",    # likely bugs
+    "SIM",  # simpler equivalents
+    "C90",  # function complexity
+]
+
+[lint.mccabe]
+# A function past this many branches is usually doing two jobs.
+max-complexity = 10

@@ -1,0 +1,8 @@
+# What MongoDB is reached with. requirements.txt has its files.
+name = "pymongo"
+version = "4.20.2"
+maker = "MongoDB"
+licence = "Apache 2.0"
+module = "pymongo, bson.json_util, dns.resolver"
+size = "1 MB"
+page = "www.mongodb.com/docs/languages/python/pymongo-driver"

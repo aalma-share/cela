@@ -1,0 +1,8 @@
+# pymongo has a file for each Python that Cela runs with. dnspython is what finds the
+# servers of an address of Atlas, which says only the name of the cluster.
+pymongo==4.20.2 \
+    --hash=sha256:4a35ec54f1fb6428711c9a7eb980ae51c706fad44909cd02b58ad327bbb09aea \
+    --hash=sha256:c7b137d91f1ff40393dbe0b89b4d74ab5d8914f295b937a3fe40177ff1b8035f \
+    --hash=sha256:22cabe06f74933be11f6f6747215b8bb8b2b391c198eee158140a979646cd225
+dnspython==2.9.2 \
+    --hash=sha256:af15f7d385a6ae2fb35a796fde2138004c8c42c7389090e2addc83e3b3340fd8

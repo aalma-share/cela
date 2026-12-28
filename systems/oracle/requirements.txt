@@ -1,0 +1,14 @@
+# oracledb and cffi have the files of their makers for each Python that Cela runs with.
+# cryptography is what protects the password on the way, and it asks for cffi.
+oracledb==26.2.0 \
+    --hash=sha256:87361bf03069f3f510aab86d57bdae9db3039c53ab89e617ee5f062b2e367189 \
+    --hash=sha256:4bb4e2d9834832bc2b905801440c15c1ec7256bdec4fc8ecbbd0407baec88102 \
+    --hash=sha256:9ac8300c69cc0f18bf496e0ad43eb0b655d60337d49eada5ab6933a0cea0fb74
+cryptography==51.0.1 \
+    --hash=sha256:4cff43c6fde29acf0466adca952a9be5832e08fc4486d2e2bc500578b15c4854
+cffi==2.1.1 \
+    --hash=sha256:f53e442b08449d42821fa4a4fba000095af9f62742a500f978a9f557ec44339a \
+    --hash=sha256:1aa5645c30469b09530c4ebca77ebf8f17618293c58f8549cb1a543a50236e7d \
+    --hash=sha256:3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48
+typing_extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8

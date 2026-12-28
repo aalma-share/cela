@@ -1,0 +1,574 @@
+{
+  "let_through": [
+    [
+      "a repository through rest, with its headers",
+      "rest --method get --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/commits --resource 499b84ac-1321-427f-aa17-267ca6975798 --headers X-TFS-FedAuthRedirect=Suppress --uri-parameters api-version=7.1 searchCriteria.itemVersion.version=main --query value[].commitId -o json"
+    ],
+    [
+      "a build through rest",
+      "rest --method get --url https://dev.azure.com/contoso/Example%20Project/_apis/build/builds/42 --resource 499b84ac-1321-427f-aa17-267ca6975798 --uri-parameters api-version=7.1 --query status -o tsv"
+    ],
+    [
+      "a pipeline",
+      "pipelines show --id 7 --project 'Example Project' --query name -o json"
+    ],
+    [
+      "a pull request",
+      "repos pr show --id 101 --query status -o json"
+    ],
+    [
+      "pipeline runs",
+      "pipelines runs list --pipeline-ids 7 --project P --top 5 --query [].result -o table"
+    ],
+    [
+      "pipeline runs on a branch",
+      "pipelines runs list --branch refs/heads/main --project P --top 5 --query [].id -o tsv"
+    ],
+    [
+      "pull requests",
+      "repos pr list --project P --repository app --source-branch feature/one --status active --query [].pullRequestId -o json"
+    ],
+    [
+      "a work item",
+      "boards work-item show --id 1234 --query fields -o json"
+    ],
+    [
+      "branches",
+      "repos ref list --filter heads/feature --project P --repository app --query [].name -o json"
+    ],
+    [
+      "branch policies",
+      "repos policy list --project P --query [].type.displayName -o json"
+    ],
+    [
+      "a WIQL query",
+      "boards query --wiql \"SELECT [System.Id] FROM WorkItems WHERE [System.State] = 'Active'\" --query [].id -o json"
+    ],
+    [
+      "a file of a branch",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items --resource 499b84ac-1321-427f-aa17-267ca6975798 --uri-parameters path=/dags/load_daily.py versionDescriptor.version=main versionDescriptor.versionType=branch '$format=text' api-version=7.1"
+    ],
+    [
+      "a file with its content in JSON",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items --resource 499b84ac-1321-427f-aa17-267ca6975798 --uri-parameters path=/dags/load_daily.py includeContent=true api-version=7.1 --query content -o tsv"
+    ],
+    [
+      "the files of a folder",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items --resource 499b84ac-1321-427f-aa17-267ca6975798 --uri-parameters scopePath=/dags recursionLevel=Full includeContentMetadata=true '$format=json' api-version=7.1"
+    ],
+    [
+      "what differs between two branches",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/diffs/commits --resource 499b84ac-1321-427f-aa17-267ca6975798 --uri-parameters baseVersion=main baseVersionType=branch targetVersion=dev targetVersionType=branch diffCommonCommit=true '$top=100' api-version=7.1"
+    ],
+    [
+      "a commit",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/commits/0123abc --resource 499b84ac-1321-427f-aa17-267ca6975798"
+    ],
+    [
+      "the branches through rest",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/refs?filter=heads/&api-version=7.1'"
+    ],
+    [
+      "the comments of a pull request",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/pullRequests/101/threads?api-version=7.1'"
+    ],
+    [
+      "the pipelines by their name",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/build/definitions?name=load*&api-version=7.1'"
+    ],
+    [
+      "a pipeline whole",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/build/definitions/7"
+    ],
+    [
+      "a work item with what it is linked to",
+      "boards work-item show --id 1234 --expand relations -o json"
+    ],
+    [
+      "the organization, when it is the connection's",
+      "repos pr list --org https://dev.azure.com/Contoso/ --project P"
+    ],
+    [
+      "the projects, with no project before _apis",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/projects"
+    ],
+    [
+      "a team's iterations, with the team before _apis",
+      "rest --method GET --url 'https://dev.azure.com/contoso/P/Team%20One/_apis/work/teamsettings/iterations?$timeframe=current'"
+    ],
+    [
+      "the log of a step of a run",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/build/builds/42/logs/9?startLine=1&endLine=200'"
+    ],
+    [
+      "what failed in the tests of a run",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/test/runs/5/results?outcomes=Failed&$top=20'"
+    ],
+    [
+      "in capitals, as Azure DevOps takes it",
+      "rest --method GET --url https://dev.azure.com/CONTOSO/P/_APIS/Git/Repositories/App/Items?PATH=/a.sql"
+    ],
+    [
+      "all of a wiki",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/wiki/wikis/w/pages?path=/&recursionLevel=full&includeContent=true'"
+    ],
+    [
+      "the connections to other services, by their names",
+      "devops service-endpoint list --project P --query '[].{id:id, name:name, type:type, ready:isReady}'"
+    ],
+    [
+      "what a run published, by its name",
+      "pipelines runs artifact list --run-id 5 --query '[].{id:id,name:name,type:resource.type,size:resource.properties.artifactsize}'"
+    ],
+    [
+      "the variables of a pipeline",
+      "pipelines variable list --pipeline-name load -p P"
+    ],
+    [
+      "who reviews a pull request",
+      "repos pr reviewer list --id 101"
+    ],
+    [
+      "one that has none, /src/environment.py",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/src/environment.py"
+    ],
+    [
+      "one that has none, /keys/readme.md",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/keys/readme.md"
+    ],
+    [
+      "one that has none, /docs/credentials.md",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/docs/credentials.md"
+    ],
+    [
+      "one that has none, /sql/tables/orders.key.sql",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/sql/tables/orders.key.sql"
+    ],
+    [
+      "one that has none, /src/credentials/index.ts",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/src/credentials/index.ts"
+    ],
+    [
+      "one that has none, /i18n/messages.key.json",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/i18n/messages.key.json"
+    ]
+  ],
+  "refused": [
+    [
+      "completes a pull request",
+      "repos pr complete --id 101"
+    ],
+    [
+      "votes on a pull request",
+      "repos pr set-vote --id 101 --vote approve"
+    ],
+    [
+      "the vote alias",
+      "repos pr vote --id 101 --vote 10"
+    ],
+    [
+      "invoke as a POST",
+      "devops invoke --area git --resource pullRequestThreads --route-parameters project=P repositoryId=R pullRequestId=101 --api-version 7.1 --http-method POST"
+    ],
+    [
+      "invoke as a GET, which rest covers",
+      "devops invoke --area git --resource commits --route-parameters project=P repositoryId=R --api-version 7.1 --http-method GET"
+    ],
+    [
+      "invoke into a secure file",
+      "devops invoke --area distributedtask --resource securefiles --route-parameters project=P"
+    ],
+    [
+      "invoke asking for tokens",
+      "devops invoke --area tokens --resource pats"
+    ],
+    [
+      "Azure DevOps' defaults",
+      "devops configure --defaults organization=https://dev.azure.com/other"
+    ],
+    [
+      "a token saved",
+      "devops login --organization https://dev.azure.com/contoso"
+    ],
+    [
+      "a token forgotten",
+      "devops logout"
+    ],
+    [
+      "--org would send the token to another organization",
+      "pipelines show --id 7 --org https://example.invalid/x --project P"
+    ],
+    [
+      "--organization, the long name",
+      "repos pr list --organization https://dev.azure.com/other --project P"
+    ],
+    [
+      "an organization with no value",
+      "repos pr list --organization"
+    ],
+    [
+      "two organizations",
+      "repos pr list --org https://dev.azure.com/contoso --organization https://dev.azure.com/other"
+    ],
+    [
+      "two organizations in one option",
+      "repos pr list --org https://dev.azure.com/contoso https://dev.azure.com/other"
+    ],
+    [
+      "the organization by its old address",
+      "repos pr list --org https://contoso.visualstudio.com"
+    ],
+    [
+      "--detect reads the git remote of the folder",
+      "repos pr list --detect true"
+    ],
+    [
+      "an option cut short",
+      "repos pr list --proj P"
+    ],
+    [
+      "a browser opened",
+      "repos pr show --id 101 --open"
+    ],
+    [
+      "the environment of an agent's machine",
+      "pipelines agent show --pool-id 1 --id 2 --include-capabilities"
+    ],
+    [
+      "a connection to another service, whole",
+      "devops service-endpoint show --id x"
+    ],
+    [
+      "the connections to other services, whole",
+      "devops service-endpoint list --project P"
+    ],
+    [
+      "what a run published, with the link to it",
+      "pipelines runs artifact list --run-id 5"
+    ],
+    [
+      "what a run published, brought",
+      "pipelines runs artifact download --artifact-name a --path . --run-id 5"
+    ],
+    [
+      "a pipeline started",
+      "pipelines run --name load"
+    ],
+    [
+      "a work item changed",
+      "boards work-item update --id 1 --state Closed"
+    ],
+    [
+      "a work item deleted",
+      "boards work-item delete --id 1 --yes"
+    ],
+    [
+      "a branch deleted",
+      "repos ref delete --name heads/x --object-id 1"
+    ],
+    [
+      "a variable changed",
+      "pipelines variable update --name x --value y --pipeline-id 1"
+    ],
+    [
+      "a query of a file",
+      "boards query --wiql @q.txt"
+    ],
+    [
+      "another organization through rest",
+      "rest --method get --url https://dev.azure.com/other/_apis/projects --resource 499b84ac-1321-427f-aa17-267ca6975798"
+    ],
+    [
+      "the organization's name only as a prefix",
+      "rest --method get --url https://dev.azure.com/contoso-other/_apis/projects"
+    ],
+    [
+      "the bare host",
+      "rest --method get --url https://dev.azure.com/"
+    ],
+    [
+      "the organization alone",
+      "rest --method GET --url https://dev.azure.com/contoso"
+    ],
+    [
+      "a page and not an address to read",
+      "rest --method GET --url https://dev.azure.com/contoso/P/_git/app"
+    ],
+    [
+      "another organization, encoded",
+      "rest --method GET --url https://dev.azure.com/%6fther/_apis/projects"
+    ],
+    [
+      "up to another organization",
+      "rest --method GET --url https://dev.azure.com/contoso/../other/_apis/projects"
+    ],
+    [
+      "up to another organization, encoded",
+      "rest --method GET --url https://dev.azure.com/contoso/%2e%2e/other/_apis/projects"
+    ],
+    [
+      "up to another organization, encoded twice",
+      "rest --method GET --url https://dev.azure.com/contoso/%252e%252e/other/_apis/projects"
+    ],
+    [
+      "a / written as a code",
+      "rest --method GET --url https://dev.azure.com/contoso/P%2F_apis/projects"
+    ],
+    [
+      "an address encoded twice",
+      "rest --method GET --url https://dev.azure.com/contoso/P/_apis/git/repositories/a%2520b/items"
+    ],
+    [
+      "two / together",
+      "rest --method GET --url https://dev.azure.com/contoso//_apis/projects"
+    ],
+    [
+      "a ? written as a code",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app%3Fx/items"
+    ],
+    [
+      "too much before _apis",
+      "rest --method GET --url https://dev.azure.com/contoso/a/b/c/_apis/projects"
+    ],
+    [
+      "another host",
+      "rest --method GET --url https://example.invalid/contoso/_apis/projects"
+    ],
+    [
+      "Microsoft's other hosts",
+      "rest --method GET --url https://vsrm.dev.azure.com/contoso/P/_apis/release/releases"
+    ],
+    [
+      "the organization as a host",
+      "rest --method GET --url https://contoso.visualstudio.com/_apis/projects"
+    ],
+    [
+      "Azure's management",
+      "rest --method GET --url https://management.azure.com/subscriptions/x"
+    ],
+    [
+      "http and not https",
+      "rest --method GET --url http://dev.azure.com/contoso/_apis/projects"
+    ],
+    [
+      "a user in the address",
+      "rest --method GET --url https://dev.azure.com@example.invalid/contoso/_apis/projects"
+    ],
+    [
+      "a POST",
+      "rest --method POST --url https://dev.azure.com/contoso/_apis/projects"
+    ],
+    [
+      "no method",
+      "rest --url https://dev.azure.com/contoso/_apis/projects"
+    ],
+    [
+      "a body",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/projects --body x"
+    ],
+    [
+      "the answer into a file",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/projects --output-file x"
+    ],
+    [
+      "without its login",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/projects --skip-authorization-header"
+    ],
+    [
+      "another audience",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/projects --resource https://management.azure.com"
+    ],
+    [
+      "another header",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/projects --headers X-HTTP-Method-Override=DELETE"
+    ],
+    [
+      "the header that brings a zip",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/dags --headers Accept=application/zip"
+    ],
+    [
+      "its header with another value",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/projects --headers X-TFS-FedAuthRedirect=x"
+    ],
+    [
+      "secure files",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/distributedtask/securefiles"
+    ],
+    [
+      "a group of variables through rest",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/distributedtask/variablegroups"
+    ],
+    [
+      "connections to other services through rest",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/serviceendpoint/endpoints"
+    ],
+    [
+      "hooks, with where they go",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/hooks/subscriptions"
+    ],
+    [
+      "personal tokens",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/tokens/pats"
+    ],
+    [
+      "a file by git's id",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/blobs/0123abc"
+    ],
+    [
+      "a folder by git's id",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/trees/0123abc"
+    ],
+    [
+      "what somebody attached to a work item",
+      "rest --method GET --url https://dev.azure.com/contoso/_apis/wit/attachments/1"
+    ],
+    [
+      "what a run published, through rest",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/build/builds/42/artifacts"
+    ],
+    [
+      "a signed link to a log",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/pipelines/7/runs/5/logs?$expand=signedContent'"
+    ],
+    [
+      "a signed link to a log, by its number",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/pipelines/7/runs/5/logs?$expand=1'"
+    ],
+    [
+      "a signed link, with the name encoded",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/pipelines/7/runs/5/logs?%24expand=signedContent'"
+    ],
+    [
+      "a signed link, encoded twice",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/pipelines/7/runs/5/logs?%2524expand=signedContent'"
+    ],
+    [
+      "a parameter given twice",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/pipelines/7/runs/5/logs?$expand=none&$EXPAND=signedContent'"
+    ],
+    [
+      "a parameter given in both places",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/a.sql' --uri-parameters path=/.env"
+    ],
+    [
+      "a folder as a zip",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/&$format=zip'"
+    ],
+    [
+      "a folder to download",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/&download=true'"
+    ],
+    [
+      "every file of a folder with its content",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?scopePath=/&recursionLevel=full&includeContent=true'"
+    ],
+    [
+      "a file that holds a secret",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/.env"
+    ],
+    [
+      "one in capitals",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/certs/CERT.PFX"
+    ],
+    [
+      "one of an environment",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items --uri-parameters path=/app/.env.prod"
+    ],
+    [
+      "one encoded",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/app/%252eenv"
+    ],
+    [
+      "one with a space after it",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/app/.env%20'"
+    ],
+    [
+      "one with a dot after it",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/app/server.key.'"
+    ],
+    [
+      "one with the other slash",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=app%5C.env'"
+    ],
+    [
+      "one by the other parameter",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?scopePath=/app/server.pem'"
+    ],
+    [
+      "what is above, by a path",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/app/../x"
+    ],
+    [
+      "the content of a folder",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/&includeContent=true'"
+    ],
+    [
+      "the content of no path",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?includeContent=true'"
+    ],
+    [
+      "a folder as text",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/dags/&$format=text'"
+    ],
+    [
+      "a secret file's name with a null after it",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/a.pem%00'"
+    ],
+    [
+      "a secret file's name with a space that does not show",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/.env%E2%80%8B'"
+    ],
+    [
+      "a secret file's name with a quote after it",
+      "rest --method GET --url 'https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/.env%22'"
+    ],
+    [
+      "a file with a secret, /deploy/id_rsa",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/deploy/id_rsa"
+    ],
+    [
+      "a file with a secret, /prod.env",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/prod.env"
+    ],
+    [
+      "a file with a secret, /.npmrc",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/.npmrc"
+    ],
+    [
+      "a file with a secret, /local.settings.json",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/local.settings.json"
+    ],
+    [
+      "a file with a secret, /infra/terraform.tfstate.backup",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/infra/terraform.tfstate.backup"
+    ],
+    [
+      "a file with a secret, /server.key.bak",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/server.key.bak"
+    ],
+    [
+      "a file with a secret, /x/credentials.json",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/x/credentials.json"
+    ],
+    [
+      "a file with a secret, /prod.env.bak",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/prod.env.bak"
+    ],
+    [
+      "a file with a secret, /id_rsa_prod",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/id_rsa_prod"
+    ],
+    [
+      "a file with a secret, .npmrc.old",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=.npmrc.old"
+    ],
+    [
+      "a file with a secret, /credentials.yml",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/credentials.yml"
+    ],
+    [
+      "a file with a secret, /x.tfvars.json",
+      "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/items?path=/x.tfvars.json"
+    ]
+  ]
+}

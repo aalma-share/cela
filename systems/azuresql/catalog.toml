@@ -1,0 +1,44 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "Azure SQL"
+group = "Databases"
+about = "A database of Azure SQL, with the session of az login"
+environment = true
+usage = '--file <a .sql with one statement> [--rows <how many, up to 5000>]'
+seconds = 300
+driver = "sqlserver"
+finds = "The databases of Azure SQL that your az login sees in its subscriptions"
+reads = [
+  "Any SELECT: the tables, the views and the functions that its account can read",
+  "The catalogue and the statistics: sys, INFORMATION_SCHEMA, Query Store, the plans and what is running now",
+  "sp_help, sp_helptext, sp_helpindex, sp_spaceused, sp_who2 and others that only read",
+]
+never = [
+  "Change data or an object: no statement but a read, and nothing is ever saved",
+  "Show the hash of a password, or what a key protects",
+  "Open a file or another server",
+  "Hold a lock that stops others",
+]
+
+[[field]]
+key = "server"
+label = "Server"
+example = "example-dev.database.windows.net"
+help = "Its whole name. It is always encrypted, and it always proves who it is."
+
+[[field]]
+key = "database"
+label = "Database"
+listed = true
+example = "dw"
+
+[[field]]
+key = "subscription"
+label = "Subscription"
+example = "00000000-0000-0000-0000-000000000000"
+help = "The id of the one it is in. The session is asked for a token of its tenant."
+
+[[field]]
+key = "signs_in_as"
+label = "Signs in as"
+example = "reader@example.com"
+help = "The account of az login. With another one signed in too, nothing runs."

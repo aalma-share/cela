@@ -1,0 +1,9 @@
+# mssql-python has the files of its maker for each Python that Cela runs with. It also asks
+# for azure-identity and mssql-python-rs, which only its own sign-in to Azure, bulk copy
+# and async use: Cela uses none of them, so they are not brought.
+mssql-python==1.19.0 \
+    --hash=sha256:629d4977e64af402303e3f0d1b5254afc8e61ea03ddb623e71379a6068594620 \
+    --hash=sha256:dcec78528976020cfe0aef89beab12021eda14a35dc1269e7e8fb0ffd341b247 \
+    --hash=sha256:63fa9432ee8c0bf039f6cff3d2a3ff083d75513561cb16eec51e950e64ec7761
+mssql-python-odbc==18.6.2.2 \
+    --hash=sha256:dd4926c85ae3eee4bf630758b9500581951acf3481f7a15d6d28ee529763fe99

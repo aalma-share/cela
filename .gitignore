@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.egg-info/
+build/
+.env
+.env.*
+.DS_Store
+.claude/settings.local.json
+.claude/worktrees/
+
+# What is only of the machine where Cela is developed.
+CLAUDE.local.md

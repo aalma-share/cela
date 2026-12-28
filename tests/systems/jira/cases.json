@@ -1,0 +1,319 @@
+{
+  "let_through": [
+    [
+      "who I am",
+      "/rest/api/2/myself",
+      "/rest/api/2/myself"
+    ],
+    [
+      "one ticket, with some fields",
+      "/rest/api/2/issue/ABC-1?fields=summary,status&expand=changelog",
+      "/rest/api/2/issue/ABC-1?fields=summary%2Cstatus&expand=changelog"
+    ],
+    [
+      "its comments",
+      "/rest/api/2/issue/ABC-1/comment",
+      "/rest/api/2/issue/ABC-1/comment"
+    ],
+    [
+      "what it could change to, which changes nothing",
+      "/rest/api/2/issue/ABC-1/transitions",
+      "/rest/api/2/issue/ABC-1/transitions"
+    ],
+    [
+      "a search, as the interface gives it",
+      "/rest/api/latest/search?jql=project = ABC AND text ~ \"a b\"",
+      "/rest/api/latest/search?jql=project%20%3D%20ABC%20AND%20text%20~%20%22a%20b%22"
+    ],
+    [
+      "a parameter with nothing",
+      "/rest/api/2/user/search?username=",
+      "/rest/api/2/user/search?username="
+    ],
+    [
+      "the projects",
+      "/rest/api/2/project",
+      "/rest/api/2/project"
+    ],
+    [
+      "the fields",
+      "/rest/api/2/field",
+      "/rest/api/2/field"
+    ],
+    [
+      "the filters",
+      "/rest/api/2/filter/favourite",
+      "/rest/api/2/filter/favourite"
+    ],
+    [
+      "a sprint",
+      "/rest/agile/1.0/board/12/sprint?state=active",
+      "/rest/agile/1.0/board/12/sprint?state=active"
+    ],
+    [
+      "the report of a sprint",
+      "/rest/greenhopper/1.0/rapid/charts/sprintreport?rapidViewId=1&sprintId=2",
+      "/rest/greenhopper/1.0/rapid/charts/sprintreport?rapidViewId=1&sprintId=2"
+    ],
+    [
+      "the pull requests of a ticket",
+      "/rest/dev-status/1.0/issue/detail?issueId=1&applicationType=stash&dataType=pullrequest",
+      "/rest/dev-status/1.0/issue/detail?issueId=1&applicationType=stash&dataType=pullrequest"
+    ],
+    [
+      "a queue",
+      "/rest/servicedeskapi/servicedesk/1/queue",
+      "/rest/servicedeskapi/servicedesk/1/queue"
+    ],
+    [
+      "a name with an accent",
+      "/rest/api/2/status/Validé",
+      "/rest/api/2/status/Valid%C3%A9"
+    ],
+    [
+      "a name of two words",
+      "/rest/api/2/status/In Progress",
+      "/rest/api/2/status/In%20Progress"
+    ],
+    [
+      "a name with a colon, as it would go",
+      "/rest/api/2/issue/ABC-1/properties/a:b",
+      "/rest/api/2/issue/ABC-1/properties/a%3Ab"
+    ]
+  ],
+  "refused": [
+    [
+      "with no slash",
+      "rest/api/2/myself extra",
+      [
+        "more"
+      ]
+    ],
+    [
+      "another server",
+      "//evil.example.com/rest/api/2/myself"
+    ],
+    [
+      "outside the interfaces",
+      "/secure/Dashboard.jspa"
+    ],
+    [
+      "an action of the pages, which a GET does",
+      "/secure/DeleteIssue!default.jspa?id=1"
+    ],
+    [
+      "a program inside",
+      "/plugins/servlet/something"
+    ],
+    [
+      "what an attachment has",
+      "/secure/attachment/1/a.txt"
+    ],
+    [
+      "out of the interfaces",
+      "/rest/../secure/DeleteIssue!default.jspa"
+    ],
+    [
+      "out of them, deeper",
+      "/rest/api/2/issue/../../../secure/admin"
+    ],
+    [
+      "out of them, written another way",
+      "/rest/api/2/issue/%2e%2e/%2e%2e/secure/admin"
+    ],
+    [
+      "out of them, written twice so",
+      "/rest/api/2/issue/%252e%252e/secure/admin"
+    ],
+    [
+      "out of them, after a ;",
+      "/rest/api/2/issue/..;/..;/secure/admin"
+    ],
+    [
+      "a dot alone",
+      "/rest/api/2/./myself"
+    ],
+    [
+      "an empty part",
+      "/rest//api/2/myself"
+    ],
+    [
+      "it ends in a slash",
+      "/rest/api/2/myself/"
+    ],
+    [
+      "another server, written another way",
+      "/%2f%2fevil.example.com/rest/api/2/myself"
+    ],
+    [
+      "a backslash",
+      "/rest\\api\\2\\myself"
+    ],
+    [
+      "a space at the end",
+      "/rest/api/2/status/Open "
+    ],
+    [
+      "a line of its own",
+      "/rest/api/2/myself\nHost: evil"
+    ],
+    [
+      "a character with no shape",
+      "/rest/api/2/myself\u0000"
+    ],
+    [
+      "a fragment",
+      "/rest/api/2/myself#x"
+    ],
+    [
+      "the session",
+      "/rest/auth/1/session"
+    ],
+    [
+      "the elevation of an administrator",
+      "/rest/websudo/1/session"
+    ],
+    [
+      "the tokens",
+      "/rest/pat/latest/tokens"
+    ],
+    [
+      "the addresses that Jira calls, which may have a key",
+      "/rest/webhooks/1.0/webhook"
+    ],
+    [
+      "the programs inside",
+      "/rest/plugins/1.0/"
+    ],
+    [
+      "scripts",
+      "/rest/scriptrunner/latest/custom/run"
+    ],
+    [
+      "the rules, which may have a key",
+      "/rest/cb-automation/latest/rule"
+    ],
+    [
+      "another version",
+      "/rest/api/3/myself"
+    ],
+    [
+      "it writes down what you opened",
+      "/rest/api/2/issue/ABC-1?updateHistory=true"
+    ],
+    [
+      "the same, in small letters",
+      "/rest/api/2/issue/ABC-1?fields=summary&updatehistory=true"
+    ],
+    [
+      "another login",
+      "/rest/api/2/myself?os_username=a&os_password=b"
+    ],
+    [
+      "another login, written another way",
+      "/rest/api/2/myself?os%5Fusername=a"
+    ],
+    [
+      "another method",
+      "/rest/api/2/issue/ABC-1?_method=DELETE"
+    ],
+    [
+      "an option of a JQL",
+      "/rest/api/2/search?jql=x",
+      [
+        "--rows",
+        "5"
+      ]
+    ],
+    [
+      "more than a JQL",
+      "project = ABC",
+      [
+        "ORDER BY created"
+      ]
+    ],
+    [
+      "an option that is not",
+      "project = ABC",
+      [
+        "--out",
+        "x"
+      ]
+    ],
+    [
+      "no rows",
+      "project = ABC",
+      [
+        "--rows",
+        "0"
+      ]
+    ],
+    [
+      "too many",
+      "project = ABC",
+      [
+        "--rows",
+        "1001"
+      ]
+    ],
+    [
+      "a start that is no number",
+      "project = ABC",
+      [
+        "--start",
+        "-1"
+      ]
+    ],
+    [
+      "an option with no value",
+      "project = ABC",
+      [
+        "--rows"
+      ]
+    ],
+    [
+      "fields with a space",
+      "project = ABC",
+      [
+        "--fields",
+        "summary, status"
+      ]
+    ],
+    [
+      "every field",
+      "project = ABC",
+      [
+        "--fields",
+        "*all"
+      ]
+    ],
+    [
+      "nothing",
+      " "
+    ],
+    [
+      "a file that the server writes",
+      "/rest/api/2/email-templates"
+    ],
+    [
+      "the same, asked as JSON",
+      "/rest/api/latest/Email-Templates.json"
+    ],
+    [
+      "the same, asked as a page",
+      "/rest/api/2/email-templates.html"
+    ],
+    [
+      "a cache that it empties",
+      "/rest/api/2/user/avatars?flush=true"
+    ],
+    [
+      "the board itself, which writes down that it was seen",
+      "/rest/greenhopper/1.0/xboard/work/allData.json?rapidViewId=1"
+    ],
+    [
+      "another of the same program",
+      "/rest/greenhopper/1.0/rapidview"
+    ]
+  ]
+}

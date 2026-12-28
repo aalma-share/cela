@@ -1,0 +1,35 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "Azure"
+group = "Cloud"
+about = "Resources, logs and metrics of one subscription"
+environment = true
+adds = "--subscription"
+usage = "<a command of the Azure CLI, without az>. Why a run of Data Factory failed, down to the first error in what it called: datafactory pipeline-run why -g <group> --factory-name <factory> --run-id <the run's id>"
+seconds = 300
+file = "words"
+finds = "The subscriptions of this machine's az login. One given since then shows after another az login"
+never = [
+  "Read another subscription by its id",
+  "Send the session to an address that is not Microsoft's",
+]
+
+[[field]]
+key = "subscription"
+label = "Subscription"
+# The agent is told: it goes in the id of every resource it asks for.
+listed = true
+example = "00000000-0000-0000-0000-000000000000"
+help = "Its id, not its name. In a terminal, az account list -o table says it."
+
+[[field]]
+key = "signs_in_as"
+label = "Signs in as"
+example = "reader@example.com"
+help = "The account of az login. With another one signed in too, nothing runs."
+
+[[field]]
+key = "tenant"
+label = "Tenant"
+optional = true
+example = "00000000-0000-0000-0000-000000000000"
+help = "Its id, only if that account is in several. It may be left empty."

@@ -1,0 +1,7 @@
+# JPype1 has a file for each Python that Cela runs with, and it asks for packaging.
+JPype1==1.8.1 \
+    --hash=sha256:0a13024e78f15ce818d2c464e5c777cf27666b20416ea944d93b449e9fc269b2 \
+    --hash=sha256:473eb8e1ab54103747bcbc9344215468e04c4c85b0dd9a1466abb0b477afec39 \
+    --hash=sha256:0936a56d831279db8e618a0dc10b9b4ca89f7f79aa2059ed0085a3f9b662cf07
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2

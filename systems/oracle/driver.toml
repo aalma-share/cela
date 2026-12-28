@@ -1,0 +1,8 @@
+# What Oracle is reached with. requirements.txt has its files.
+name = "oracledb"
+version = "26.2.0"
+maker = "Oracle"
+licence = "Apache 2.0 or Oracle's UPL 1.0"
+module = "oracledb, cryptography.hazmat.primitives.ciphers"
+size = "6 MB"
+page = "oracle.github.io/python-oracledb"

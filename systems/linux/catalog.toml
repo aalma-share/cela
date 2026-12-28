@@ -1,0 +1,34 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "Linux server"
+group = "Servers"
+about = "The files, the logs and the services of one server, by SSH, and the Airflow in it"
+environment = true
+usage = "'<a command of the shell that only reads>', between quotes, as in 'grep -n ERROR ~/app/logs/app.log | tail -n 50'. It takes | && || ; and 2>/dev/null. In a server with Airflow, also: airflow dags overview, airflow dags why <dag> [<run id>], which says why its last failed run failed, airflow tasks log <dag> <run id> <task>, and the reads of its own command line"
+seconds = 180
+file = "one"
+takes = "in capitals, what goes without a dash"
+never = [
+  "Write, move or delete a file",
+  "Run a script, or anything as another user",
+  "Start, stop or restart a service",
+  "Start, clear or pause a DAG, or read its variables or its connections",
+  "Read a file whose name says that it holds a secret",
+]
+
+[[field]]
+key = "server"
+label = "Server"
+example = "server.example.com"
+help = "Its name or its address. With its port if it is not 22, as in server.example.com:2222"
+
+[[field]]
+key = "user"
+label = "User"
+example = "reader"
+help = "The one you sign in with there, by SSH."
+
+[[field]]
+key = "key"
+label = "Key file"
+example = 'C:\Users\owner\keys\server.key'
+help = "The whole path of the private key on this machine, the one you give to ssh -i. It stays where it is: Cela never copies it."

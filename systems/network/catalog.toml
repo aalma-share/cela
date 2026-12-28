@@ -1,0 +1,19 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "Network check"
+group = "Work"
+about = "Does a host answer?"
+environment = false
+usage = "<host> [/path]"
+seconds = 60
+file = "words"
+reads = ["Ask a host if it answers on HTTPS"]
+never = ["Read what the host sends back", "Follow where it redirects"]
+
+[[field]]
+key = "hosts"
+label = "Hosts it may ask"
+list = true
+# The agent is told: it is what it may ask, not where Cela signs in.
+listed = true
+example = "pypi.org, *.example.com"
+help = "With commas. *.example.com is any name under it."

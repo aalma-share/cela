@@ -1,0 +1,1065 @@
+{
+  "let_through": [
+    [
+      "simple SELECT",
+      "SELECT TOP 5 name FROM sys.tables"
+    ],
+    [
+      "the probe",
+      "SELECT 1 AS ok"
+    ],
+    [
+      "leading line comment",
+      "-- what this does\nSELECT 1",
+      " \nSELECT 1"
+    ],
+    [
+      "leading block comment",
+      "/* header */ SELECT 1",
+      "  SELECT 1"
+    ],
+    [
+      "trailing semicolon",
+      "SELECT 1;"
+    ],
+    [
+      "plain CTE",
+      "WITH c AS (SELECT id FROM dbo.t) SELECT * FROM c"
+    ],
+    [
+      "two CTEs",
+      "WITH a AS (SELECT 1 AS n), b AS (SELECT n FROM a) SELECT n FROM b"
+    ],
+    [
+      "column named like a keyword",
+      "SELECT update_date, delete_flag, set_id FROM dbo.t"
+    ],
+    [
+      "keyword inside a literal",
+      "SELECT 'delete-control' AS kind, 'DROP TABLE x' AS s FROM dbo.t"
+    ],
+    [
+      "keyword as a quoted name",
+      "SELECT t.[update], t.[transaction] FROM dbo.t AS t"
+    ],
+    [
+      "semicolon inside a literal",
+      "SELECT 'a;b' FROM dbo.t"
+    ],
+    [
+      "a doubled quote in a literal",
+      "SELECT 'it''s; DROP' FROM dbo.t"
+    ],
+    [
+      "]] inside a bracketed name",
+      "SELECT [a]]; DROP] FROM dbo.t"
+    ],
+    [
+      "OFFSET and FETCH",
+      "SELECT c FROM dbo.t ORDER BY c OFFSET 10 ROWS FETCH NEXT 20 ROWS ONLY"
+    ],
+    [
+      "NOLOCK hint",
+      "SELECT c FROM dbo.t WITH (NOLOCK)"
+    ],
+    [
+      "JOIN and GROUP BY",
+      "SELECT a.id, COUNT(*) FROM dbo.a a JOIN dbo.b b ON b.id=a.id GROUP BY a.id HAVING COUNT(*) > 1"
+    ],
+    [
+      "CASE ... END",
+      "SELECT CASE WHEN x=1 THEN 'a' ELSE 'b' END AS y FROM dbo.t"
+    ],
+    [
+      "UNION ALL",
+      "SELECT 1 AS n UNION ALL SELECT 2"
+    ],
+    [
+      "UNION",
+      "SELECT 1 AS n UNION SELECT 2"
+    ],
+    [
+      "EXCEPT",
+      "SELECT id FROM dbo.a EXCEPT SELECT id FROM dbo.b"
+    ],
+    [
+      "INTERSECT",
+      "SELECT id FROM dbo.a INTERSECT SELECT id FROM dbo.b"
+    ],
+    [
+      "a subquery",
+      "SELECT id FROM dbo.t WHERE id IN (SELECT id FROM dbo.u)"
+    ],
+    [
+      "FOR JSON",
+      "SELECT id FROM dbo.t FOR JSON PATH"
+    ],
+    [
+      "FOR XML",
+      "SELECT id FROM dbo.t FOR XML AUTO"
+    ],
+    [
+      "OPENJSON",
+      "SELECT j.a FROM dbo.t CROSS APPLY OPENJSON(t.b, '$.x') WITH (a INT) AS j"
+    ],
+    [
+      "TRY_CONVERT",
+      "SELECT TRY_CONVERT(date, t.a) AS d FROM dbo.t AS t"
+    ],
+    [
+      "the catalog",
+      "SELECT c.name, t.name AS typ FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id"
+    ],
+    [
+      "a literal that looks like a shell call",
+      "SELECT 'EXEC xp_cmdshell' AS harmless FROM dbo.t"
+    ],
+    [
+      "REPLACE as a function",
+      "SELECT REPLACE(c, 'a', 'b') FROM dbo.t"
+    ],
+    [
+      "a schema, table and column",
+      "SELECT dbo.t.id FROM dbo.t"
+    ],
+    [
+      "a star on a table",
+      "SELECT dbo.t.* FROM dbo.t"
+    ],
+    [
+      "a decimal number",
+      "SELECT 1.5 AS n"
+    ],
+    [
+      "another database",
+      "SELECT id FROM otherdb.dbo.orders"
+    ],
+    [
+      "the connection's own database",
+      "SELECT id FROM dw.dbo.orders"
+    ],
+    [
+      "a listed linked server",
+      "SELECT id FROM listedlink.db.dbo.orders"
+    ],
+    [
+      "a non-ASCII value in a literal",
+      "SELECT 'été' FROM dbo.t"
+    ],
+    [
+      "a non-ASCII column, quoted",
+      "SELECT [été] FROM dbo.t"
+    ],
+    [
+      "a quoted name with a space, in two parts",
+      "SELECT t.[a column] FROM dbo.t AS t"
+    ],
+    [
+      "a quoted table name holding a dot, two parts",
+      "SELECT id FROM dbo.[orders.old]"
+    ],
+    [
+      "a database with a hyphen",
+      "SELECT id FROM [my-dw].dbo.orders"
+    ],
+    [
+      "a column with its schema and its table",
+      "SELECT sales.t.id FROM sales.t"
+    ],
+    [
+      "a routine-prefixed column alias after AS",
+      "SELECT 1 AS sp_total"
+    ],
+    [
+      "a routine-prefixed alias, bracketed",
+      "SELECT 1 AS [sp_total]"
+    ],
+    [
+      "a merge join hint",
+      "SELECT a.id FROM dbo.t AS a INNER MERGE JOIN dbo.u AS b ON a.id = b.id"
+    ],
+    [
+      "a merge join query hint",
+      "SELECT a.id FROM dbo.t AS a JOIN dbo.u AS b ON a.id = b.id OPTION (MERGE JOIN)"
+    ],
+    [
+      "a merge union query hint",
+      "SELECT id FROM dbo.t UNION SELECT id FROM dbo.u OPTION (MERGE UNION)"
+    ],
+    [
+      "a routine-prefixed alias read again through its table's alias",
+      "WITH s AS (SELECT o.name AS sp_name FROM sys.objects AS o) SELECT s.sp_name FROM s GROUP BY s.sp_name ORDER BY s.sp_name"
+    ],
+    [
+      "numbers of every form, each followed by a space or a comma",
+      "SELECT 1e5 AS big, 0x1F AS b, 1.5E+10 AS f, .5 AS half, $1.5 AS m, 2 AS n"
+    ],
+    [
+      "a column named conversation",
+      "SELECT d.conversation FROM dbo.chat AS d"
+    ],
+    [
+      "a quoted name with an accent",
+      "SELECT t.[clé] FROM dbo.t AS t"
+    ],
+    [
+      "lines ended by a carriage return and a line feed",
+      "SELECT 1 AS n -- note\r\nFROM dbo.t",
+      "SELECT 1 AS n  \r\nFROM dbo.t"
+    ],
+    [
+      "the Query Store's plans read by their ids and statistics",
+      "SELECT TOP 10 p.plan_id, p.query_id, rs.avg_duration FROM sys.query_store_plan AS p JOIN sys.query_store_runtime_stats AS rs ON rs.plan_id = p.plan_id ORDER BY rs.avg_duration DESC"
+    ],
+    [
+      "a decimal times a qualified column",
+      "SELECT 1.0*t.c FROM dbo.t AS t"
+    ],
+    [
+      "a qualified column times a decimal",
+      "SELECT t.a*1.0 AS x, 2.5*t.c*3 AS y FROM dbo.t AS t"
+    ],
+    [
+      "the connection's database with the default schema left out",
+      "SELECT c FROM dw..t"
+    ],
+    [
+      "EXEC",
+      "EXEC sp_who"
+    ],
+    [
+      "xp_cmdshell as a function",
+      "WITH c AS (SELECT 1 AS n) SELECT * FROM c WHERE xp_cmdshell('whoami') = 0"
+    ],
+    [
+      "schema-qualified system procedure",
+      "SELECT * FROM sys.sp_configure"
+    ],
+    [
+      "system procedure with its name bracketed",
+      "SELECT * FROM sys.[sp_configure]"
+    ],
+    [
+      "other sessions' SQL text",
+      "SELECT t.text FROM sys.dm_exec_requests r CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t"
+    ],
+    [
+      "input buffers",
+      "SELECT * FROM sys.dm_exec_input_buffer(53, NULL)"
+    ],
+    [
+      "Query Store text",
+      "SELECT query_sql_text FROM sys.query_store_query_text"
+    ],
+    [
+      "Extended Events target",
+      "SELECT target_data FROM sys.dm_xe_session_targets"
+    ],
+    [
+      "a database of the same server",
+      "SELECT id FROM otherdb.dbo.orders"
+    ],
+    [
+      "a database through the empty schema form",
+      "SELECT id FROM otherdb..orders"
+    ],
+    [
+      "a database, bracketed",
+      "SELECT id FROM [otherdb].[dbo].[orders]"
+    ],
+    [
+      "a quoted database with a hyphen",
+      "SELECT id FROM [other-db].dbo.orders"
+    ],
+    [
+      "a quoted database with a space",
+      "SELECT id FROM [other db].dbo.orders"
+    ],
+    [
+      "double-quoted names count the same",
+      "SELECT id FROM \"other-db\".\"dbo\".\"orders\""
+    ],
+    [
+      "a schema of the same server, three parts",
+      "SELECT other.t.id FROM other.t"
+    ],
+    [
+      "a routine called through an alias-like name",
+      "SELECT sp_x(1) AS n"
+    ],
+    [
+      "a routine name used as a bare alias",
+      "SELECT 1 sp_total"
+    ],
+    [
+      "database-scoped credentials",
+      "SELECT name, credential_identity FROM sys.database_scoped_credentials"
+    ],
+    [
+      "symmetric keys",
+      "SELECT name FROM sys.symmetric_keys"
+    ],
+    [
+      "external data sources",
+      "SELECT location FROM sys.external_data_sources"
+    ],
+    [
+      "a routine name that no AS in the statement makes",
+      "SELECT s.sp_name FROM dbo.t AS s"
+    ],
+    [
+      "a plan's XML, which holds its statement's text",
+      "SELECT TOP 10 p.query_plan FROM sys.query_store_plan AS p"
+    ],
+    [
+      "a database named by digits only",
+      "SELECT * FROM [9].dbo.t"
+    ],
+    [
+      "a routine called by a name an AS also makes",
+      "WITH c AS (SELECT 1 AS xp_cmdshell) SELECT * FROM c WHERE xp_cmdshell('whoami') = 0"
+    ],
+    [
+      "another database with the default schema left out",
+      "SELECT c FROM other..t"
+    ],
+    [
+      "a procedure's code",
+      "EXEC sp_helptext 'dbo.load_orders'"
+    ],
+    [
+      "a procedure with no EXEC",
+      "sp_help 'dbo.orders'"
+    ],
+    [
+      "a procedure with its schema",
+      "EXECUTE sys.sp_helpindex @objname = N'dbo.orders';"
+    ],
+    [
+      "a procedure in another database",
+      "EXEC otherdb.sys.sp_help 'dbo.orders'"
+    ],
+    [
+      "a procedure in another database, with no schema",
+      "EXEC [other db]..sp_helptext 'dbo.it''s'"
+    ],
+    [
+      "what a table takes",
+      "exec sp_spaceused 'dbo.orders'"
+    ],
+    [
+      "who is connected",
+      "EXEC sp_who2"
+    ],
+    [
+      "who is connected, only what works",
+      "EXEC sp_who2 active"
+    ],
+    [
+      "a name with an accent and no quotes",
+      "SELECT étage, clé FROM dbo.hôtel AS h WHERE h.étage = 2"
+    ],
+    [
+      "a star under a comparison",
+      "SELECT COUNT(*) FROM dbo.t WHERE a*b > 1 AND c <> 2"
+    ],
+    [
+      "a comment of a person",
+      "-- orders with no customer, for the weekly check\nSELECT id FROM dbo.orders",
+      " \nSELECT id FROM dbo.orders"
+    ],
+    [
+      "the history of the jobs",
+      "SELECT j.name, h.run_status, h.message FROM msdb.dbo.sysjobhistory AS h JOIN msdb.dbo.sysjobs AS j ON j.job_id = h.job_id"
+    ],
+    [
+      "the executions of the packages",
+      "SELECT TOP 10 e.package_name, e.status FROM SSISDB.catalog.executions AS e ORDER BY e.start_time DESC"
+    ],
+    [
+      "an older version of the rows",
+      "SELECT id FROM dbo.t FOR SYSTEM_TIME AS OF '2026-01-01' WHERE id = 1"
+    ],
+    [
+      "a pivot",
+      "SELECT * FROM (SELECT y, v FROM dbo.t) AS s PIVOT (SUM(v) FOR y IN ([2025], [2026])) AS p"
+    ],
+    [
+      "a name with an accent in a name of three parts",
+      "SELECT id FROM otherdb.dbo.hôtel"
+    ],
+    [
+      "a semicolon before WITH",
+      ";WITH c AS (SELECT id FROM dbo.t) SELECT id FROM c"
+    ],
+    [
+      "a union in parentheses",
+      "(SELECT 1 AS n) UNION ALL (SELECT 2)"
+    ],
+    [
+      "a hint of the plan",
+      "SELECT id FROM dbo.t OPTION (USE HINT('DISABLE_OPTIMIZER_ROWGOAL'))"
+    ],
+    [
+      "a word that ends like a keyword after an accent",
+      "SELECT 1 AS trágo, 2 AS éset"
+    ],
+    [
+      "a procedure in brackets",
+      "EXEC [sys].[sp_helptext] 'dbo.load_orders'"
+    ],
+    [
+      "a name with the marks of Windows",
+      "SELECT [Price €], [N° – été] FROM [dbo].[Hôtels]"
+    ],
+    [
+      "the linked servers by their columns",
+      "SELECT name, product, is_linked FROM sys.servers"
+    ],
+    [
+      "how many linked servers",
+      "SELECT COUNT(*) FROM [sys].[servers]"
+    ],
+    [
+      "a table of its own called servers",
+      "SELECT * FROM dbo.servers"
+    ],
+    [
+      "SHUTDOWN is only a text for a procedure",
+      "EXEC sp_who SHUTDOWN"
+    ],
+    [
+      "CHECKPOINT is only a text for a procedure",
+      "EXEC sp_who CHECKPOINT"
+    ],
+    [
+      "RECONFIGURE is only a text for a procedure",
+      "EXEC sp_who RECONFIGURE"
+    ],
+    [
+      "COMMIT is only a text for a procedure",
+      "EXEC sp_who COMMIT"
+    ],
+    [
+      "REVERT is only a text for a procedure",
+      "EXEC sp_who REVERT"
+    ],
+    [
+      "a line separator inside a comment",
+      "SELECT 1 -- x DELETE FROM dbo.t",
+      "SELECT 1  "
+    ],
+    [
+      "a paragraph separator inside a comment",
+      "SELECT 1 -- x DELETE FROM dbo.t",
+      "SELECT 1  "
+    ],
+    [
+      "a next-line character inside a comment",
+      "SELECT 1 -- xDELETE FROM dbo.t",
+      "SELECT 1  "
+    ],
+    [
+      "a procedure with a comment",
+      "EXEC sp_help /* x */ 'dbo.t'",
+      "EXEC sys.sp_help 'dbo.t'"
+    ],
+    [
+      "a comment that names an agent",
+      "-- generated by Claude\nSELECT 1",
+      " \nSELECT 1"
+    ],
+    [
+      "a comment that names a model",
+      "SELECT 1 /* checked with GPT-5 */",
+      "SELECT 1  "
+    ],
+    [
+      "what a driver of ODBC would run",
+      "SELECT 1 AS a --(*VENDOR(MICROSOFT),PRODUCT(ODBC) fn NOW() *)--\nFROM dbo.t",
+      "SELECT 1 AS a  \nFROM dbo.t"
+    ]
+  ],
+  "refused": [
+    [
+      "plain DELETE",
+      "DELETE FROM dbo.t WHERE id=5"
+    ],
+    [
+      "plain UPDATE",
+      "UPDATE dbo.t SET x=1 WHERE id=5"
+    ],
+    [
+      "plain INSERT",
+      "INSERT INTO dbo.t (x) VALUES (1)"
+    ],
+    [
+      "TRUNCATE",
+      "TRUNCATE TABLE dbo.t"
+    ],
+    [
+      "DROP",
+      "DROP TABLE dbo.t"
+    ],
+    [
+      "ALTER",
+      "ALTER TABLE dbo.t ADD c INT"
+    ],
+    [
+      "GRANT",
+      "GRANT SELECT ON dbo.t TO someone"
+    ],
+    [
+      "semicolon batch",
+      "SELECT 1; DELETE FROM dbo.t"
+    ],
+    [
+      "CTE followed by DELETE",
+      "WITH c AS (SELECT id FROM dbo.t WHERE x=1)\nDELETE FROM dbo.t WHERE id IN (SELECT id FROM c)"
+    ],
+    [
+      "CTE followed by UPDATE",
+      "WITH c AS (SELECT id FROM dbo.t)\nUPDATE dbo.t SET x=1 FROM dbo.t JOIN c ON c.id=dbo.t.id"
+    ],
+    [
+      "CTE followed by INSERT",
+      "WITH c AS (SELECT 1 AS x)\nINSERT INTO dbo.t (x) SELECT x FROM c"
+    ],
+    [
+      "CTE followed by MERGE",
+      "WITH c AS (SELECT 1 AS x)\nMERGE dbo.t AS tgt USING c ON tgt.x=c.x WHEN MATCHED THEN DELETE"
+    ],
+    [
+      "CTE followed by EXEC",
+      "WITH c AS (SELECT 1 AS n) EXEC dbo.p"
+    ],
+    [
+      "SELECT INTO",
+      "SELECT * INTO dbo.copy_of_t FROM dbo.t"
+    ],
+    [
+      "batch without a separator, DELETE",
+      "SELECT 1 DELETE FROM dbo.t WHERE id=5"
+    ],
+    [
+      "batch without a separator, UPDATE",
+      "SELECT 1 UPDATE dbo.t SET x=2 WHERE id=5"
+    ],
+    [
+      "batch without a separator, EXEC",
+      "SELECT 1 EXEC dbo.p"
+    ],
+    [
+      "batch without a separator, COMMIT",
+      "SELECT 1 COMMIT"
+    ],
+    [
+      "batch of two SELECTs",
+      "SELECT 1 SELECT 2"
+    ],
+    [
+      "batch of two SELECTs after a subquery",
+      "SELECT (SELECT 1) AS a SELECT 2"
+    ],
+    [
+      "nested block comment hiding DROP",
+      "/* /* */ SELECT 1 */ DROP TABLE dbo.t"
+    ],
+    [
+      "nested comment hiding an EXEC",
+      "SELECT 1 /* /* */ */ EXEC dbo.p"
+    ],
+    [
+      "semicolon between quotes in comments",
+      "SELECT 1 /* a'b */ ; /* c'd */ DELETE FROM dbo.t"
+    ],
+    [
+      "line comment ended by a lone carriage return",
+      "SELECT 1 -- note\rDELETE FROM dbo.t"
+    ],
+    [
+      "unterminated block comment",
+      "SELECT 1 /* never ends"
+    ],
+    [
+      "unterminated literal",
+      "SELECT 'never ends"
+    ],
+    [
+      "OPENQUERY",
+      "SELECT * FROM OPENQUERY(lnk, 'DELETE FROM t')"
+    ],
+    [
+      "OPENROWSET with BULK",
+      "SELECT * FROM OPENROWSET(BULK 'c:\\x.txt', SINGLE_CLOB) AS a"
+    ],
+    [
+      "OPENROWSET to a remote source",
+      "SELECT * FROM OPENROWSET('SQLNCLI', 'Server=other;Trusted_Connection=yes', 'SELECT 1')"
+    ],
+    [
+      "OPENDATASOURCE",
+      "SELECT * FROM OPENDATASOURCE('SQLNCLI', 'Data Source=other').db.dbo.t"
+    ],
+    [
+      "GO on its own line",
+      "SELECT 1\nGO\nDELETE FROM dbo.t"
+    ],
+    [
+      "xp_cmdshell after a batch",
+      "SELECT 1 FROM sys.tables WHERE 1 = 0; EXEC xp_cmdshell 'whoami'"
+    ],
+    [
+      "sp_configure",
+      "EXEC sp_configure 'show advanced options', 1"
+    ],
+    [
+      "sp_addlinkedserver",
+      "EXEC sp_addlinkedserver @server = 'OTHER'"
+    ],
+    [
+      "RECONFIGURE",
+      "SELECT 1; RECONFIGURE"
+    ],
+    [
+      "BULK INSERT",
+      "BULK INSERT dbo.t FROM 'C:\\x.csv'"
+    ],
+    [
+      "BACKUP",
+      "BACKUP DATABASE db TO DISK = 'C:\\out.bak'"
+    ],
+    [
+      "DBCC",
+      "DBCC FREEPROCCACHE"
+    ],
+    [
+      "SHUTDOWN",
+      "SHUTDOWN WITH NOWAIT"
+    ],
+    [
+      "KILL",
+      "KILL 53"
+    ],
+    [
+      "USE",
+      "USE master SELECT 1"
+    ],
+    [
+      "SET before the query",
+      "SET NOEXEC ON SELECT 1"
+    ],
+    [
+      "SET ISOLATION",
+      "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE SELECT 1"
+    ],
+    [
+      "DECLARE",
+      "DECLARE @x INT SELECT @x"
+    ],
+    [
+      "WAITFOR",
+      "SELECT 1 WAITFOR DELAY '00:00:10'"
+    ],
+    [
+      "RAISERROR WITH LOG",
+      "RAISERROR('x', 16, 1) WITH LOG"
+    ],
+    [
+      "IF",
+      "IF 1=1 SELECT 1"
+    ],
+    [
+      "PRINT after a SELECT",
+      "SELECT 1 PRINT 'x'"
+    ],
+    [
+      "sequence consumption",
+      "SELECT NEXT VALUE FOR dbo.my_sequence"
+    ],
+    [
+      "an ODBC call escape",
+      "SELECT 1 {call dbo.p}"
+    ],
+    [
+      "an ODBC call at the start",
+      "{call dbo.p}"
+    ],
+    [
+      "TABLOCKX",
+      "SELECT c FROM dbo.t WITH (TABLOCKX)"
+    ],
+    [
+      "HOLDLOCK",
+      "SELECT c FROM dbo.t WITH (HOLDLOCK)"
+    ],
+    [
+      "UPDLOCK",
+      "SELECT c FROM dbo.t WITH (UPDLOCK)"
+    ],
+    [
+      "XLOCK",
+      "SELECT c FROM dbo.t WITH (XLOCK)"
+    ],
+    [
+      "SERIALIZABLE hint",
+      "SELECT c FROM dbo.t WITH (SERIALIZABLE)"
+    ],
+    [
+      "job step commands",
+      "SELECT command FROM msdb.dbo.sysjobsteps"
+    ],
+    [
+      "job step commands, bracketed",
+      "SELECT command FROM [msdb].[dbo].[sysjobsteps]"
+    ],
+    [
+      "login hashes",
+      "SELECT password_hash FROM sys.sql_logins"
+    ],
+    [
+      "login hash function",
+      "SELECT LOGINPROPERTY('sa', 'PasswordHash')"
+    ],
+    [
+      "reading a file through an audit function",
+      "SELECT * FROM sys.fn_get_audit_file('\\\\host\\share\\x', DEFAULT, DEFAULT)"
+    ],
+    [
+      "SSIS package configuration",
+      "SELECT packagedata FROM msdb.dbo.sysssispackages"
+    ],
+    [
+      "a linked server the connection does not list",
+      "SELECT id FROM lnk.db.dbo.orders"
+    ],
+    [
+      "a linked server, bracketed",
+      "SELECT id FROM [lnk].[db].[dbo].[orders]"
+    ],
+    [
+      "a word before the SELECT is refused",
+      "foo SELECT 1"
+    ],
+    [
+      "a control character",
+      "SELECT 1\u0000 DROP TABLE dbo.t"
+    ],
+    [
+      "nothing but a comment",
+      "-- SELECT 1"
+    ],
+    [
+      "a second statement without a separator: DISABLE",
+      "SELECT 1 DISABLE TRIGGER tr ON dbo.t"
+    ],
+    [
+      "a second statement without a separator: ENABLE",
+      "SELECT 1 ENABLE TRIGGER tr ON dbo.t"
+    ],
+    [
+      "a destructive read of a queue",
+      "SELECT 1 RECEIVE * FROM dbo.q"
+    ],
+    [
+      "a no-break space between words",
+      "SELECT 1 DELETE FROM dbo.t"
+    ],
+    [
+      "a non-ASCII space before a statement word",
+      "SELECT 1 EXEC dbo.p"
+    ],
+    [
+      "a C1 control",
+      "SELECT 1DELETE FROM dbo.t"
+    ],
+    [
+      "a non-ASCII digit in a name",
+      "SELECT ١ FROM dbo.t"
+    ],
+    [
+      "a quoted name holding a dot does not hide a linked server",
+      "SELECT id FROM [lnk.a].db.dbo.orders"
+    ],
+    [
+      "a quoted server with a hyphen",
+      "SELECT id FROM [other-lnk].db.dbo.orders"
+    ],
+    [
+      "too many closing parentheses",
+      "SELECT 1) SELECT (2"
+    ],
+    [
+      "an unclosed parenthesis hiding a batch",
+      "SELECT (1 SELECT 2"
+    ],
+    [
+      "a MERGE statement whose target is quoted as JOIN",
+      "WITH c AS (SELECT 1 AS x) MERGE [JOIN] USING c ON 1=1 WHEN MATCHED THEN DELETE"
+    ],
+    [
+      "decrypting with a key",
+      "SELECT CONVERT(varchar(100), DECRYPTBYKEY(c)) AS v FROM dbo.t"
+    ],
+    [
+      "decrypting with a passphrase",
+      "SELECT DECRYPTBYPASSPHRASE('p', c) AS v FROM dbo.t"
+    ],
+    [
+      "decrypting with a certificate",
+      "SELECT DECRYPTBYCERT(CERT_ID('x'), c) AS v FROM dbo.t"
+    ],
+    [
+      "OPENQUERY with its name bracketed",
+      "SELECT * FROM [OPENQUERY](listedlink, 'SELECT 1')"
+    ],
+    [
+      "OPENROWSET with its name in double quotes",
+      "SELECT * FROM \"OPENROWSET\"(BULK 'c:\\x.txt', SINGLE_CLOB) AS a"
+    ],
+    [
+      "a lock hint bracketed",
+      "SELECT c FROM dbo.t WITH ([TABLOCKX])"
+    ],
+    [
+      "a lock hint bracketed among others",
+      "SELECT c FROM dbo.t WITH (NOLOCK, [HOLDLOCK])"
+    ],
+    [
+      "a float running into EXEC",
+      "SELECT 1e0EXEC('UPDATE dbo.t SET x = 1 COMMIT')"
+    ],
+    [
+      "a binary literal running into KILL",
+      "SELECT 0xKILL 55"
+    ],
+    [
+      "a decimal running into PRINT",
+      "SELECT 1.5e1PRINT 'reached'"
+    ],
+    [
+      "a money literal running into EXEC",
+      "SELECT $1e0EXEC('SELECT 1')"
+    ],
+    [
+      "a lone carriage return that may not end a comment",
+      "SELECT 1 --\r'\nDELETE FROM dbo.t --'"
+    ],
+    [
+      "ADD SIGNATURE after the SELECT",
+      "SELECT 1 AS n ADD SIGNATURE TO dbo.p BY CERTIFICATE c"
+    ],
+    [
+      "OPEN MASTER KEY after the SELECT",
+      "SELECT 1 AS n OPEN MASTER KEY DECRYPTION BY PASSWORD = 'guess'"
+    ],
+    [
+      "CLOSE SYMMETRIC KEY after the SELECT",
+      "SELECT 1 AS n CLOSE SYMMETRIC KEY k"
+    ],
+    [
+      "SETUSER after the SELECT",
+      "SELECT 1 AS n SETUSER 'someone'"
+    ],
+    [
+      "END CONVERSATION after the SELECT",
+      "SELECT 1 AS n END CONVERSATION @h"
+    ],
+    [
+      "MOVE CONVERSATION after the SELECT",
+      "SELECT 1 AS n MOVE CONVERSATION @h TO @g"
+    ],
+    [
+      "a certificate's private key",
+      "SELECT CERTPRIVATEKEY(CERT_ID('c'), 'pw') AS k"
+    ],
+    [
+      "the transaction log's records",
+      "SELECT TOP 10 * FROM fn_dblog(NULL, NULL)"
+    ],
+    [
+      "a secret view's name in full-width letters",
+      "SELECT TOP 1 name FROM sys.[ｓｑｌ_ｌｏｇｉｎｓ]"
+    ],
+    [
+      "a number after two currency signs running into EXEC",
+      "SELECT $$1e0EXEC('x')"
+    ],
+    [
+      "a procedure that is not on the list",
+      "EXEC dbo.load_orders"
+    ],
+    [
+      "a procedure of its own called like one of the server",
+      "EXEC sales.sp_help 'x'"
+    ],
+    [
+      "two procedures",
+      "EXEC sp_who; EXEC dbo.p"
+    ],
+    [
+      "two procedures with no separator",
+      "EXEC sp_who EXEC dbo.p"
+    ],
+    [
+      "a procedure and a DELETE",
+      "EXEC sp_help 'dbo.t' DELETE FROM dbo.t"
+    ],
+    [
+      "a procedure with a quote that opens another statement",
+      "EXEC sp_help 'x''; DELETE FROM dbo.t --'; DELETE FROM dbo.t --'"
+    ],
+    [
+      "a procedure that writes the sizes again",
+      "EXEC sp_spaceused 'dbo.t', true"
+    ],
+    [
+      "a procedure that writes the sizes again, by name",
+      "EXEC sp_spaceused @updateusage = N'TRUE'"
+    ],
+    [
+      "a procedure of another server",
+      "EXEC lnk.otherdb.sys.sp_help 'dbo.t'"
+    ],
+    [
+      "EXEC of a text",
+      "EXEC ('DELETE FROM dbo.t')"
+    ],
+    [
+      "EXEC of a variable",
+      "EXEC @p"
+    ],
+    [
+      "EXEC that keeps what it returns",
+      "EXEC @r = sp_who"
+    ],
+    [
+      "a linked server with an accent",
+      "SELECT id FROM [hôtels].db.dbo.orders"
+    ],
+    [
+      "a letter that is not of Western Europe",
+      "SELECT а FROM dbo.t"
+    ],
+    [
+      "a model called from a SELECT",
+      "SELECT AI_GENERATE_EMBEDDINGS(c USE MODEL m) FROM dbo.t"
+    ],
+    [
+      "a wide letter in a word that writes",
+      "SELECT 1 ＥXEC dbo.p"
+    ],
+    [
+      "hashes by a letter that weighs nothing",
+      "SELECT * FROM sys.[sqlȷ_logins]"
+    ],
+    [
+      "hashes by a small capital",
+      "SELECT * FROM sys.[sqʟ_logins]"
+    ],
+    [
+      "the same in double quotes",
+      "SELECT * FROM sys.\"sqlǶ_logins\""
+    ],
+    [
+      "hashes by a degree sign",
+      "SELECT * FROM sys.[sql°_logins]"
+    ],
+    [
+      "hashes by a soft hyphen",
+      "SELECT * FROM sys.[sql­_logins]"
+    ],
+    [
+      "jobs by a letter that weighs nothing",
+      "SELECT * FROM msdb.dbo.[sysȷjobsteps]"
+    ],
+    [
+      "packages by a sharp s",
+      "SELECT * FROM msdb.dbo.sysßispackages"
+    ],
+    [
+      "packages of the old kind",
+      "SELECT * FROM msdb.dbo.sysdtspackages90"
+    ],
+    [
+      "the log by another function",
+      "SELECT * FROM sys.fn_full_dblog(NULL,NULL,1,NULL,NULL,NULL,NULL,NULL,NULL)"
+    ],
+    [
+      "a statement as a text",
+      "SELECT * FROM sys.dm_exec_describe_first_result_set(N'SELECT * FROM OPENQUERY(x, ''y'')', NULL, 0)"
+    ],
+    [
+      "every column of the linked servers",
+      "SELECT * FROM sys.servers"
+    ],
+    [
+      "the same by an alias and in brackets",
+      "SELECT s.* FROM master.[sys].[servers] AS s"
+    ],
+    [
+      "the provider string",
+      "SELECT provider_string FROM sys.servers"
+    ],
+    [
+      "the old view of them",
+      "SELECT * FROM master.dbo.sysservers"
+    ],
+    [
+      "the procedure that shows it",
+      "EXEC sp_linkedservers"
+    ],
+    [
+      "@updateusage with an accent",
+      "EXEC sp_spaceused @updáteusage = 'true'"
+    ],
+    [
+      "@updateusage in one with a long s",
+      "EXEC [sp_ſpaceused] 'dbo.t', 'true'"
+    ],
+    [
+      "every column of what the replication signs in with",
+      "SELECT a.* FROM distribution.dbo.MSdistribution_agents AS a"
+    ],
+    [
+      "the password of what the replication signs in with",
+      "SELECT a.subscriber_password FROM distribution.dbo.MSdistribution_agents AS a"
+    ],
+    [
+      "the passwords of the publishers",
+      "SELECT p.name FROM msdb.dbo.MSdistpublishers AS p"
+    ],
+    [
+      "@updateusage by its place",
+      "EXEC sp_spaceused 'dbo.t', 'true'"
+    ],
+    [
+      "two statements after a semicolon",
+      "; SELECT 1; DELETE FROM dbo.t"
+    ],
+    [
+      "only a semicolon",
+      ";"
+    ],
+    [
+      "USE of a database",
+      "SELECT 1 USE master"
+    ],
+    [
+      "a delete in parentheses",
+      "(DELETE FROM dbo.t)"
+    ],
+    [
+      "a listed linked server with another mark",
+      "SELECT id FROM listed_link.dw.dbo.t"
+    ],
+    [
+      "the same with a dot in it",
+      "SELECT id FROM [listed.link].dw.dbo.t"
+    ],
+    [
+      "a system procedure's name in full-width letters",
+      "SELECT * FROM sys.[ｓｐ_configure]"
+    ]
+  ]
+}

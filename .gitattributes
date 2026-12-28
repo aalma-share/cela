@@ -1,0 +1,3 @@
+# What is installed has the bytes that git keeps, whatever machine packages it.
+* text=auto eol=lf
+*.zip binary

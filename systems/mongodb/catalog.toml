@@ -1,0 +1,50 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "MongoDB"
+group = "Databases"
+about = "A MongoDB 4.4 or later: one server, a replica set, a sharded cluster or Atlas"
+environment = true
+usage = '''--file <a .json with one command> [--rows <how many, up to 5000>]. It is one command of MongoDB that only reads, such as {"find": "orders", "filter": {"status": "A"}}: find, aggregate, count, distinct, listCollections, listIndexes or explain. An id goes as {"$oid": "65a1..."} and a date as {"$date": "2026-01-31T00:00:00Z"}. With "$db": "other" it reads another database of the same server'''
+seconds = 300
+driver = "mongodb"
+takes = "the fields of that command. The last ones are no commands: they are what an aggregate may have"
+never = [
+  "Change a document, a collection, an index, a user or the server: no command nor stage but those that read. MongoDB has no session that holds to it besides, so a login that only reads is the second lock",
+  "Read the collections where MongoDB keeps the hash of the passwords, the log of what was written, which has them too, and the keys that its servers sign with",
+  "Stop what others run, or those who write",
+]
+
+[[field]]
+key = "servers"
+label = "Servers"
+list = true
+example = "db1.example.com:27017, db2.example.com:27017"
+help = "With commas, all those of the replica set, as they are in the text that you connect with, after the @. One alone is read by itself. Of Atlas, its address alone: mongodb+srv://cluster0.example.mongodb.net"
+
+[[field]]
+key = "database"
+label = "Database"
+# The agent is told: it is where its names are looked for.
+listed = true
+example = "dw"
+help = "Where it begins, with its capitals. The others that the login reads are asked for by their name."
+
+[[field]]
+key = "user"
+label = "Login"
+optional = true
+example = "reader"
+help = "Left empty, it goes in with none."
+
+[[field]]
+key = "logins"
+label = "Authentication database"
+optional = true
+example = "admin"
+help = "The one where the login is: the authSource of the text that you connect with. Left empty, admin."
+
+[[field]]
+key = "encryption"
+label = "Encryption"
+optional = true
+choices = ["checked", "unchecked", "none"]
+help = "checked: the server proves who it is. unchecked: encrypted, but another could pass for it. none: what is read goes in the clear, and the password does not."

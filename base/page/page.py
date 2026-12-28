@@ -1,0 +1,447 @@
+"""What the page shows, and what the owner does with it.
+
+Each function takes what the browser sent and returns what it is answered, as JSON. What
+comes from the browser is never taken as it is: the config's own reader checks it.
+"""
+
+import contextlib
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from base import VERSION, apart, config_edit, drivers, update
+from base.activity import PAGE, Activity
+from base.config import (
+    ENVIRONMENTS,
+    ConfigError,
+    Connection,
+    Connections,
+    read_app,
+    read_connections,
+)
+from base.errors import CelaError
+from base.folders import Folders
+from base.listing import searched, unusable
+from base.lock import hold
+from base.page.monitor import Monitor
+from base.request import new_id
+from base.running import Run, alive, running, settle
+from base.systems import Outcome, System, systems
+from base.text import safe
+
+# What the activity is looked at by: today, 7 days, 30 days or ever.
+DAYS = ("1", "7", "30", "0")
+
+
+class PageError(CelaError):
+    """What the owner asked of the page could not be done."""
+
+
+class Page:
+    """One page, open. Only one is at a time, so that two never test at once."""
+
+    def __init__(self, folders: Folders) -> None:
+        """Takes the page's own part of `temp/`, and ends what was cut.
+
+        Raises:
+            CelaError: another page is open.
+        """
+        self.folders = folders
+        own = folders.temp / "page"
+        self.lock = hold(own / "page.lock", "the page is open already, in its window")
+        # One that cannot have its ending shows as unfinished, and the page opens.
+        with contextlib.suppress(CelaError):
+            settle(folders)
+        self.monitor = Monitor(folders)
+        self._testing = threading.Lock()
+        # Between reading a connection file and writing it, against the page itself.
+        self._saving = threading.Lock()
+        # Whether there is a newer version, which is asked apart: it may take a while.
+        self.newer: dict[str, Any] = {"looked": False, "why": None, "found": None}
+        threading.Thread(target=self._look_for_newer, daemon=True).start()
+        self.shows = {
+            "state": self.state,
+            "activity": self.activity,
+            "request": self.request,
+            "commands": self.commands,
+        }
+        self.does = {
+            "save": self.save,
+            "pause": self.pause,
+            "test": self.test,
+            "find": self.find,
+            "install": self.install,
+            "sign-in": self.sign_in,
+        }
+
+    def close(self, say: Callable[[str], None]) -> None:
+        """Lets another one open, once the test that runs, if one does, has ended."""
+        if self._testing.locked():
+            say("a test or an installation is running: this ends when it does")
+        with self._testing:
+            self.lock.close()
+
+    def mark(self) -> object:
+        """Returns what changes whenever there is something new to show."""
+        return (
+            _stamps(self.folders.config, "*.toml", "*/*.toml"),
+            _stamps(self.folders.program, "in-use"),
+            frozenset(alive(self.folders)),
+            self.newer["looked"],
+            self.monitor.mark(),
+        )
+
+    def _look_for_newer(self) -> None:
+        why = found = None
+        try:
+            found = update.newer()
+        except CelaError as exc:
+            why = str(exc)
+        self.newer = {"looked": True, "why": why, "found": found}
+
+    def state(self, _: dict[str, Any]) -> dict[str, Any]:
+        """Returns everything the page shows but the activity."""
+        client = read_app(self.folders)
+        # Before what they tell apart: a change in between is then known at a save.
+        marks = {kind: self._mark(kind) for kind in systems()}
+        connections = read_connections(self.folders)
+        tests = self.monitor.tests()
+        worked = self.monitor.worked()
+        types = _types(connections)
+        running_now = alive(self.folders)
+        return {
+            "version": VERSION,
+            "in_use": update.in_use(self.folders) or VERSION,
+            "newer": self.newer,
+            "leftovers": [
+                str(path) for path in self.folders.leftovers if path.exists()
+            ],
+            "running": len(running_now),
+            "client": client,
+            "folder": str(self.folders.root),
+            "environments": ENVIRONMENTS,
+            "types": [_type(system) for system in systems().values()],
+            "drivers": [self._driver(each) for each in _drivers()],
+            "marks": marks,
+            "mistakes": connections.mistakes,
+            "problem": self.monitor.last_problem(types, running_now),
+            "connections": [
+                _connection(each, tests.get(each.name), worked.get(each.name))
+                for each in connections.found.values()
+            ],
+        }
+
+    def activity(self, given: dict[str, str]) -> dict[str, Any]:
+        """Returns what a view of the activity shows, with its filters."""
+        if given.get("days") not in DAYS:
+            raise PageError(f"the days are one of {', '.join(DAYS)}")
+        types = _types(read_connections(self.folders))
+        return self.monitor.activity(given, types, alive(self.folders))
+
+    def request(self, given: dict[str, str]) -> dict[str, Any]:
+        """Returns one request in full."""
+        types = _types(read_connections(self.folders))
+        return self.monitor.request(given, types, alive(self.folders))
+
+    def commands(self, given: dict[str, str]) -> dict[str, dict[str, str]]:
+        """Returns every command that a type reads, with its options, by their lines.
+
+        Apart from the rest: there can be over a thousand, and only an update changes
+        them.
+        """
+        system = systems().get(given.get("type", ""))
+        if system is None:
+            raise PageError("there is no type of system with that name")
+        return system.commands
+
+    def sign_in(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Opens a terminal where the owner types a connection's password, once."""
+        return self._in_a_terminal("sign-in", self._found(given.get("was")).name)
+
+    def _in_a_terminal(self, *words: str) -> dict[str, Any]:
+        if sys.platform != "win32":
+            raise PageError(f"run cela {' '.join(words)} in a terminal")
+        # It stays open once it ends, so that what it said can be read.
+        console = os.environ.get("COMSPEC", "cmd.exe")
+        command = [console, "/k", str(self.folders.program / "cela.cmd"), *words]
+        try:
+            subprocess.Popen(command, creationflags=subprocess.CREATE_NEW_CONSOLE)
+        except OSError as exc:
+            raise PageError(f"no terminal could be opened: {exc.strerror}") from None
+        return {}
+
+    def _mark(self, kind: str) -> str | None:
+        try:
+            return config_edit.see(self.folders, kind).mark()
+        except ConfigError:
+            # It cannot be read, which the mistakes say, so nothing is saved in it.
+            return None
+
+    def save(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Adds a connection, or changes one. Its pause stays."""
+        kind, was = _text(given, "type"), given.get("was")
+        system = systems().get(kind)
+        if system is None:
+            raise PageError("there is no such type of system")
+        value = {"name": _text(given, "name")}
+        if system.environment:
+            value["environment"] = _text(given, "environment")
+        value |= {key: _text(given, key) for key in ("purpose", "about")}
+        for field in system.fields:
+            text = _text(given, field.key)
+            parts = [part.strip() for part in text.split(",")]
+            value[field.key] = [x for x in parts if x] if field.list else text
+        before = self._found(was) if was is not None else None
+        if before is not None:
+            value["paused"] = before.paused
+        if system.exceptions:
+            ticked = given.get("allow")
+            if not isinstance(ticked, list):
+                raise PageError("it does not say its exceptions")
+            value["allow"] = [each for each in system.exceptions if each in ticked]
+        return self._saved(kind, was, value, given)
+
+    def pause(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Pauses a connection, or has it work again."""
+        before = self._found(given.get("was"))
+        value = config_edit.written(before) | {"paused": given.get("paused") is True}
+        return self._saved(before.type, before.name, value, given)
+
+    def _saved(
+        self, kind: str, was: str | None, value: dict[str, Any], given: dict[str, Any]
+    ) -> dict[str, Any]:
+        value = {
+            key: each for key, each in value.items() if each not in ("", [], False)
+        }
+        mark = _text(given, "mark")
+        with self._saving:
+            made = config_edit.save(self.folders, kind, was, value, mark)
+        return {"name": made.name}
+
+    def _found(self, name: object) -> Connection:
+        connection = read_connections(self.folders).found.get(str(name))
+        if connection is None:
+            raise PageError("that connection is not in its file any more: look again")
+        return connection
+
+    def test(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Runs the one fixed read of a connection's type, written down first."""
+        connection = self._found(given.get("was"))
+        if why := unusable(self.folders, connection):
+            raise PageError(f"{connection.name} cannot be tested: {why}")
+        # What was tested goes with it: changed since, it counts as not tested.
+        settings = connection.settings
+        of = {"connection": connection.name}
+        system = systems()[connection.type]
+        with self._alone():
+            outcome = self._run(system, "test", [settings], of, settings=settings)
+        return {
+            "outcome": outcome.outcome,
+            "why": safe(outcome.why) if outcome.why else outcome.why,
+            "text": safe(outcome.text) if outcome.text else outcome.text,
+        }
+
+    def find(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Looks on this machine for what a new connection of a type could be of."""
+        system = systems().get(_text(given, "type"))
+        if system is None or not system.finds:
+            raise PageError("there is nothing to look for of that type")
+        with self._alone():
+            outcome = self._run(system, "find", [], {"finds": system.id})
+        return {"why": outcome.why, "found": json.loads(outcome.text or "[]")}
+
+    def install(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Installs a driver, written down first."""
+        driver = {each.id: each for each in _drivers()}.get(_text(given, "driver"))
+        if driver is None:
+            raise PageError("there is no such driver")
+
+        def bring(run: Run, started: Callable[[], None]) -> Outcome:
+            started()
+            try:
+                drivers.install(self.folders, driver, run.files)
+            except (CelaError, OSError) as exc:
+                return Outcome("failed", str(exc))
+            return Outcome("done")
+
+        of = {"driver": driver.name, "version": driver.version}
+        with self._alone():
+            if driver.is_installed(self.folders):
+                return {"outcome": "done", "why": None}
+            outcome = self._written_down(of, bring)
+        return {"outcome": outcome.outcome, "why": outcome.why}
+
+    def _driver(self, driver: drivers.Driver) -> dict[str, Any]:
+        return {
+            "id": driver.id,
+            "name": driver.name,
+            "version": driver.version,
+            "maker": driver.maker,
+            "licence": driver.licence,
+            "size": driver.size,
+            "from": driver.hosts,
+            "page": driver.page,
+            "installed": driver.is_installed(self.folders),
+        }
+
+    @contextlib.contextmanager
+    def _alone(self) -> Iterator[None]:
+        """Lets one thing of the page's run at a time, until its ending is written."""
+        if not self._testing.acquire(blocking=False):
+            raise PageError(
+                "a test, a look for what to add or the installation of a driver is"
+                " running: wait for it"
+            )
+        try:
+            yield
+        finally:
+            self._testing.release()
+
+    def _run(
+        self,
+        system: System,
+        do: str,
+        given: list[Any],
+        of: dict[str, str],
+        **more: Any,
+    ) -> Outcome:
+        """Runs a fixed read of a type, and writes it down.
+
+        Args:
+            system: the type.
+            do: which of its reads.
+            given: what it takes.
+            of: what the two lines of the activity say it was of.
+            **more: what the first of them says besides.
+        """
+        task = {"type": system.id, "do": do, "with": given}
+        # What there is to add is found with no driver, which may not be there yet.
+        driver = system.library() if do != "find" else None
+        python = driver.python(self.folders) if driver else None
+
+        def read(run: Run, started: Callable[[], None]) -> Outcome:
+            try:
+                ends = time.monotonic() + system.seconds
+                outcome = apart.run(run, task, ends, started, python)
+            except (apart.CrashedError, OSError) as exc:
+                return Outcome("failed", str(exc))
+            if outcome is None:
+                why = f"it did not end in {system.seconds} seconds, so it was stopped"
+                return Outcome("failed", why)
+            return outcome
+
+        return self._written_down(of, read, verdict="read", **more)
+
+    def _written_down(
+        self,
+        of: dict[str, str],
+        does: Callable[[Run, Callable[[], None]], Outcome],
+        **more: Any,
+    ) -> Outcome:
+        """Does something of the page's own, with its two lines in the activity.
+
+        Args:
+            of: what both lines say it was of.
+            does: does it, in the folder it is given, once it has called what it is
+                given besides, which writes the first.
+            **more: what the first says besides.
+        """
+        activity, number = Activity(self.folders, PAGE), new_id(datetime.now(UTC))
+
+        def started() -> None:
+            activity.write("started", number, **of, **more)
+
+        began = time.monotonic()
+        with running(self.folders, number) as run:
+            outcome = does(run, started)
+            activity.write(
+                "ended",
+                number,
+                **of,
+                outcome=outcome.outcome,
+                why=outcome.why,
+                seconds=round(time.monotonic() - began, 3),
+                ran=outcome.ran or None,
+            )
+        return outcome
+
+
+def _drivers() -> list[drivers.Driver]:
+    """Returns every driver that a type is reached with, each one once."""
+    found = {system.driver: system.library() for system in systems().values()}
+    return [driver for driver in found.values() if driver]
+
+
+def _types(connections: Connections) -> dict[str, str]:
+    """Returns the type of each connection there is."""
+    return {name: each.type for name, each in connections.found.items()}
+
+
+def _text(given: dict[str, Any], key: str) -> str:
+    value = given.get(key, "")
+    if not isinstance(value, str):
+        raise PageError(f"{key} is text")
+    return value.strip()
+
+
+def _type(system: System) -> dict[str, Any]:
+    return {
+        "id": system.id,
+        "name": system.name,
+        "group": system.group,
+        "about": system.about,
+        "environment": system.environment,
+        "reads": system.reads,
+        "commands": sum(map(len, system.commands.values())),
+        "exceptions": system.exceptions,
+        "never": system.never,
+        "finds": system.finds,
+        "adds": system.adds,
+        "takes": system.takes,
+        "driver": system.driver or None,
+        "fields": [vars(field) for field in system.fields],
+    }
+
+
+def _connection(
+    connection: Connection, test: dict[str, Any] | None, worked: str | None
+) -> dict[str, Any]:
+    """Returns a connection as the page shows it, with how its last test went."""
+    tested = test is not None and test["settings"] == connection.settings
+    system = systems()[connection.type]
+    return {
+        "name": connection.name,
+        "type": connection.type,
+        "environment": connection.environment,
+        "purpose": connection.purpose,
+        "about": connection.about,
+        "allow": connection.allow,
+        "paused": connection.paused,
+        "settings": connection.settings,
+        "password": system.password if system.login(connection.settings) else None,
+        "file": config_edit.connection_text(config_edit.written(connection)),
+        "searched": searched(connection),
+        "tested": test["outcome"] if tested else None,
+        "why": safe(test["why"]) if tested and test["why"] else None,
+        "worked": worked,
+    }
+
+
+def _stamps(folder: Path, *patterns: str) -> tuple:
+    """Returns what tells a folder's files as they are now from any others."""
+    found = []
+    for pattern in patterns:
+        for path in folder.glob(pattern):
+            try:
+                info = path.stat()
+            except OSError:
+                continue
+            found.append((str(path), info.st_mtime_ns, info.st_size))
+    return tuple(sorted(found))

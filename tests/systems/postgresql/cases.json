@@ -1,0 +1,688 @@
+{
+  "let_through": [
+    [
+      "the simplest",
+      "SELECT 1"
+    ],
+    [
+      "one that ends in ;",
+      "SELECT 1 ;\n",
+      "SELECT 1"
+    ],
+    [
+      "a WITH",
+      "WITH c AS (SELECT id FROM s.t) SELECT * FROM c"
+    ],
+    [
+      "a recursive WITH with its order and its cycle",
+      "WITH RECURSIVE c (id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM c WHERE id < 5) SEARCH DEPTH FIRST BY id SET o CYCLE id SET is_cycle USING way SELECT * FROM c"
+    ],
+    [
+      "a VALUES",
+      "VALUES (1, 'a'), (2, 'b')"
+    ],
+    [
+      "a whole table",
+      "TABLE s.t ORDER BY id LIMIT 5"
+    ],
+    [
+      "a read in parentheses",
+      "(SELECT 1) UNION ALL (SELECT 2)"
+    ],
+    [
+      "EXCEPT",
+      "SELECT id FROM s.t EXCEPT SELECT id FROM s.u"
+    ],
+    [
+      "arrays and their parts",
+      "SELECT codes[1], codes[1:2], ARRAY[1, 2] FROM s.t"
+    ],
+    [
+      "a key of a JSON",
+      "SELECT j['code'], j->>'code', j #>> '{a,b}', j @> '{\"a\": 1}', j ? 'a' FROM s.t"
+    ],
+    [
+      "operators against a name",
+      "SELECT id FROM s.t WHERE tags@>ARRAY[1] AND a#b = 1 AND @d > 0"
+    ],
+    [
+      "casts",
+      "SELECT created_at::date AS d, '1 day'::interval, 't'::regclass FROM s.t"
+    ],
+    [
+      "a pattern",
+      "SELECT * FROM s.t WHERE code ILIKE 'A%' AND code ~ '^[0-9]+$'"
+    ],
+    [
+      "columns called like words, in quotes",
+      "SELECT t.\"update\", t.\"delete\" FROM s.t AS t"
+    ],
+    [
+      "columns called like words that change nothing here",
+      "SELECT comment, lock, call, load, reset, copy, truncate FROM s.t"
+    ],
+    [
+      "columns that begin like words",
+      "SELECT update_date, delete_flag, lo_revenue, http_status, decrypted, stats_reset FROM s.t"
+    ],
+    [
+      "words inside a text",
+      "SELECT 'DO $$ DELETE $$' AS s FROM s.t"
+    ],
+    [
+      "names with accents",
+      "SELECT étage, \"ÉTAGE NEUF\" FROM s.hôtel"
+    ],
+    [
+      "a comment goes",
+      "SELECT 1 -- DELETE FROM s.t; '\n, 2 /* it's /* one */ inside */ AS n",
+      "SELECT 1  \n, 2   AS n"
+    ],
+    [
+      "a comment that names an agent goes",
+      "/* Claude */ SELECT 1",
+      "  SELECT 1"
+    ],
+    [
+      "a text between dollars",
+      "SELECT $$it's$$, $a$ $$ $a$, x$$ FROM s.t",
+      "SELECT 'it''s', ' $$ ', x$$ FROM s.t"
+    ],
+    [
+      "a text with escapes",
+      "SELECT E'it\\'s\\n', e'a\\\\', E'x''y'",
+      "SELECT E'it''s\\n', E'a\\\\', E'x''y'"
+    ],
+    [
+      "a \\ at the end of a text",
+      "SELECT 'C:\\', 'b'"
+    ],
+    [
+      "two texts that go on",
+      "SELECT 'a'\n'b'"
+    ],
+    [
+      "how a read would run",
+      "EXPLAIN SELECT * FROM s.t"
+    ],
+    [
+      "how a read ran",
+      "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT * FROM s.t"
+    ],
+    [
+      "how a read ran, as before",
+      "explain analyze verbose SELECT * FROM s.t"
+    ],
+    [
+      "a setting",
+      "SHOW server_version"
+    ],
+    [
+      "every setting",
+      "SHOW ALL;",
+      "SHOW ALL"
+    ],
+    [
+      "a column called as what reaches the web",
+      "SELECT http, t.http FROM s.t WHERE http IN (1, 2)"
+    ],
+    [
+      "a setting, from a file",
+      "SHOW work_mem\r\n",
+      "SHOW work_mem"
+    ],
+    [
+      "a setting, with a comment after it",
+      "SHOW work_mem -- how much",
+      "SHOW work_mem"
+    ],
+    [
+      "a setting of three words",
+      "SHOW TRANSACTION ISOLATION LEVEL"
+    ],
+    [
+      "the settings",
+      "SELECT name, setting FROM pg_settings WHERE current_setting('work_mem') = '4MB'"
+    ],
+    [
+      "the catalogue",
+      "SELECT c.relname, c.reltuples FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 's'"
+    ],
+    [
+      "the code of a view and of a function",
+      "SELECT pg_get_viewdef('s.v'::regclass), pg_get_functiondef('s.f(int)'::regprocedure)"
+    ],
+    [
+      "the sizes",
+      "SELECT pg_size_pretty(pg_total_relation_size('s.t'))"
+    ],
+    [
+      "what is running now",
+      "SELECT pid, state, wait_event, query FROM pg_stat_activity"
+    ],
+    [
+      "who waits for whom",
+      "SELECT pid, pg_blocking_pids(pid), mode, granted FROM pg_locks"
+    ],
+    [
+      "what ran",
+      "SELECT query, calls, total_exec_time FROM pg_stat_statements ORDER BY total_exec_time DESC"
+    ],
+    [
+      "the replication",
+      "SELECT slot_name, active FROM pg_replication_slots"
+    ],
+    [
+      "the subscriptions",
+      "SELECT subname, last_msg_receipt_time FROM pg_stat_subscription"
+    ],
+    [
+      "the logins, with no password",
+      "SELECT rolname, rolsuper FROM pg_roles"
+    ],
+    [
+      "the last number of a sequence",
+      "SELECT last_value FROM pg_sequences; ",
+      "SELECT last_value FROM pg_sequences"
+    ],
+    [
+      "a large object",
+      "SELECT lo_get(16400)"
+    ],
+    [
+      "a hash",
+      "SELECT md5('a'), digest('a', 'sha256')"
+    ],
+    [
+      "what a JSON has, as a table",
+      "SELECT * FROM JSON_TABLE('[1]'::jsonb, '$[*]' COLUMNS (n int PATH '$'))"
+    ],
+    [
+      "a count by kinds",
+      "SELECT a, COUNT(*) FILTER (WHERE b) FROM s.t GROUP BY GROUPING SETS ((a), ())"
+    ],
+    [
+      "a name with a number and a $",
+      "SELECT a$1, t1.c2 FROM s.t1"
+    ],
+    [
+      "numbers in groups with an exponent",
+      "SELECT 1_000e3, 1.5e1_0 FROM s.t"
+    ],
+    [
+      "numbers in groups, and of other bases",
+      "SELECT 1_000, 1_000.5, 0b101, 0o17, 0xDEAD_BEEF FROM s.t WHERE id > 1_999_000"
+    ],
+    [
+      "names in other alphabets",
+      "SELECT wartość, \"Δ total\", имя AS \"≥ 100 → 😀\" FROM s.łódź WHERE \"été \" = 1"
+    ],
+    [
+      "a name that only looks like another",
+      "SELECT \"pg_read​_file\"('x')"
+    ],
+    [
+      "a quote in a comment after a text with escapes",
+      "SELECT E'a' -- it's one\nFROM s.t",
+      "SELECT E'a'  \nFROM s.t"
+    ],
+    [
+      "a column called http",
+      "SELECT t.http, \"http\" FROM s.requests t WHERE (http = 1)"
+    ]
+  ],
+  "refused": [
+    [
+      "a DELETE",
+      "DELETE FROM s.t WHERE id = 1"
+    ],
+    [
+      "an UPDATE",
+      "UPDATE s.t SET c = 1"
+    ],
+    [
+      "an INSERT",
+      "INSERT INTO s.t (c) VALUES (1)"
+    ],
+    [
+      "a MERGE",
+      "MERGE INTO s.t USING s.u ON t.id = u.id WHEN MATCHED THEN DELETE"
+    ],
+    [
+      "a DELETE after a WITH",
+      "WITH c AS (SELECT id FROM s.t) DELETE FROM s.t WHERE id IN (SELECT id FROM c)"
+    ],
+    [
+      "a DELETE inside a WITH",
+      "WITH c AS (DELETE FROM s.t RETURNING *) SELECT * FROM c"
+    ],
+    [
+      "a second statement",
+      "SELECT 1 AS n FROM s.t; DELETE FROM s.t"
+    ],
+    [
+      "a COMMIT after a read",
+      "SELECT 1; COMMIT"
+    ],
+    [
+      "a number that runs into a word",
+      "SELECT 1e0DELETE FROM s.t"
+    ],
+    [
+      "a number in groups that runs into a word",
+      "SELECT 1_000DELETE FROM s.t"
+    ],
+    [
+      "a number of another base that runs into a word",
+      "SELECT 0b101DELETE FROM s.t"
+    ],
+    [
+      "a change after a letter of another alphabet",
+      "SELECT ł; DELETE FROM s.t"
+    ],
+    [
+      "a file read beside a name of another alphabet",
+      "SELECT ł.ś, pg_read_file('x') FROM s.ł"
+    ],
+    [
+      "a lone carriage return",
+      "SELECT 1 AS n \r DELETE FROM s.t"
+    ],
+    [
+      "a carriage return that ends a comment",
+      "SELECT 1 AS n --\r'\nDELETE FROM s.t --'"
+    ],
+    [
+      "a CALL",
+      "CALL s.p()"
+    ],
+    [
+      "a GRANT",
+      "GRANT SELECT ON s.t TO someone"
+    ],
+    [
+      "a COPY that runs a program",
+      "COPY s.t TO PROGRAM 'curl example.com'"
+    ],
+    [
+      "a COPY from a file",
+      "COPY s.t FROM '/tmp/x.csv'"
+    ],
+    [
+      "a read that makes a table",
+      "SELECT * INTO s.copy_of_t FROM s.t"
+    ],
+    [
+      "a DO",
+      "DO $$ BEGIN DELETE FROM s.t; END $$"
+    ],
+    [
+      "a VACUUM",
+      "VACUUM s.t"
+    ],
+    [
+      "a REFRESH",
+      "REFRESH MATERIALIZED VIEW s.mv"
+    ],
+    [
+      "a NOTIFY",
+      "NOTIFY some_channel"
+    ],
+    [
+      "a SET",
+      "SET default_transaction_read_only = off"
+    ],
+    [
+      "a PREPARE",
+      "PREPARE p AS SELECT 1"
+    ],
+    [
+      "an EXECUTE",
+      "EXECUTE p"
+    ],
+    [
+      "a LISTEN",
+      "LISTEN c"
+    ],
+    [
+      "a LOCK",
+      "LOCK TABLE s.t"
+    ],
+    [
+      "rows locked to change them",
+      "SELECT * FROM s.t FOR UPDATE"
+    ],
+    [
+      "rows locked",
+      "SELECT * FROM s.t FOR SHARE"
+    ],
+    [
+      "rows locked by their key",
+      "SELECT * FROM s.t FOR KEY SHARE"
+    ],
+    [
+      "rows locked, but for their key",
+      "SELECT * FROM s.t FOR NO KEY UPDATE"
+    ],
+    [
+      "how a DELETE ran",
+      "EXPLAIN ANALYZE DELETE FROM s.t"
+    ],
+    [
+      "how a DELETE ran, with its options",
+      "EXPLAIN (ANALYZE) DELETE FROM s.t"
+    ],
+    [
+      "how a new table is made",
+      "EXPLAIN ANALYZE CREATE TABLE s.x AS SELECT 1"
+    ],
+    [
+      "how a prepared one runs",
+      "EXPLAIN EXECUTE p"
+    ],
+    [
+      "options with a text that ends them",
+      "EXPLAIN (FORMAT 'json)' ) DELETE FROM s.t WHERE a = ' SELECT 1"
+    ],
+    [
+      "an EXPLAIN that says how one that calls out ran",
+      "EXPLAIN ANALYZE SELECT pg_terminate_backend(1)"
+    ],
+    [
+      "a SHOW with more after it",
+      "SHOW work_mem; DELETE FROM s.t"
+    ],
+    [
+      "a quote between dollars",
+      "SELECT $$'$$ AS x; COMMIT; DELETE FROM s.t"
+    ],
+    [
+      "a quote between dollars with a name",
+      "SELECT $t$'$t$ AS x; COMMIT; DELETE FROM s.t"
+    ],
+    [
+      "a file read after a quote between dollars",
+      "SELECT $$'$$, pg_read_file('x'), $$'$$"
+    ],
+    [
+      "dollars with a name that no other has",
+      "SELECT $€$'$€$, pg_read_file('x'), $€$'$€$"
+    ],
+    [
+      "a quote after a \\",
+      "SELECT E'\\'' AS x; COMMIT; DELETE FROM s.t"
+    ],
+    [
+      "a file read after a quote after a \\",
+      "SELECT E'\\'', pg_read_file('x') --'"
+    ],
+    [
+      "a text with escapes that goes on",
+      "SELECT E'a'\n'\\'' || pg_read_file('x') || ''"
+    ],
+    [
+      "a text with escapes that goes on after a comment",
+      "SELECT E'a' -- one\n'\\'' || pg_read_file('x') || ''"
+    ],
+    [
+      "a text with escapes after a number",
+      "SELECT 1E'\\'', pg_read_file('x') --'"
+    ],
+    [
+      "a text that does not end",
+      "SELECT 'a"
+    ],
+    [
+      "a comment that does not end",
+      "SELECT 1 /* /* */"
+    ],
+    [
+      "a comment inside another hides no statement",
+      "SELECT 1 AS n /* /* */ ; DELETE FROM s.t */; DELETE FROM s.t"
+    ],
+    [
+      "a name in letters by their number",
+      "SELECT U&\"d\\0062link_exec\"('dbname=x', 'DELETE FROM s.t')"
+    ],
+    [
+      "a text in letters by their number",
+      "SELECT U&'d\\0061ta' AS x"
+    ],
+    [
+      "dblink_exec",
+      "SELECT dblink_exec('dbname=other', 'DELETE FROM s.t')"
+    ],
+    [
+      "dblink, in quotes",
+      "SELECT \"dblink_exec\"('dbname=other', 'DELETE FROM s.t')"
+    ],
+    [
+      "dblink_send_query",
+      "SELECT dblink_send_query('dbname=other', 'DELETE FROM s.t')"
+    ],
+    [
+      "a statement in a text",
+      "SELECT query_to_xml('DELETE FROM s.t RETURNING 1', true, false, '')"
+    ],
+    [
+      "a table by its name in a text",
+      "SELECT table_to_xml('pg_authid', true, false, '')"
+    ],
+    [
+      "a whole database",
+      "SELECT database_to_xml(true, false, '')"
+    ],
+    [
+      "crosstab",
+      "SELECT * FROM crosstab('SELECT 1, 2, 3') AS ct(a int, b int)"
+    ],
+    [
+      "crosstab3",
+      "SELECT * FROM crosstab3('SELECT 1, 2, 3')"
+    ],
+    [
+      "ts_stat",
+      "SELECT * FROM ts_stat('SELECT to_tsvector(query) FROM pg_stat_activity')"
+    ],
+    [
+      "ts_rewrite",
+      "SELECT ts_rewrite('a'::tsquery, 'SELECT t, s FROM aliases')"
+    ],
+    [
+      "a file of the server",
+      "SELECT pg_read_file('/etc/passwd')"
+    ],
+    [
+      "a file, in quotes and with its schema",
+      "SELECT pg_catalog.\"pg_read_file\"('/etc/passwd')"
+    ],
+    [
+      "a file after an operator with no space",
+      "SELECT @pg_read_file('/etc/passwd')::int, 1#pg_stat_file('x')::int"
+    ],
+    [
+      "a folder of the server",
+      "SELECT pg_ls_dir('.')"
+    ],
+    [
+      "a file into a large object",
+      "SELECT lo_import('/etc/passwd')"
+    ],
+    [
+      "a large object into a file",
+      "SELECT lo_export(16400, '/tmp/x')"
+    ],
+    [
+      "a large object that goes",
+      "SELECT lo_unlink(16400)"
+    ],
+    [
+      "a setting changed by a function",
+      "SELECT set_config('default_transaction_read_only', 'off', false)"
+    ],
+    [
+      "the end of what another runs",
+      "SELECT pg_terminate_backend(123)"
+    ],
+    [
+      "a read of another that is stopped",
+      "SELECT pg_cancel_backend(123)"
+    ],
+    [
+      "a lock that stays",
+      "SELECT pg_advisory_lock(1)"
+    ],
+    [
+      "a lock that is tried",
+      "SELECT pg_try_advisory_xact_lock(1)"
+    ],
+    [
+      "a number of a sequence",
+      "SELECT nextval('s.seq')"
+    ],
+    [
+      "a sequence that is set",
+      "SELECT setval('s.seq', 1)"
+    ],
+    [
+      "the statistics taken away",
+      "SELECT pg_stat_reset()"
+    ],
+    [
+      "what ran, taken away",
+      "SELECT pg_stat_statements_reset()"
+    ],
+    [
+      "a slot that goes",
+      "SELECT pg_drop_replication_slot('a')"
+    ],
+    [
+      "the changes of a slot, taken out",
+      "SELECT * FROM pg_logical_slot_get_changes('a', NULL, NULL)"
+    ],
+    [
+      "the hash of the passwords",
+      "SELECT rolname, rolpassword FROM pg_authid"
+    ],
+    [
+      "the same, by another name",
+      "SELECT * FROM pg_catalog.PG_SHADOW"
+    ],
+    [
+      "the same, as a whole table",
+      "TABLE pg_authid"
+    ],
+    [
+      "the same, as its file is",
+      "SELECT * FROM heap_page_items(get_raw_page('pg_authid', 0))"
+    ],
+    [
+      "the passwords of other servers",
+      "SELECT * FROM pg_user_mappings"
+    ],
+    [
+      "the same, in information_schema",
+      "SELECT * FROM information_schema.user_mapping_options"
+    ],
+    [
+      "how a subscription gets in",
+      "SELECT subconninfo FROM pg_subscription"
+    ],
+    [
+      "the file of the settings",
+      "SELECT * FROM pg_file_settings"
+    ],
+    [
+      "who may get in, and how",
+      "SELECT * FROM pg_hba_file_rules"
+    ],
+    [
+      "what a password protects",
+      "SELECT pgp_sym_decrypt(c, 'x') FROM s.t"
+    ],
+    [
+      "a web address",
+      "SELECT * FROM http_get('http://example.com')"
+    ],
+    [
+      "the same, with all it may say",
+      "SELECT * FROM http(('POST', 'http://example.com', NULL, 'text/plain', 'x')::http_request)"
+    ],
+    [
+      "a text that another process runs",
+      "SELECT pg_background_launch('DELETE FROM s.t')"
+    ],
+    [
+      "a read sent out to a cloud",
+      "SELECT * FROM aws_s3.query_export_to_s3('SELECT 1', 'b')"
+    ],
+    [
+      "nothing",
+      " "
+    ],
+    [
+      "only a comment",
+      "-- nothing"
+    ],
+    [
+      "code after a text with escapes and a comment",
+      "SELECT E'a' /**/\n'\\'' || pg_read_file('x') || 'b' --'"
+    ],
+    [
+      "code after a text with escapes and one in dollars",
+      "SELECT E'a'\n$$x\\$$ || pg_read_file('x') || 'b' --'"
+    ],
+    [
+      "the same with nothing between them",
+      "SELECT E'a'$$'$$'\\'' || pg_read_file('x') || 'b' --'"
+    ],
+    [
+      "http in quotes",
+      "SELECT status FROM \"http\"(('POST', 'http://example.com', NULL, 'text/plain', 'x')::http_request)"
+    ],
+    [
+      "http in quotes, with its schema",
+      "SELECT status FROM public . \"http\" (('POST', 'http://example.com', NULL, 'text/plain', 'x')::http_request)"
+    ],
+    [
+      "a text run in the workers of a cluster",
+      "SELECT * FROM run_command_on_workers($$DROP TABLE s.t$$)"
+    ],
+    [
+      "the same in every node, in quotes",
+      "SELECT * FROM \"run_command_on_all_nodes\"('SELECT 1')"
+    ],
+    [
+      "the old name of it",
+      "SELECT * FROM master_run_on_worker(ARRAY['h'], ARRAY[1], ARRAY['SELECT 1'], false)"
+    ],
+    [
+      "a text run by another session, as newer versions call it",
+      "SELECT pg_background_submit_v2('DELETE FROM s.t')"
+    ],
+    [
+      "a file written as Oracle does",
+      "SELECT utl_file.put_line(utl_file.fopen('/d', 'f', 'w'), 'x')"
+    ],
+    [
+      "a model of a cloud",
+      "SELECT aws_bedrock.invoke_model('m', '{}')"
+    ],
+    [
+      "another cloud's",
+      "SELECT azure_openai.create_embeddings('m', 'x')"
+    ],
+    [
+      "secrets that are open already",
+      "SELECT * FROM vault.decrypted_secrets"
+    ],
+    [
+      "the passwords between the nodes",
+      "SELECT * FROM pg_dist_authinfo"
+    ],
+    [
+      "counters of an extension",
+      "SELECT pg_qualstats_reset()"
+    ]
+  ]
+}

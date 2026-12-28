@@ -1,0 +1,57 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "SQL Server"
+group = "Databases"
+about = "A database on a server of the company's own"
+environment = true
+usage = '--file <a .sql with one statement> [--rows <how many, up to 5000>]'
+seconds = 300
+driver = "sqlserver"
+reads = [
+  "Any SELECT: tables, views and functions of every database of the server that its login can read",
+  "The catalogue and the statistics: sys, INFORMATION_SCHEMA, Query Store, the plans and what is running now",
+  "The jobs of msdb and their history",
+  "sp_help, sp_helptext, sp_helpindex, sp_spaceused, sp_who2 and others that only read",
+]
+never = [
+  "Change data or an object: no statement but a read, and nothing is ever saved",
+  "Show the hash of a password, what a key protects, or the commands of the jobs, which often have a password",
+  "Open a file of the server, or a server that is not on its list",
+  "Hold a lock that stops others",
+]
+
+[[field]]
+key = "server"
+label = "Server"
+example = "sql-dw-dev.example.com"
+help = "Its name, with \\INSTANCE or ,port after it when it has one."
+
+[[field]]
+key = "database"
+label = "Database"
+# The agent is told: it is where its names are looked for.
+listed = true
+example = "dw"
+help = "Where it begins. The others of the same server are read as other.dbo.table."
+
+[[field]]
+key = "user"
+label = "SQL login"
+optional = true
+example = "reader"
+help = "Left empty, it signs in with your Windows session."
+
+[[field]]
+key = "encryption"
+label = "Encryption"
+optional = true
+choices = ["checked", "unchecked", "none"]
+help = "checked: the server proves who it is. unchecked: encrypted, but another could pass for it. none: what is read goes in the clear, and the password does not, but another could pass for the server. With those two, whoever does is given the password: better sign in with Windows."
+
+[[field]]
+key = "linked_servers"
+label = "Linked servers it may read"
+list = true
+listed = true
+optional = true
+example = "SQL-SALES, SQL-ARCHIVE"
+help = "With commas. Each one is another server, maybe of another environment, so none is read unless it is here."

@@ -1,0 +1,8 @@
+# What PostgreSQL is reached with. requirements.txt has its files.
+name = "psycopg"
+version = "3.3.10"
+maker = "The Psycopg project"
+licence = "LGPL 3.0, and PostgreSQL's own licence for the client that it brings"
+module = "psycopg"
+size = "3 MB"
+page = "www.psycopg.org/psycopg3"

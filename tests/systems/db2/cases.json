@@ -1,0 +1,495 @@
+{
+  "let_through": [
+    [
+      "the simplest",
+      "SELECT 1 AS ok, CURRENT SERVER AS srv FROM sysibm.sysdummy1"
+    ],
+    [
+      "one that ends in ;",
+      "SELECT 1 FROM sysibm.sysdummy1;",
+      "SELECT 1 FROM sysibm.sysdummy1"
+    ],
+    [
+      "a VALUES",
+      "VALUES (CURRENT TIMESTAMP, SESSION_USER)"
+    ],
+    [
+      "a VALUES alone",
+      "VALUES 1"
+    ],
+    [
+      "WITH UR",
+      "SELECT c FROM s.t WITH UR"
+    ],
+    [
+      "a WITH, and WITH UR",
+      "WITH c AS (SELECT c FROM s.t) SELECT * FROM c WITH UR"
+    ],
+    [
+      "a WITH called like an isolation",
+      "WITH rs AS (SELECT c FROM s.t), rr (c) AS (SELECT c FROM rs) SELECT * FROM rr"
+    ],
+    [
+      "another one called like an isolation",
+      "WITH rr (c) AS (SELECT c FROM s.t) SELECT * FROM rr"
+    ],
+    [
+      "how many rows",
+      "SELECT c FROM s.t ORDER BY c FETCH FIRST 20 ROWS ONLY"
+    ],
+    [
+      "REPLACE",
+      "SELECT REPLACE(c, CHR(9), ' ') AS c FROM s.t"
+    ],
+    [
+      "TRANSLATE",
+      "SELECT COUNT(*) FROM s.t WHERE TRANSLATE(SUBSTRING(c, 1, 3), 'XXXXX', 'abcde') = 'XXX'"
+    ],
+    [
+      "the last number of a sequence",
+      "SELECT PREVIOUS VALUE FOR s.seq FROM sysibm.sysdummy1"
+    ],
+    [
+      "the last number, as before",
+      "SELECT PREVVAL FOR s.seq FROM sysibm.sysdummy1"
+    ],
+    [
+      "columns called like words",
+      "SELECT keep, comment, label, load, release, \"SET\", \"UPDATE\" FROM s.t WITH UR"
+    ],
+    [
+      "names with accents",
+      "SELECT étage, \"ÉTAGE NEUF\" FROM s.hôtel"
+    ],
+    [
+      "the catalogue",
+      "SELECT t.tabschema, t.tabname, t.card FROM syscat.tables AS t WHERE t.tabname = 'T' WITH UR"
+    ],
+    [
+      "the columns of an index",
+      "SELECT i.indname, c.colname FROM syscat.indexes i JOIN syscat.indexcoluse c ON c.indschema = i.indschema AND c.indname = i.indname"
+    ],
+    [
+      "the code of a procedure",
+      "SELECT text FROM syscat.routines WHERE routinename = 'P'"
+    ],
+    [
+      "what is running now",
+      "SELECT application_handle, activity_state, stmt_text FROM TABLE(MON_GET_ACTIVITY(NULL, -2)) AS t"
+    ],
+    [
+      "what ran",
+      "SELECT stmt_text, num_executions FROM TABLE(SYSPROC.MON_GET_PKG_CACHE_STMT(NULL, NULL, NULL, -2)) AS t ORDER BY total_act_time DESC"
+    ],
+    [
+      "the heaviest now",
+      "SELECT * FROM sysibmadm.top_dynamic_sql"
+    ],
+    [
+      "who waits for whom",
+      "SELECT * FROM sysibmadm.mon_lockwaits"
+    ],
+    [
+      "the settings of the server",
+      "SELECT name, value FROM sysibmadm.dbmcfg"
+    ],
+    [
+      "the size of a table",
+      "SELECT data_object_p_size FROM TABLE(SYSPROC.ADMIN_GET_TAB_INFO('S', 'T')) AS t"
+    ],
+    [
+      "a function of a module, with its schema",
+      "SELECT * FROM TABLE(s.m.f(1)) AS t"
+    ],
+    [
+      "a piece of a large text",
+      "SELECT DBMS_LOB.SUBSTR(c, 100, 1) FROM s.t"
+    ],
+    [
+      "a JSON",
+      "SELECT JSON_VALUE(c, '$.a') FROM s.t"
+    ],
+    [
+      "a table out of a JSON",
+      "SELECT j.id FROM s.t, JSON_TABLE(c, 'strict $' COLUMNS (id INTEGER PATH '$.id') ERROR ON ERROR) AS j"
+    ],
+    [
+      "a table out of an XML",
+      "SELECT x.id FROM s.t, XMLTABLE('$d/a/b' PASSING c AS \"d\" COLUMNS id INTEGER PATH '@id') AS x"
+    ],
+    [
+      "a text in numbers",
+      "SELECT c FROM s.t WHERE c = X'0A0B'"
+    ],
+    [
+      "a tree",
+      "SELECT level, c FROM s.t START WITH p IS NULL CONNECT BY PRIOR id = p"
+    ],
+    [
+      "a table as it was",
+      "SELECT c FROM s.t FOR SYSTEM_TIME AS OF CURRENT TIMESTAMP - 1 DAY"
+    ],
+    [
+      "a UNION in parentheses",
+      "(SELECT 1 FROM s.t) UNION ALL (SELECT 2 FROM s.t)"
+    ],
+    [
+      "a message that stays in its queue",
+      "SELECT MQREAD() FROM sysibm.sysdummy1"
+    ],
+    [
+      "a text that says what is not let through",
+      "SELECT c FROM s.t WHERE c = 'DELETE FROM other.s.t; UTL_FILE.X' -- DROP",
+      "SELECT c FROM s.t WHERE c = 'DELETE FROM other.s.t; UTL_FILE.X'  "
+    ],
+    [
+      "a line separator in a comment",
+      "SELECT 1 AS n -- x DELETE FROM s.t",
+      "SELECT 1 AS n  "
+    ],
+    [
+      "a comment inside another",
+      "SELECT 1 FROM s.t /* /* */ , s.f('X') -- */",
+      "SELECT 1 FROM s.t  "
+    ],
+    [
+      "what IBM's driver would run",
+      "SELECT 1 AS a --(*VENDOR(IBM),PRODUCT(DB2) , NEXT VALUE FOR s.seq AS n *)--\nFROM s.t",
+      "SELECT 1 AS a  \nFROM s.t"
+    ],
+    [
+      "a MINUS",
+      "SELECT c FROM s.t MINUS SELECT c FROM s.u"
+    ],
+    [
+      "a part of a date",
+      "SELECT EXTRACT(YEAR FROM t.c), TRIM(LEADING '0' FROM t.c) FROM s.t"
+    ],
+    [
+      "what is distinct from a column",
+      "SELECT 1 FROM s.t AS a JOIN s.u AS b ON a.c IS NOT DISTINCT FROM b.c WHERE a.c IS DISTINCT FROM b.c"
+    ],
+    [
+      "a column given to a table of an XML",
+      "SELECT x.id FROM s.t AS a, XMLTABLE('$d/a' PASSING a.doc AS \"d\" COLUMNS id INTEGER PATH '@id') AS x WHERE a.flag = 'X'"
+    ],
+    [
+      "how long a lock is waited for",
+      "VALUES CURRENT LOCK TIMEOUT"
+    ],
+    [
+      "two functions called like a change",
+      "SELECT TRUNCATE(c, 2), INSERT('abc', 1, 1, 'x') FROM s.t"
+    ],
+    [
+      "a random number",
+      "SELECT DBMS_RANDOM.VALUE FROM s.t"
+    ],
+    [
+      "tables called like words",
+      "SELECT start.c FROM s.t start, s.u AS order WHERE start.c = 1 GROUP BY start.c"
+    ],
+    [
+      "an XML with texts that end like a number in hexadecimal",
+      "SELECT XMLQUERY('$d/a/x' PASSING t.c AS \"d\") FROM s.t AS t WHERE t.c = 'x'"
+    ],
+    [
+      "a name with @, in quotes",
+      "SELECT t.\"A@B\" FROM s.t AS t"
+    ]
+  ],
+  "refused": [
+    [
+      "a DELETE",
+      "DELETE FROM s.t WHERE id = 1"
+    ],
+    [
+      "an UPDATE",
+      "UPDATE s.t SET c = 1"
+    ],
+    [
+      "an INSERT",
+      "INSERT INTO s.t (c) VALUES (1)"
+    ],
+    [
+      "a DELETE after a WITH",
+      "WITH c AS (SELECT id FROM s.t) DELETE FROM s.t WHERE id IN (SELECT id FROM c)"
+    ],
+    [
+      "two statements",
+      "SELECT 1 AS n FROM s.t; DELETE FROM s.t"
+    ],
+    [
+      "two reads",
+      "SELECT 1 AS n FROM s.t; SELECT 2 AS n FROM s.t"
+    ],
+    [
+      "a number that runs into a word",
+      "SELECT 1e0DELETE FROM s.t"
+    ],
+    [
+      "a return alone",
+      "SELECT 1 AS n --\r'\nDELETE FROM s.t --'"
+    ],
+    [
+      "a procedure",
+      "CALL s.p()"
+    ],
+    [
+      "a procedure in braces",
+      "SELECT {fn NOW()} AS n FROM s.t"
+    ],
+    [
+      "a GRANT",
+      "GRANT SELECT ON s.t TO someone"
+    ],
+    [
+      "what an INSERT brings",
+      "SELECT * FROM NEW TABLE (INSERT INTO s.t VALUES (1))"
+    ],
+    [
+      "what an UPDATE brings",
+      "SELECT * FROM FINAL TABLE (UPDATE s.t SET c = 1)"
+    ],
+    [
+      "what a DELETE brings",
+      "SELECT * FROM OLD TABLE (DELETE FROM s.t)"
+    ],
+    [
+      "a table locked",
+      "LOCK TABLE s.t IN EXCLUSIVE MODE"
+    ],
+    [
+      "a REORG after a read",
+      "SELECT 1 FROM sysibm.sysdummy1; REORG TABLE s.t"
+    ],
+    [
+      "a command of the CLP",
+      "REORG TABLE s.t"
+    ],
+    [
+      "the plan, which writes tables",
+      "EXPLAIN PLAN FOR SELECT 1 FROM s.t"
+    ],
+    [
+      "a number of a sequence",
+      "SELECT NEXT VALUE FOR s.seq FROM sysibm.sysdummy1"
+    ],
+    [
+      "a number of a sequence, in a VALUES",
+      "VALUES NEXT VALUE FOR s.seq"
+    ],
+    [
+      "a number of a sequence, as before",
+      "SELECT NEXTVAL FOR s.seq FROM sysibm.sysdummy1"
+    ],
+    [
+      "a number of a sequence, as in Oracle",
+      "SELECT s.seq.NEXTVAL FROM sysibm.sysdummy1"
+    ],
+    [
+      "locks that stay",
+      "SELECT c FROM s.t WITH RR USE AND KEEP EXCLUSIVE LOCKS"
+    ],
+    [
+      "locks that stay, with another isolation",
+      "SELECT c FROM s.t WITH CS USE AND KEEP SHARE LOCKS"
+    ],
+    [
+      "the isolation that locks the whole table",
+      "SELECT c FROM s.t WITH RR"
+    ],
+    [
+      "the isolation that locks what it read",
+      "SELECT c FROM (SELECT c FROM s.t WITH RS) AS x"
+    ],
+    [
+      "rows held to change them",
+      "SELECT c FROM s.t FOR UPDATE OF c"
+    ],
+    [
+      "a file that is written",
+      "SELECT UTL_FILE.FOPEN('D', 'f', 'w') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a file that is written, in quotes",
+      "SELECT \"UTL_FILE\".FOPEN('D', 'f', 'w') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a file that is written, with its schema",
+      "SELECT SYSIBMADM . UTL_FILE . FOPEN('D', 'f', 'w') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a signal to another session",
+      "SELECT DBMS_PIPE.SEND_MESSAGE('P') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a statement as a text",
+      "SELECT DBMS_SQL.OPEN_CURSOR() FROM sysibm.sysdummy1"
+    ],
+    [
+      "a message that is sent",
+      "SELECT MQSEND('hello') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a message that is taken",
+      "SELECT * FROM TABLE(DB2MQ.MQRECEIVEALL()) AS q"
+    ],
+    [
+      "a web address",
+      "SELECT SYSTOOLS.HTTPGETCLOB('http://x', '') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a statement inside an XQuery",
+      "SELECT XMLQUERY('db2-fn:sqlquery(\"SELECT c FROM s.t\")') FROM sysibm.sysdummy1"
+    ],
+    [
+      "the same, by another name of its functions",
+      "SELECT XMLQUERY('declare namespace x=\"u\"; x:sqlquery(\"SELECT 1\")') FROM sysibm.sysdummy1"
+    ],
+    [
+      "an XQuery written in numbers",
+      "SELECT XMLQUERY(X'64') FROM sysibm.sysdummy1"
+    ],
+    [
+      "an XQuery alone",
+      "XQUERY db2-fn:xmlcolumn('S.T.C')"
+    ],
+    [
+      "a name written by its numbers",
+      "SELECT U&\"QCMD\\0045XC\"('X') FROM sysibm.sysdummy1"
+    ],
+    [
+      "a file as a table",
+      "SELECT * FROM EXTERNAL '/path' (c VARCHAR(100)) USING (DELIMITER ',')"
+    ],
+    [
+      "the passwords of other servers",
+      "SELECT * FROM syscat.useroptions"
+    ],
+    [
+      "the passwords of other servers, in quotes",
+      "SELECT * FROM \"SYSIBM\".\"SYSUSEROPTIONS\""
+    ],
+    [
+      "what a password protects",
+      "SELECT DECRYPT_CHAR(c, 'x') FROM s.t"
+    ],
+    [
+      "the hint of a password",
+      "SELECT GETHINT(c) FROM s.t"
+    ],
+    [
+      "the log of the audit",
+      "SELECT * FROM TABLE(SYSPROC.AUDIT_ARCHIVE('', -2)) AS t"
+    ],
+    [
+      "a table of another server",
+      "SELECT * FROM other.s.t"
+    ],
+    [
+      "a table of another server, in quotes",
+      "SELECT * FROM \"OTHER\".\"S\".\"T\""
+    ],
+    [
+      "a table of another server, in a join",
+      "SELECT a.c FROM s.t AS a JOIN other . s . t AS b ON a.id = b.id"
+    ],
+    [
+      "a table of another server, after a comma",
+      "SELECT 1 FROM s.t AS a, other.s.t AS b"
+    ],
+    [
+      "a table of another server, after one called like a word",
+      "SELECT 1 FROM s.\"WHERE\" AS \"ON\", other.s.t"
+    ],
+    [
+      "a table of another server, inside",
+      "SELECT (SELECT MAX(c) FROM other.s.t) FROM s.t"
+    ],
+    [
+      "a table of another server, in parentheses",
+      "SELECT 1 FROM (s.t AS a INNER JOIN other.s.t AS b ON a.id = b.id)"
+    ],
+    [
+      "a table of another server, in a VALUES",
+      "VALUES (SELECT c FROM other.s.t)"
+    ],
+    [
+      "nothing that runs",
+      "-- a comment"
+    ],
+    [
+      "parentheses that do not match",
+      "SELECT (1 FROM s.t"
+    ],
+    [
+      "a name with a letter that the server may change",
+      "SELECT * FROM syscat.\"USEROPTıONS\""
+    ],
+    [
+      "a statement inside an XQuery, with no prefix",
+      "SELECT * FROM XMLTABLE('declare default function namespace \"http://www.ibm.com/xmlns/prod/db2/functions\"; sqlquery(\"SELECT 1 FROM s.t\")' COLUMNS a VARCHAR(9) PATH '.') AS x"
+    ],
+    [
+      "a comment that does not end",
+      "SELECT 1 FROM s.t /* a"
+    ],
+    [
+      "a table of another server, after what joins two",
+      "SELECT 1 FROM s.t AS a JOIN s.u AS b ON a.id = b.id, other.s.t"
+    ],
+    [
+      "a table of another server, after one called like a clause",
+      "SELECT 1 FROM s.t start, other.s.t"
+    ],
+    [
+      "a table of another server, after another one",
+      "SELECT 1 FROM s.t AS limit, other.s.t"
+    ],
+    [
+      "a table of another server, after one called like a clause, with its columns",
+      "SELECT 1 FROM s.t AS having (c), other.s.t"
+    ],
+    [
+      "a table of another server, after one that a word follows",
+      "SELECT 1 FROM s.t offset JOIN other.s.t ON 1 = 1"
+    ],
+    [
+      "a table of another server, of a type",
+      "SELECT 1 FROM ONLY (other.s.t)"
+    ],
+    [
+      "a table of another server, after a function",
+      "SELECT 1 FROM TABLE(s.f(1)) AS a, other.s.t"
+    ],
+    [
+      "a table of another server, inside a function",
+      "SELECT COALESCE((SELECT c FROM other.s.t), 1) FROM s.t"
+    ],
+    [
+      "a table of another server, in a MINUS",
+      "SELECT c FROM s.t MINUS SELECT c FROM other.s.t"
+    ],
+    [
+      "a table of another server, after what is compared in parentheses",
+      "SELECT 1 FROM s.t AS a LEFT JOIN s.u AS b ON (a.id = b.id) JOIN other.s.t ON 1 = 1"
+    ],
+    [
+      "a column with its table and its schema",
+      "SELECT s.t.c FROM s.t WHERE s.t.c = 1 ORDER BY s.t.c"
+    ],
+    [
+      "a name with @, which some databases read as a link",
+      "SELECT c FROM s.t@other"
+    ],
+    [
+      "a number of a sequence in quotes",
+      "SELECT s.seq.\"NEXTVAL\" FROM SYSIBM.SYSDUMMY1"
+    ],
+    [
+      "a model that is asked",
+      "SELECT TO_EMBEDDING(NAME USING M) FROM S.T"
+    ]
+  ]
+}

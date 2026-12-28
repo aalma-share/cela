@@ -1,0 +1,8 @@
+# What SQL Server and Azure SQL are reached with. requirements.txt has its files.
+name = "mssql-python"
+version = "1.19.0"
+maker = "Microsoft"
+licence = "MIT, and Microsoft's own terms for the ODBC Driver 18 that it brings"
+module = "mssql_python"
+size = "5 MB"
+page = "learn.microsoft.com/sql/connect/python/mssql-python"

@@ -1,0 +1,106 @@
+# Every command of Azure DevOps that a connection may run, with the options it takes:
+# what is not written here is refused. The page shows it as it is here.
+#
+# An option's other names go with it, with a / between them, and the last one is what
+# check.py calls it. An empty text is a command that takes none of its own. One with
+# --query=... runs only with that query, since the rest of its answer may have a secret.
+#
+# They are of Microsoft's extension azure-devops, but for rest, which is the CLI's own.
+# Each one was run with each of its options in the extension's own code, with no network
+# and a stand-in for the answer: 1.0.9, 1.0.10 and 1.0.11 in the CLI 2.88.0, 1.0.11 and
+# 1.0.12 in the 2.92.0. They only ask with a GET, but for two whose POST looks something
+# up: boards query, and devops security group membership list. left-out.toml has the
+# others that read.
+#
+# Left out on purpose, of options of these commands:
+#   --open: it opens a browser on this machine.
+#   --detect: it runs git to find out the organization, which Cela gives.
+#   pipelines agent --include-capabilities: it brings the variables of the environment
+#     of the agent's machine, where people keep keys.
+#   devops wiki page show --version: the extension itself breaks with it.
+
+["Work items, areas and iterations"]
+"boards area project list" = "--depth --path -p/--project"
+"boards area project show" = "--id -p/--project"
+"boards area team list" = "--team -p/--project"
+"boards iteration project list" = "--depth --path -p/--project"
+"boards iteration project show" = "--id -p/--project"
+"boards iteration team list" = "--team --timeframe -p/--project"
+"boards iteration team list-work-items" = "--id --team -p/--project"
+"boards iteration team show-backlog-iteration" = "--team -p/--project"
+"boards iteration team show-default-iteration" = "--team -p/--project"
+"boards query" = "--wiql --id --path -p/--project"
+"boards work-item relation list-type" = ""
+"boards work-item relation show" = "--id"
+"boards work-item show" = "--id --as-of --expand -f/--fields"
+
+["Repositories, pull requests and their policies"]
+"repos list" = "-p/--project"
+"repos policy list" = "-p/--project --repository-id --branch"
+"repos policy show" = "--id/--policy-id -p/--project"
+"repos pr list" = "-r/--repository --creator --include-links --reviewer -s/--source-branch --status -t/--target-branch -p/--project --skip --top"
+"repos pr policy list" = "--id --top --skip"
+"repos pr reviewer list" = "--id"
+"repos pr show" = "--id"
+"repos pr work-item list" = "--id"
+"repos ref list" = "--filter -r/--repository -p/--project"
+"repos show" = "-r/--repository -p/--project"
+
+["Pipelines, their runs and their variables"]
+"pipelines build definition list" = "--name --top -p/--project --repository --repository-type"
+"pipelines build definition show" = "--id --name -p/--project"
+"pipelines build list" = "--definition-ids --branch -p/--project --top --result --status --reason --tags --requested-for"
+"pipelines build show" = "--id -p/--project"
+"pipelines build tag list" = "--build-id -p/--project"
+"pipelines folder list" = "--path --query-order -p/--project"
+"pipelines list" = "--name --top -p/--project --repository --query-order --folder-path --repository-type"
+"pipelines release definition list" = "--name --top -p/--project --artifact-type --artifact-source-id"
+"pipelines release definition show" = "--id --name -p/--project"
+"pipelines release list" = "--definition-id --min-created-time --max-created-time --source-branch -p/--project --top --status"
+"pipelines release show" = "--id -p/--project"
+"pipelines runs artifact list" = "--run-id -p/--project --query=[].{id:id,name:name,type:resource.type,size:resource.properties.artifactsize}"
+"pipelines runs list" = "--pipeline-ids --branch -p/--project --top --query-order --result --status --reason --tags --requested-for"
+"pipelines runs show" = "--id -p/--project"
+"pipelines runs tag list" = "--run-id -p/--project"
+"pipelines show" = "--id --name -p/--project --folder-path"
+"pipelines variable list" = "--pipeline-id --pipeline-name -p/--project"
+"pipelines variable-group list" = "--group-name --action/--action-filter --top --continuation-token --query-order -p/--project"
+"pipelines variable-group show" = "--id/--group-id -p/--project"
+"pipelines variable-group variable list" = "--id/--group-id -p/--project"
+
+["Agents, their pools and queues"]
+"pipelines agent list" = "--pool-id --agent-name --include-assigned-request --include-last-completed-request --demands"
+"pipelines agent show" = "--pool-id --id/--agent-id --include-assigned-request --include-last-completed-request"
+"pipelines pool list" = "--pool-name --pool-type --action"
+"pipelines pool show" = "--id/--pool-id --action"
+"pipelines queue list" = "--queue-name --action -p/--project"
+"pipelines queue show" = "--id/--queue-id --action -p/--project"
+
+["Projects, teams, wikis and extensions"]
+"devops admin banner list" = ""
+"devops admin banner show" = "--id"
+"devops extension list" = "--include-built-in --include-disabled"
+"devops extension show" = "--publisher-id --extension-id"
+"devops project list" = "--top --skip --state-filter --continuation-token --get-default-team-image-url"
+"devops project show" = "-p/--project"
+"devops service-endpoint list" = "-p/--project --query=[].{id:id,name:name,type:type,ready:isReady}"
+"devops team list" = "--top --skip -p/--project"
+"devops team list-member" = "--team --top --skip -p/--project"
+"devops team show" = "--team -p/--project"
+"devops wiki list" = "--scope -p/--project"
+"devops wiki page show" = "--wiki --path --include-content -p/--project --recursion-level"
+"devops wiki show" = "--wiki -p/--project"
+
+["Who may do what"]
+"devops security group list" = "--scope -p/--project --continuation-token --subject-types"
+"devops security group membership list" = "--id --relationship"
+"devops security group show" = "--id"
+"devops security permission list" = "--id/--namespace-id --subject --token --recurse"
+"devops security permission namespace list" = "--local-only"
+"devops security permission namespace show" = "--id/--namespace-id"
+"devops security permission show" = "--id/--namespace-id --subject --token"
+"devops user list" = "--top --skip"
+"devops user show" = "--user"
+
+["A file, the log of a run, the comments of a pull request, and more, by their address"]
+"rest" = "-m/--method -u/--uri/--url --uri-parameters --resource --headers"

@@ -1,0 +1,26 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "Jira"
+group = "Work"
+about = "The tickets of a Jira of the company's own (Data Center)"
+environment = false
+usage = '"<JQL>" [--rows <how many>] [--start <after how many>] [--fields <one,two>], or an address of its REST interface, such as "/rest/api/2/issue/ABC-1?fields=summary,comment"'
+seconds = 120
+file = "one"
+password = "token"
+reads = [
+  "Search tickets with JQL",
+  "A ticket whole: its fields, comments, links, history, worklogs and watchers",
+  "Projects, versions, components, boards, sprints, filters, dashboards, users and groups",
+  "Service Management's requests and queues, the objects of Assets, and the commits and pull requests of a ticket",
+]
+never = [
+  "Create, change, comment, move or delete anything",
+  "Bring an attachment, or any other file",
+  "Sign in as anyone else, or follow a redirect",
+]
+
+[[field]]
+key = "address"
+label = "Address"
+example = "https://jira.example.com/jira"
+help = "What comes before /browse/ in the address of a ticket. The one at atlassian.net signs in another way, and is not read yet."

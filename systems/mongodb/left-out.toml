@@ -1,0 +1,45 @@
+# The commands, their fields and the stages that were looked at and left out, by the reason
+# that is given when one is asked for. What is in neither file was not reviewed.
+
+"it changes data, and this connection only reads" = [
+  "insert", "update", "delete", "findAndModify", "findandmodify", "bulkWrite", "$out",
+  "$merge", "applyOps", "create", "createIndexes", "collMod", "drop", "dropDatabase",
+  "dropIndexes", "renameCollection", "convertToCapped", "cloneCollectionAsCapped",
+  "createSearchIndexes", "updateSearchIndex", "dropSearchIndex", "startSession",
+  "commitTransaction", "abortTransaction",
+]
+"it changes the server, and this connection only reads" = [
+  "setParameter", "setClusterParameter", "setDefaultRWConcern", "setQuerySettings",
+  "removeQuerySettings", "setFeatureCompatibilityVersion", "setUserWriteBlockMode",
+  "createUser", "updateUser", "dropUser", "grantRolesToUser", "revokeRolesFromUser",
+  "createRole", "updateRole", "dropRole", "grantRolesToRole", "revokeRolesFromRole",
+  "grantPrivilegesToRole", "revokePrivilegesFromRole", "dropAllUsersFromDatabase",
+  "dropAllRolesFromDatabase", "planCacheClear", "planCacheSetFilter",
+  "planCacheClearFilters", "replSetInitiate", "replSetReconfig", "replSetStepDown",
+  "replSetFreeze", "replSetMaintenance", "replSetSyncFrom", "replSetResizeOplog",
+  "addShard", "removeShard", "enableSharding", "shardCollection", "reshardCollection",
+  "refineCollectionShardKey", "moveChunk", "moveRange", "movePrimary", "split",
+  "mergeChunks", "balancerStart", "balancerStop", "flushRouterConfig", "compact",
+  "reIndex", "fsync", "fsyncUnlock", "logRotate", "rotateCertificates", "shutdown",
+  "configureQueryAnalyzer",
+]
+"it stops what others run" = [
+  "killOp", "killCursors", "killSessions", "killAllSessions", "killAllSessionsByPattern",
+  "dropConnections",
+]
+"it stops those who write while it looks" = ["validate", "dbHash", "shardingState"]
+"it waits for what comes, and never ends: ask for what there is, and ask again" = [
+  "$changeStream", "$changeStreamSplitLargeEvent", "tailable", "awaitData",
+]
+"it has the hash of the passwords" = ["showCredentials"]
+"it would say that a part is all there is" = ["allowPartialResults"]
+"Cela sets it: what takes more than five minutes is stopped" = ["maxTimeMS", "noCursorTimeout"]
+"Cela writes $db alone, for another database of the same server" = [
+  "$readPreference", "lsid", "txnNumber", "autocommit", "startTransaction",
+]
+"it is the old way of an aggregate, which says the same" = ["mapReduce", "mapreduce", "group"]
+"hello says the same" = ["isMaster", "ismaster"]
+"it is a command of its own, as in {\"explain\": {\"find\": \"orders\"}}" = [
+  "aggregate explain",
+]
+"Cela brings the rest of the documents by itself, up to --rows" = ["getMore"]

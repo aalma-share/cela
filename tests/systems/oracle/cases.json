@@ -1,0 +1,627 @@
+{
+  "let_through": [
+    [
+      "the probe",
+      "SELECT 1 FROM DUAL"
+    ],
+    [
+      "a trailing semicolon",
+      "SELECT 1 FROM DUAL;",
+      "SELECT 1 FROM DUAL"
+    ],
+    [
+      "a count with dates",
+      "SELECT COUNT(*) AS n, MAX(sent) AS latest FROM s.orders"
+    ],
+    [
+      "REPLACE, CHR, TO_DATE, INTERVAL and AT TIME ZONE",
+      "SELECT o.id, REPLACE(o.path, CHR(92), '/') AS path, TO_CHAR(o.sent, 'YYYY') AS y FROM s.orders o WHERE o.sent < TO_DATE('2026-02-01 06:30', 'YYYY-MM-DD HH24:MI') + INTERVAL '2' DAY AND o.seen > CAST(FROM_TZ(TO_TIMESTAMP('2026-01-01', 'YYYY-MM-DD'), 'UTC') AT TIME ZONE 'Asia/Tokyo' AS DATE)"
+    ],
+    [
+      "an optimizer hint in a comment",
+      "SELECT /*+ FULL(o) */ o.id FROM s.orders o"
+    ],
+    [
+      "the catalog",
+      "SELECT i.INDEX_NAME, c.COLUMN_NAME FROM ALL_INDEXES i JOIN ALL_IND_COLUMNS c ON c.INDEX_OWNER = i.OWNER AND c.INDEX_NAME = i.INDEX_NAME WHERE i.TABLE_OWNER = 'S'"
+    ],
+    [
+      "FETCH FIRST",
+      "SELECT C FROM S.T ORDER BY C FETCH FIRST 20 ROWS ONLY"
+    ],
+    [
+      "ROWNUM",
+      "SELECT C FROM S.T WHERE ROWNUM <= 20"
+    ],
+    [
+      "CONNECT BY is a read",
+      "SELECT LEVEL, C FROM S.T START WITH P IS NULL CONNECT BY PRIOR ID = P"
+    ],
+    [
+      "a flashback query is a read",
+      "SELECT C FROM S.T AS OF TIMESTAMP SYSDATE - 1"
+    ],
+    [
+      "an e-mail inside a literal",
+      "SELECT C FROM S.T WHERE MAIL = 'someone@example.com'"
+    ],
+    [
+      "columns starting with Q",
+      "SELECT QTY, q_count FROM S.T"
+    ],
+    [
+      "MINUS joins two SELECTs into one statement",
+      "SELECT ID FROM S.T MINUS SELECT ID FROM S.U"
+    ],
+    [
+      "a column named EXTERNAL_ID",
+      "SELECT EXTERNAL_ID FROM S.T"
+    ],
+    [
+      "other sessions' SQL",
+      "SELECT SQL_TEXT FROM V$SQL"
+    ],
+    [
+      "other sessions' bind values",
+      "SELECT VALUE_STRING FROM GV$SQL_BIND_CAPTURE"
+    ],
+    [
+      "the view behind V$SQL",
+      "SELECT sql_fulltext FROM SYS.V_$SQL"
+    ],
+    [
+      "SQL text kept by AWR",
+      "SELECT sql_text FROM DBA_HIST_SQLTEXT"
+    ],
+    [
+      "scheduler jobs' actions",
+      "SELECT job_action FROM DBA_SCHEDULER_JOBS"
+    ],
+    [
+      "a package called through a name an AS also makes",
+      "SELECT 1 AS DBMS_XPLAN FROM dual, TABLE(DBMS_XPLAN.DISPLAY_CURSOR)"
+    ],
+    [
+      "a brace, which repeats a pattern",
+      "SELECT * FROM s.t MATCH_RECOGNIZE (ORDER BY d MEASURES COUNT(*) AS n PATTERN (a{2,5}) DEFINE a AS c > 1)"
+    ],
+    [
+      "a WITH that calls itself",
+      "WITH r (n) AS (SELECT 1 FROM DUAL UNION ALL SELECT n + 1 FROM r WHERE n < 5) SELECT n FROM r"
+    ],
+    [
+      "a WITH called like a function",
+      "WITH function AS (SELECT 1 AS n FROM DUAL) SELECT n FROM function"
+    ],
+    [
+      "the code of a view",
+      "SELECT DBMS_METADATA.GET_DDL('VIEW', 'V_ORDERS', 'S') FROM DUAL"
+    ],
+    [
+      "the code of a package, as another writes it",
+      "SELECT sys.dbms_metadata.get_ddl ( 'PACKAGE_BODY' , 'P') FROM dual"
+    ],
+    [
+      "what was granted on a table",
+      "SELECT DBMS_METADATA.GET_DEPENDENT_DDL('OBJECT_GRANT', 'T', 'S') FROM DUAL"
+    ],
+    [
+      "the plan of what ran last",
+      "SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST'))"
+    ],
+    [
+      "a plan kept by AWR",
+      "SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_AWR('0123456789abc'))"
+    ],
+    [
+      "the report of SQL Monitor",
+      "SELECT DBMS_SQLTUNE.REPORT_SQL_MONITOR(sql_id => '0123456789abc', type => 'TEXT') FROM DUAL"
+    ],
+    [
+      "a piece of a long text",
+      "SELECT DBMS_LOB.SUBSTR(c, 4000, 1), DBMS_LOB.GETLENGTH(c) FROM s.t"
+    ],
+    [
+      "the jobs",
+      "SELECT owner, job_name, job_action FROM DBA_SCHEDULER_JOBS"
+    ],
+    [
+      "the links there are",
+      "SELECT owner, db_link, username, host FROM DBA_DB_LINKS"
+    ],
+    [
+      "the users there are",
+      "SELECT username, account_status FROM DBA_USERS"
+    ],
+    [
+      "the sizes",
+      "SELECT segment_name, SUM(bytes) FROM DBA_SEGMENTS WHERE owner = 'S' GROUP BY segment_name"
+    ],
+    [
+      "what a table had",
+      "SELECT * FROM s.t VERSIONS BETWEEN SCN MINVALUE AND MAXVALUE"
+    ],
+    [
+      "LISTAGG and analytics",
+      "SELECT d, LISTAGG(c, ',') WITHIN GROUP (ORDER BY c) OVER (PARTITION BY d) FROM s.t"
+    ],
+    [
+      "JSON",
+      "SELECT j.a FROM s.t, JSON_TABLE(c, '$' COLUMNS (a VARCHAR2(10) PATH '$.a')) j"
+    ],
+    [
+      "XML that it is given",
+      "SELECT x.a FROM s.t, XMLTABLE('/r/a' PASSING XMLTYPE(t.c) COLUMNS a VARCHAR2(10) PATH '@id') x"
+    ],
+    [
+      "the last number of a sequence",
+      "SELECT s.seq.CURRVAL FROM DUAL"
+    ],
+    [
+      "names with accents and marks",
+      "SELECT été, \"SET\", \"a b\" FROM s.\"T$1\" WHERE \"été 2\" = 1"
+    ],
+    [
+      "a column of a table called like a package, with an alias",
+      "SELECT a.name FROM dbms_names a"
+    ],
+    [
+      "PIVOT",
+      "SELECT * FROM (SELECT d, c FROM s.t) PIVOT (COUNT(*) FOR c IN ('a' AS a, 'b' AS b))"
+    ],
+    [
+      "a hash",
+      "SELECT STANDARD_HASH(c, 'SHA256'), DBMS_UTILITY.GET_HASH_VALUE(c, 1, 100) FROM s.t"
+    ],
+    [
+      "a listed link",
+      "SELECT c FROM s.t@SALES"
+    ],
+    [
+      "a listed link, with its domain and spaces",
+      "SELECT c FROM s.t @ archive . example.com x"
+    ],
+    [
+      "a listed link, in quotes",
+      "SELECT c FROM s.t@\"SALES\""
+    ],
+    [
+      "numbers of its two kinds with a letter",
+      "SELECT 0.1f AS a, .5D AS b, 1e3d AS c, 2.f AS e FROM DUAL"
+    ],
+    [
+      "q-quoting",
+      "SELECT q'{it's}' AS s FROM DUAL WHERE 1 = 1 UNION SELECT 'x' FROM DUAL",
+      "SELECT 'it''s' AS s FROM DUAL WHERE 1 = 1 UNION SELECT 'x' FROM DUAL"
+    ],
+    [
+      "nq-quoting",
+      "SELECT nq'[a]' FROM DUAL",
+      "SELECT n'a' FROM DUAL"
+    ],
+    [
+      "a text in q-quotes with what would be a change",
+      "SELECT q'[x'; DELETE FROM s.t; --]' AS c FROM DUAL",
+      "SELECT 'x''; DELETE FROM s.t; --' AS c FROM DUAL"
+    ],
+    [
+      "the rules of a MODEL",
+      "SELECT * FROM s.t MODEL DIMENSION BY (a) MEASURES (b) RULES UPDATE (b[1] = 2)"
+    ],
+    [
+      "a LISTAGG that does not fit",
+      "SELECT LISTAGG(a, ',' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY a) FROM s.t"
+    ],
+    [
+      "SET over a collection",
+      "SELECT SET(a) FROM s.t"
+    ],
+    [
+      "a script's end",
+      "SELECT 1 FROM DUAL;\n/\n-- done",
+      "SELECT 1 FROM DUAL"
+    ],
+    [
+      "an UPDATE among the rules of a MODEL",
+      "SELECT * FROM s.t MODEL DIMENSION BY (a) MEASURES (b) RULES (UPSERT b[2] = 5, UPDATE b[1] = 6)"
+    ],
+    [
+      "one after the order of the rules",
+      "SELECT * FROM s.t MODEL DIMENSION BY (a) MEASURES (b) RULES SEQUENTIAL ORDER (UPDATE b[1] = 5)"
+    ],
+    [
+      "one with no RULES, of a quoted name",
+      "SELECT * FROM s.t MODEL DIMENSION BY (a) MEASURES (b) (UPDATE \"b\"[1] = 5)"
+    ],
+    [
+      "what a JSON_TRANSFORM gives back",
+      "SELECT JSON_TRANSFORM(j, INSERT '$.a' = 2, SET '$.b' = 3, REMOVE '$.c') FROM s.t"
+    ],
+    [
+      "a JSON_TRANSFORM that makes what is missing",
+      "SELECT JSON_TRANSFORM(j, REPLACE '$.b' = 5 CREATE ON MISSING) FROM s.t"
+    ],
+    [
+      "GET_DDL as a text that is looked for",
+      "SELECT owner, name FROM all_source WHERE UPPER(text) LIKE '%GET_DDL%'"
+    ],
+    [
+      "what is granted to a role",
+      "SELECT DBMS_METADATA.GET_GRANTED_DDL('SYSTEM_GRANT', 'R') FROM DUAL"
+    ],
+    [
+      "a text of a JSON that is cut",
+      "SELECT JSON_VALUE(j, '$.a' RETURNING VARCHAR2(10) TRUNCATE) FROM s.t"
+    ],
+    [
+      "a column called almost like GET_DDL",
+      "SELECT target_ddl, budget_ddl FROM s.t"
+    ]
+  ],
+  "refused": [
+    [
+      "plain DELETE",
+      "DELETE FROM s.t WHERE id = 1"
+    ],
+    [
+      "plain UPDATE",
+      "UPDATE s.t SET c = 1"
+    ],
+    [
+      "plain INSERT",
+      "INSERT INTO s.t (c) VALUES (1)"
+    ],
+    [
+      "CTE then DELETE",
+      "WITH c AS (SELECT id FROM s.t) DELETE FROM s.t WHERE id IN (SELECT id FROM c)"
+    ],
+    [
+      "semicolon batch",
+      "SELECT 1 AS n FROM s.t; DELETE FROM s.t"
+    ],
+    [
+      "a number running into a word",
+      "SELECT 1e0DELETE FROM s.t"
+    ],
+    [
+      "a lone carriage return",
+      "SELECT 1 AS n --\r'\nDELETE FROM s.t --'"
+    ],
+    [
+      "a line separator in a comment",
+      "SELECT 1 AS n -- x DELETE FROM s.t"
+    ],
+    [
+      "CALL",
+      "CALL s.p()"
+    ],
+    [
+      "GRANT",
+      "GRANT SELECT ON s.t TO someone"
+    ],
+    [
+      "EXECUTE IMMEDIATE",
+      "SELECT 1 FROM DUAL EXECUTE IMMEDIATE 'DROP TABLE T'"
+    ],
+    [
+      "an anonymous block",
+      "BEGIN DELETE FROM S.T; END;"
+    ],
+    [
+      "a DECLARE block",
+      "DECLARE x NUMBER; BEGIN NULL; END;"
+    ],
+    [
+      "PL/SQL hidden in WITH FUNCTION",
+      "WITH FUNCTION f RETURN NUMBER IS BEGIN RETURN 1; END; SELECT f FROM DUAL"
+    ],
+    [
+      "UTL_HTTP calls out",
+      "SELECT UTL_HTTP.REQUEST('http://x') FROM DUAL"
+    ],
+    [
+      "UTL_FILE writes a file",
+      "SELECT UTL_FILE.FOPEN('D', 'f', 'w') FROM DUAL"
+    ],
+    [
+      "UTL_HTTP quoted",
+      "SELECT \"UTL_HTTP\".REQUEST('http://x') FROM DUAL"
+    ],
+    [
+      "HTTPURITYPE calls out",
+      "SELECT HTTPURITYPE('http://x').GETCLOB() FROM DUAL"
+    ],
+    [
+      "URIFACTORY calls out",
+      "SELECT SYS.URIFACTORY.GETURI('http://x').GETCLOB() FROM DUAL"
+    ],
+    [
+      "DBMS_SCHEDULER starts a job",
+      "SELECT DBMS_SCHEDULER.RUN_JOB('J') FROM DUAL"
+    ],
+    [
+      "a schema-qualified package",
+      "SELECT SYS.DBMS_SQL.OPEN_CURSOR FROM DUAL"
+    ],
+    [
+      "FOR UPDATE locks rows",
+      "SELECT C FROM S.T WHERE ID = 1 FOR UPDATE"
+    ],
+    [
+      "MERGE",
+      "MERGE INTO S.T t USING DUAL ON (1=1) WHEN MATCHED THEN UPDATE SET C = 1"
+    ],
+    [
+      "SELECT INTO",
+      "SELECT C INTO v FROM S.T"
+    ],
+    [
+      "a database link",
+      "SELECT C FROM S.T@OTHER_DB"
+    ],
+    [
+      "a database link in a join",
+      "SELECT a.C FROM S.T a JOIN S.U@LNK b ON b.ID = a.ID"
+    ],
+    [
+      "PURGE",
+      "PURGE RECYCLEBIN"
+    ],
+    [
+      "FLASHBACK TABLE",
+      "FLASHBACK TABLE S.T TO BEFORE DROP"
+    ],
+    [
+      "LOCK TABLE",
+      "LOCK TABLE S.T IN EXCLUSIVE MODE"
+    ],
+    [
+      "ALTER SESSION",
+      "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'"
+    ],
+    [
+      "NEXTVAL consumes a sequence",
+      "SELECT S.SEQ.NEXTVAL FROM DUAL"
+    ],
+    [
+      "a nested comment, which Oracle ends at the first */",
+      "SELECT 1 FROM DUAL /* /* */ UNION SELECT UTL_HTTP.REQUEST('http://x') FROM DUAL -- */"
+    ],
+    [
+      "password hashes",
+      "SELECT NAME, PASSWORD FROM SYS.USER$"
+    ],
+    [
+      "BFILENAME reads a server file",
+      "SELECT TO_CLOB(BFILENAME('DIR','f')) FROM dual"
+    ],
+    [
+      "an inline external table",
+      "SELECT * FROM EXTERNAL ((c VARCHAR2(4000)) TYPE ORACLE_LOADER DEFAULT DIRECTORY d LOCATION ('f'))"
+    ],
+    [
+      "DBURITYPE reads a table named in a literal",
+      "SELECT DBURITYPE('/SYS/USER$').GETCLOB() FROM dual"
+    ],
+    [
+      "an XQuery over a table named in a literal",
+      "SELECT * FROM XMLTABLE('fn:collection(\"oradb:/SYS/USER$\")')"
+    ],
+    [
+      "APEX's web service call",
+      "SELECT APEX_WEB_SERVICE.MAKE_REST_REQUEST('http://x', 'GET') FROM dual"
+    ],
+    [
+      "a function inside a WITH",
+      "WITH FUNCTION f (x NUMBER) RETURN NUMBER IS BEGIN DELETE FROM s.t; RETURN 1; END; SELECT f(1) FROM DUAL"
+    ],
+    [
+      "a procedure inside a WITH",
+      "WITH PROCEDURE \"p\" IS BEGIN NULL; END; SELECT 1 FROM DUAL"
+    ],
+    [
+      "hashes by a listed link",
+      "SELECT name, spare4 FROM sys.user$@SALES"
+    ],
+    [
+      "hashes by a name in quotes",
+      "SELECT spare4 FROM SYS.\"USER$\""
+    ],
+    [
+      "the passwords of the links",
+      "SELECT name, passwordx FROM sys.link$"
+    ],
+    [
+      "who has a known password",
+      "SELECT username FROM DBA_USERS_WITH_DEFPWD"
+    ],
+    [
+      "the views behind DBMS_METADATA",
+      "SELECT * FROM SYS.KU$_USER_VIEW"
+    ],
+    [
+      "the views of the old export",
+      "SELECT passwd FROM SYS.EXU8USR"
+    ],
+    [
+      "the keys of the tablespaces",
+      "SELECT encryptedkey FROM GV$ENCRYPTED_TABLESPACES"
+    ],
+    [
+      "the code of a user",
+      "SELECT DBMS_METADATA.GET_DDL('USER', 'S') FROM DUAL"
+    ],
+    [
+      "the code of a link",
+      "SELECT DBMS_METADATA.GET_DDL('DB_LINK', 'L', 'S') FROM DUAL"
+    ],
+    [
+      "the code of a role",
+      "SELECT DBMS_METADATA.GET_DDL('ROLE', 'R') FROM DUAL"
+    ],
+    [
+      "the code of what a text says",
+      "SELECT DBMS_METADATA.GET_DDL('US' || 'ER', 'S') FROM DUAL"
+    ],
+    [
+      "the code of a user, by the names",
+      "SELECT DBMS_METADATA.GET_DDL(object_type => 'USER', name => 'S') FROM DUAL"
+    ],
+    [
+      "the code of a user, with a comment",
+      "SELECT DBMS_METADATA.GET_DDL/* ('TABLE', */('USER', 'S') FROM DUAL"
+    ],
+    [
+      "the code of a user, in quotes",
+      "SELECT DBMS_METADATA.\"GET_DDL\"('USER', 'S') FROM DUAL"
+    ],
+    [
+      "the code of a column that says which",
+      "SELECT DBMS_METADATA.GET_DDL(c, 'S') FROM s.t"
+    ],
+    [
+      "DBMS_METADATA by handles",
+      "SELECT DBMS_METADATA.OPEN('USER') FROM DUAL"
+    ],
+    [
+      "DISPLAY puts its text in a statement",
+      "SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', NULL, 'ALL', 'x'))"
+    ],
+    [
+      "a statement in a text, as XML",
+      "SELECT DBMS_XMLGEN.GETXML('SELECT * FROM sys.user$') FROM DUAL"
+    ],
+    [
+      "a package with spaces",
+      "SELECT DBMS_XMLGEN . GETXML('x') FROM DUAL"
+    ],
+    [
+      "a lock by a package",
+      "SELECT DBMS_LOCK.REQUEST(1) FROM DUAL"
+    ],
+    [
+      "it sleeps",
+      "SELECT DBMS_SESSION.SLEEP(60) FROM DUAL"
+    ],
+    [
+      "a name of the network",
+      "SELECT UTL_INADDR.GET_HOST_ADDRESS('x') FROM DUAL"
+    ],
+    [
+      "an XQuery over a view of Oracle's own",
+      "SELECT XMLQUERY('for $i in ora:view(\"SYS\", \"T\") return $i' RETURNING CONTENT) FROM DUAL"
+    ],
+    [
+      "the same by another prefix",
+      "SELECT XMLQUERY('declare namespace o=\"http://xmlns.oracle.com/xdb\"; o:view(\"SYS\",\"T\")' RETURNING CONTENT) FROM DUAL"
+    ],
+    [
+      "a collection, with a comment",
+      "SELECT * FROM XMLTABLE('fn:collection(: x :)(\"/a\")')"
+    ],
+    [
+      "FOR UPDATE that skips",
+      "SELECT c FROM s.t FOR UPDATE SKIP LOCKED"
+    ],
+    [
+      "the next number, in quotes",
+      "SELECT s.seq.\"NEXTVAL\" FROM DUAL"
+    ],
+    [
+      "a link that is not listed, with another",
+      "SELECT a.c FROM s.t@SALES a JOIN s.u@OTHER b ON a.c = b.c"
+    ],
+    [
+      "a listed link by another connection",
+      "SELECT c FROM s.t@SALES@OTHER"
+    ],
+    [
+      "a link in quotes with two parts",
+      "SELECT c FROM s.t@\"ARCHIVE\".\"OTHER\""
+    ],
+    [
+      "a link that is a mark",
+      "SELECT c FROM s.t@!"
+    ],
+    [
+      "a comment that names an agent",
+      "SELECT 1 FROM DUAL -- by Claude"
+    ],
+    [
+      "an agent's name in a hint",
+      "SELECT /* GPT-5 */ 1 FROM DUAL"
+    ],
+    [
+      "a word that runs into such a number",
+      "SELECT 1fDELETE FROM DUAL"
+    ],
+    [
+      "a change after a text in q-quotes",
+      "SELECT q'[x]' FROM DUAL; DELETE FROM s.t"
+    ],
+    [
+      "q-quotes that end before they seem to",
+      "SELECT q'[a]', 1 FROM DUAL FOR UPDATE --]' FROM DUAL"
+    ],
+    [
+      "q-quotes that do not end",
+      "SELECT q'[a FROM DUAL"
+    ],
+    [
+      "q-quotes by a space",
+      "SELECT q' a ' FROM DUAL"
+    ],
+    [
+      "q-quotes inside what looks like a comment",
+      "SELECT q'[/*]' FROM DUAL; DELETE FROM s.t --*/"
+    ],
+    [
+      "a lock of the rows",
+      "SELECT a FROM s.t FOR UPDATE"
+    ],
+    [
+      "an UPDATE that is not of a MODEL",
+      "SELECT 1 FROM DUAL UPDATE s.t SET b = 1"
+    ],
+    [
+      "a lock beside a MODEL",
+      "SELECT * FROM s.t MODEL DIMENSION BY (a) MEASURES (b) RULES (UPDATE b[1] = 6) FOR UPDATE"
+    ],
+    [
+      "an INSERT inside a WITH",
+      "WITH a AS (INSERT INTO s.t VALUES (1)) SELECT 1 FROM DUAL"
+    ],
+    [
+      "a plan with a text that goes in a statement",
+      "SELECT DBMS_XPLAN.DISPLAY_PLAN('T', NULL, 'ALL', '1 = 1') FROM DUAL"
+    ],
+    [
+      "what a user has of old",
+      "SELECT DBMS_METADATA.GET_GRANTED_DDL('PASSWORD_HISTORY', 'S') FROM DUAL"
+    ],
+    [
+      "the code of a credential",
+      "SELECT DBMS_METADATA.GET_DDL('PROCOBJ', 'C') FROM DUAL"
+    ],
+    [
+      "a web address asked for by a package",
+      "SELECT MDSYS.SDO_GCDR.ELOC_GEOCODE('a') FROM DUAL"
+    ],
+    [
+      "the users as another view has them",
+      "SELECT name FROM SYS.\"_BASE_USER\""
+    ],
+    [
+      "the code of a user, as an XML",
+      "SELECT DBMS_METADATA.GET_XML('USER', 'S') FROM DUAL"
+    ],
+    [
+      "a type that goes by FTP",
+      "SELECT FTPURITYPE('ftp://example.com/x').GETCLOB() FROM DUAL"
+    ],
+    [
+      "a search that calls out",
+      "SELECT * FROM TABLE(SEM_MATCH('{SERVICE <http://example.com> {?s ?p ?o}}', NULL, NULL, NULL, NULL))"
+    ]
+  ]
+}
