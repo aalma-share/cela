@@ -412,7 +412,7 @@ function choices(type) {
   const { there } = at;
   const same = (one, other) => String(one).toLowerCase() === String(other).toLowerCase();
   const has = ({ settings }) => state.connections.find((each) =>
-    each.type === type.id && Object.entries(settings).every(([key, value]) => same(each.settings[key], value)));
+    each.type === type.id && Object.entries(settings).every(([key, value]) => each.settings[key] === null || same(each.settings[key], value)));
   const choice = (given) => {
     if (given.within) return el('button', { click: () => find(type, given) }, el('span', {}, el('b', {}, given.label), el('small', {}, given.within)));
     const own = has(given);

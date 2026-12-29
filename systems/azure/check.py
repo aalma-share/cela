@@ -65,23 +65,28 @@ def check_settings(settings: dict[str, Any]) -> None:
     Raises:
         ValueError: what is wrong with them.
     """
-    check_account(settings)
+    check_id("subscription", settings["subscription"])
+    check_login(settings["signs_in_as"])
     if settings["tenant"] is not None:
-        _check_id("tenant", settings["tenant"])
+        check_id("tenant", settings["tenant"])
 
 
-def check_account(settings: dict[str, Any]) -> None:
-    """Checks what every type that uses the session of Azure says of it.
+def check_login(given: str) -> None:
+    """Checks the account of `az login` that a connection works with.
 
     Raises:
-        ValueError: what is wrong with it.
+        ValueError: it is not one.
     """
-    _check_id("subscription", settings["subscription"])
-    if not _LOGIN.fullmatch(settings["signs_in_as"]):
+    if not _LOGIN.fullmatch(given):
         raise ValueError("signs_in_as is an account, such as reader@example.com")
 
 
-def _check_id(key: str, given: str) -> None:
+def check_id(key: str, given: str) -> None:
+    """Checks the id of a subscription or of a tenant.
+
+    Raises:
+        ValueError: it is not one.
+    """
     if not _GUID.fullmatch(given.lower()):
         raise ValueError(
             f"{key} is its id and not its name: az account list -o table says it"

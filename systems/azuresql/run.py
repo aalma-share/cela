@@ -125,14 +125,31 @@ def _connected(
     from systems.sqlserver import run as sql
 
     accounts = session.only(settings["signs_in_as"], ran)
-    session.of_subscription(accounts, settings["subscription"])
-    token = _token(settings["subscription"], ran)
+    token = _token(_subscription(accounts, settings["subscription"]), ran)
     address = (
         f"Server=tcp:{settings['server']};Database={settings['database']};"
         "Encrypt=yes;TrustServerCertificate=no"
     )
     with sql.opened(address, attrs_before={_ACCESS_TOKEN: token}) as opened:
         yield sql, opened
+
+
+def _subscription(accounts: list[dict[str, Any]], given: str | None) -> str:
+    """Returns the subscription that a token is asked with, which only says the tenant.
+
+    Raises:
+        NotSignedInError: the given one is not there, or nothing says which tenant.
+    """
+    if given is not None:
+        return session.of_subscription(accounts, given)["id"]
+    if len({x["tenant"].lower() for x in accounts}) > 1:
+        raise NotSignedInError(
+            f"{accounts[0]['user']} is in several tenants, and the connection does not"
+            " say which: the owner writes in it, in the page, the id of any"
+            " subscription in the tenant of this database"
+        )
+    # Named, and not left to the CLI: a terminal may choose another tenant meanwhile.
+    return accounts[0]["id"]
 
 
 def _token(subscription: str, ran: list[dict[str, Any]]) -> bytes:

@@ -85,6 +85,22 @@ class Reads(WithADriver):
                 self.assertEqual(self.session.address, "")
                 self.assertEqual(run.test(SETTINGS).outcome, "failed")
 
+    def test_with_no_subscription_any_of_the_only_tenant_is_named(self) -> None:
+        self.signed_in(account(id=OTHER, chosen=False), account())
+        self.gives(TOKEN + "\n")
+        self.assertEqual(self.ask(subscription=None).outcome, "done")
+        asked = self.asked()[-1]
+        self.assertEqual(asked[asked.index("--subscription") + 1], OTHER)
+
+    def test_with_no_subscription_and_several_tenants_none_is_guessed(self) -> None:
+        self.signed_in(account(), account(id=OTHER, tenant=ELSEWHERE))
+        self.gives(TOKEN + "\n")
+        ended = self.ask(subscription=None)
+        self.assertEqual(ended.outcome, "refused")
+        self.assertIn("is in several tenants", ended.why)
+        self.assertEqual((self.asked(), self.session.address), ([], ""))
+        self.assertEqual(self.ask().outcome, "done")
+
     def test_a_session_that_gives_no_token_says_who_renews_it(self) -> None:
         said = "ERROR: expired\nTo re-authenticate, please run:\naz login\n"
         for code in (1, 0):

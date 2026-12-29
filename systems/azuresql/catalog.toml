@@ -34,8 +34,9 @@ example = "dw"
 [[field]]
 key = "subscription"
 label = "Subscription"
+optional = true
 example = "00000000-0000-0000-0000-000000000000"
-help = "The id of the one it is in. The session is asked for a token of its tenant."
+help = "Leave it empty, unless your account is in several tenants. Then, the id of any subscription in the tenant of this database."
 
 [[field]]
 key = "signs_in_as"

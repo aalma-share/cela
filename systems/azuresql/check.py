@@ -6,7 +6,7 @@ The text is checked by the code of SQL Server, so that no rule is written twice.
 import re
 from typing import Any
 
-from systems.azure.check import check_account
+from systems.azure.check import check_id, check_login
 from systems.sql.connect import check_name
 from systems.sqlserver import check as sqlserver
 from systems.sqlserver.check import Read
@@ -28,7 +28,9 @@ def check_settings(settings: dict[str, Any]) -> None:
     if not _SERVER.fullmatch(settings["server"]):
         raise ValueError("server is its whole name, ended in .database.windows.net")
     check_name("database", settings["database"])
-    check_account(settings)
+    check_login(settings["signs_in_as"])
+    if settings["subscription"] is not None:
+        check_id("subscription", settings["subscription"])
 
 
 def check(request: dict[str, Any], settings: dict[str, Any]) -> str:

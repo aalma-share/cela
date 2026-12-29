@@ -35,7 +35,7 @@ environment = "dev"
 about = "Orders, invoices and the load log"
 server = "example-dev.database.windows.net"
 database = "dw"
-subscription = "00000000-0000-0000-0000-000000000000"   # the one its token is asked with
+subscription = "00000000-0000-0000-0000-000000000000"   # optional: it only says in which tenant its token is asked for
 signs_in_as = "reader@example.com"
 allow = ["INSERT", "UPDATE", "EXEC dbo.load_daily"]   # its exceptions, once there are
 ```
@@ -88,7 +88,8 @@ warning, and never for one known to return a secret.
 
 The session is the one the owner's terminal uses, so nothing is taken from what that terminal has chosen:
 
-- Cela adds the connection's own subscription to every command, and to the token it asks for Azure SQL, so `az account set` in a terminal changes nothing here.
+- Cela adds the connection's own subscription to every command, so `az account set` in a terminal changes nothing here. The token of Azure SQL is asked for with one too, which only says the tenant: a connection that
+  gives none works while the account is in a single tenant, and is refused if it is in several.
   A request that names another one, in an option, a resource's id or an address, is refused. A workspace, an application or a key vault asked for by its own name or id
   carries no subscription: there the login's permissions are the limit, and the activity shows what was asked.
 - The directory (`az ad`), the names in `az role assignment list` and `az rest` outside Azure's own management address go by the tenant the terminal has chosen, whatever the

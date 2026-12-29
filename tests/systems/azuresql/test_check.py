@@ -55,7 +55,11 @@ class Settings(unittest.TestCase):
             {"database": "dw;UID=x"},
             {"database": ""},
             {"subscription": "sub-data-dev"},
+            {"subscription": ""},
             {"signs_in_as": "reader"},
         ):
             with self.subTest(wrong), self.assertRaises(ValueError):
                 check.check_settings(SETTINGS | wrong)
+
+    def test_the_subscription_may_be_missing(self) -> None:
+        check.check_settings(SETTINGS | {"subscription": None})
