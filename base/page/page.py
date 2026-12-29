@@ -199,7 +199,7 @@ class Page:
         value = {"name": _text(given, "name")}
         if system.environment:
             value["environment"] = _text(given, "environment")
-        value |= {key: _text(given, key) for key in ("purpose", "about")}
+        value["about"] = _text(given, "about")
         for field in system.fields:
             text = _text(given, field.key)
             parts = [part.strip() for part in text.split(",")]
@@ -443,7 +443,6 @@ def _connection(
         "name": connection.name,
         "type": connection.type,
         "environment": connection.environment,
-        "purpose": connection.purpose,
         "about": connection.about,
         "allow": connection.allow,
         "paused": connection.paused,

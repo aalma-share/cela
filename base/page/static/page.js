@@ -3,7 +3,6 @@
 import { $, chip, clock, dayName, el, facts, fill, get, part, picture, post, sign } from './dom.js';
 import * as monitor from './monitor.js';
 
-const PURPOSES = ['source', 'application', 'warehouse', 'platform', 'work'];
 // What no connection of any type allows.
 const NEVER = ['Hand over a password, a token or a key', 'Change who is signed in'];
 
@@ -183,7 +182,7 @@ function group(type, own) {
 }
 
 const row = (connection) => el('div', { class: 'r go' },
-  el('button', { class: 'nm', click: () => go('one', { name: connection.name }) }, el('b', {}, connection.name), el('small', {}, capital(connection.purpose))),
+  el('button', { class: 'nm', click: () => go('one', { name: connection.name }) }, el('b', {}, connection.name)),
   el('span', {}, badge(connection)), el('small', {}, connection.about ?? ''), el('span', {}, changes(connection)), el('span', {}, condition(connection)));
 
 function badge(connection) {
@@ -260,7 +259,6 @@ function one() {
         el('section', { class: 'pan' }, el('h2', {}, 'Details'), facts([
           ['System', type.name],
           type.environment && ['Environment', connection.environment ? connection.environment.toUpperCase() : 'Not set'],
-          ['Purpose', capital(connection.purpose) || 'Not said'],
           ['What is in it', connection.about ?? 'Not said. The agent has only the name to choose by'],
           ...type.fields.map((field) => [field.label, [connection.settings[field.key]].flat().join(', ') || (field.choices[0] ?? 'Not said')]),
         ])),
@@ -450,7 +448,6 @@ function form() {
     el('input', { type: 'text', name: key, value: value ?? '', placeholder: example, autocomplete: 'off', spellcheck: 'false' }), help && el('small', {}, help));
   const choice = (key, label, value, options, help) => el('label', {}, label,
     el('select', { name: key }, options.map(([given, text]) => el('option', { value: given, selected: given === (value ?? '') }, text))), help && el('small', {}, help));
-  const purposes = [...new Set([...PURPOSES, before?.purpose].filter(Boolean))];
   // What was found leaves out what it does not need: an empty box only raises a doubt.
   const asks = type.fields.filter((each) => !each.optional || !at.given?.settings || at.given.settings[each.key]);
   // The file's mark as it is now: a change by hand while the form is open is not lost.
@@ -458,7 +455,6 @@ function form() {
   const fields = el('div', { class: 'form' },
     field('name', 'Name', name, `${type.id}-check`, 'What the agent calls it.'),
     type.environment && choice('environment', 'Environment', before?.environment, [['', 'Choose one'], ...state.environments.map((name) => [name, name.toUpperCase()])], 'Left empty, the agent cannot use it.'),
-    choice('purpose', 'Purpose', before?.purpose ?? (type.group === 'Work' ? 'work' : ''), [['', 'Not said'], ...purposes.map((name) => [name, capital(name)])]),
     field('about', 'What is in it', before?.about, 'Orders, invoices and the load log', 'The agent reads it to choose the right one.'),
     asks.map((each) => (each.choices.length
       ? choice(each.key, each.label, settings?.[each.key], each.choices.map((one, place) => [place ? one : '', one]), each.help)

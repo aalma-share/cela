@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
-from base import config
+from base import config, config_edit
 from base.config import ConfigError
 from base.folders import Folders
 from base.systems import systems
@@ -77,7 +77,6 @@ class TheConnections(unittest.TestCase):
                 name="web-check",
                 type="host",
                 environment=None,
-                purpose="work",
                 about="Where the drivers come from",
                 allow=(),
                 paused=False,
@@ -143,6 +142,13 @@ class TheConnections(unittest.TestCase):
         found = config.read_connections(self.folders)
         self.assertEqual(list(found.found), ["web-check"])
         self.assertEqual(list(found.mistakes), ["azure.toml"])
+
+    def test_the_purpose_that_a_version_before_wrote_is_no_mistake(self) -> None:
+        self.write(WEB_CHECK + 'purpose = "work"\n')
+        found = config.read_connections(self.folders)
+        self.assertEqual((list(found.found), found.mistakes), (["web-check"], {}))
+        written = config_edit.written(found.found["web-check"])
+        self.assertNotIn("purpose", written)
 
     def test_a_type_that_only_a_version_before_had_is_passed_over(self) -> None:
         self.write(WEB_CHECK)

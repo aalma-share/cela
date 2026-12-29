@@ -2,6 +2,10 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## Next
+
+- **Purpose is gone** from the form and from `cela list`: it only repeated what **What is in it** says better, in your own words. A connection that has one goes on working, and loses it the next time it is saved.
+
 ## 1.0.1
 
 - **Adding a connection of Azure SQL asks Azure nothing until you choose a subscription**, and then only for the databases of that one. Before, it went through every subscription that `az login` sees.

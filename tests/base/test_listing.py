@@ -15,13 +15,12 @@ WEB = Connection(
     name="web-check",
     type="host",
     environment=None,
-    purpose="work",
     about="Where the drivers come from",
     allow=(),
     paused=False,
     settings={"hosts": ["pypi.org", "*.example.com"]},
 )
-SITE = replace(WEB, name="site", about=None, purpose=None, paused=True)
+SITE = replace(WEB, name="site", about=None, paused=True)
 BOTH = Connections({"web-check": WEB, "site": SITE}, {})
 
 
@@ -31,7 +30,6 @@ class TheList(unittest.TestCase):
             listing.listing(HERE, BOTH, ()),
             "web-check\n"
             "  system: Host check\n"
-            "  purpose: work\n"
             "  what is in it: Where the drivers come from\n"
             "  hosts it may ask: pypi.org, *.example.com\n"
             "  may change: nothing\n"
@@ -52,7 +50,7 @@ class TheList(unittest.TestCase):
         for words, wanted in (
             (("web",), ["web-check"]),
             (("HOST",), ["web-check", "site"]),
-            (("drivers", "work"), ["web-check"]),
+            (("drivers", "check"), ["web-check"]),
             (("host", "site"), ["site"]),
             (("drivers come  Host",), ["web-check"]),
             # Where it goes is not what it is searched by.

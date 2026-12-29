@@ -27,7 +27,6 @@ NEW = {
     "type": "host",
     "was": None,
     "name": "new-check",
-    "purpose": "work",
     "about": "",
     "hosts": "a.example.com,  *.example.net ,",
 }

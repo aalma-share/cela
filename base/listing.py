@@ -40,7 +40,6 @@ def searched(connection: Connection) -> str:
         connection.name,
         systems()[connection.type].name,
         connection.environment,
-        connection.purpose,
         connection.about,
     )
     return " ".join(text for text in said if text).lower()
@@ -79,8 +78,6 @@ def _about(here: Folders, connection: Connection) -> str:
     lines = [connection.name, f"  system: {system.name}"]
     if system.environment and connection.environment:
         lines.append(f"  environment: {connection.environment}")
-    if connection.purpose:
-        lines.append(f"  purpose: {connection.purpose}")
     if connection.about:
         lines.append(f"  what is in it: {connection.about}")
     for field in system.fields:

@@ -154,7 +154,6 @@ def written(connection: Connection) -> dict[str, Any]:
     value = {
         "name": connection.name,
         "environment": connection.environment,
-        "purpose": connection.purpose,
         "about": connection.about,
         **connection.settings,
         "allow": list(connection.allow),

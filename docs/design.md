@@ -100,7 +100,7 @@ A statement has up to 1 MB.
 
 ### Which connections there are
 
-`cela list`, or `cela list db2` for those that match. For each: its name, system, environment, purpose, `about` (the owner's words on what is in it), databases, what it may
+`cela list`, or `cela list db2` for those that match. For each: its name, system, environment, `about` (the owner's words on what is in it), databases, what it may
 change, whether it can be used now, and how to ask it. Never the server nor the login. It is written down like any request.
 
 ### How the agent knows

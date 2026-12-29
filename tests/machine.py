@@ -21,7 +21,6 @@ from base.request import Answer, read_answer
 
 WEB_CHECK = """[[connection]]
 name = "web-check"
-purpose = "work"
 about = "Where the drivers come from"
 hosts = ["pypi.org", "*.example.com"]
 """

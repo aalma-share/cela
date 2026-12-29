@@ -32,7 +32,6 @@ choices are in the connection, one file per type of system:
 [[connection]]
 name = "dw-dev"
 environment = "dev"
-purpose = "warehouse"
 about = "Orders, invoices and the load log"
 server = "example-dev.database.windows.net"
 database = "dw"

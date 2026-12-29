@@ -92,7 +92,6 @@ class Connection:
     name: str
     type: str
     environment: str | None
-    purpose: str | None
     about: str | None
     allow: tuple[str, ...]
     paused: bool
@@ -191,6 +190,7 @@ def _connection(value: object, system: System) -> Connection:
     """
     if not isinstance(value, dict):
         raise ValueError("it is not a [[connection]]")
+    # `purpose` is of a version of before: nothing reads it, and it is no mistake.
     known = {"name", "purpose", "about", "allow", "paused"}
     known |= {field.key for field in system.fields}
     known |= {"environment"} if system.environment else set()
@@ -204,9 +204,8 @@ def _connection(value: object, system: System) -> Connection:
         )
     if environment is not None and environment not in ENVIRONMENTS:
         raise ValueError(f"environment is one of {', '.join(ENVIRONMENTS)}")
-    for key in ("purpose", "about"):
-        if key in value and not _is_line(value[key]):
-            raise ValueError(f"{key} is one line of text")
+    if "about" in value and not _is_line(value["about"]):
+        raise ValueError("about is one line of text")
     paused, allow = value.get("paused", False), value.get("allow", [])
     if not isinstance(paused, bool):
         raise ValueError("paused is true or false")
@@ -214,9 +213,9 @@ def _connection(value: object, system: System) -> Connection:
         raise ValueError("allow has an exception that this type does not offer")
     settings = {field.key: _setting(value, field) for field in system.fields}
     system.check().check_settings(settings)
-    about, purpose = value.get("about"), value.get("purpose")
+    about = value.get("about")
     return Connection(
-        name, system.id, environment, purpose, about, tuple(allow), paused, settings
+        name, system.id, environment, about, tuple(allow), paused, settings
     )
 
 
