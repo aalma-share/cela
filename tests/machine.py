@@ -43,7 +43,7 @@ class Machine(unittest.TestCase):
         self.here = Folders(self.tmp / "cela")
         self.here.config.mkdir(parents=True)
 
-    def connect(self, text: str = WEB_CHECK, kind: str = "network") -> None:
+    def connect(self, text: str = WEB_CHECK, kind: str = "host") -> None:
         """Writes the file of a type's connections, as the owner would by hand."""
         self.here.connections.mkdir(exist_ok=True)
         path = self.here.connections / f"{kind}.toml"

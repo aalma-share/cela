@@ -327,7 +327,8 @@ def _request(
     finds = _text(started.get("finds")) if started else None
     asked = "Test" if by == "page" else _asked(value)
     if finds:
-        asked = "Look for what there is to add"
+        within = _text(started.get("within"))
+        asked = f"Look for what there is to add{f' in {within}' if within else ''}"
     if started and (driver := _text(started.get("driver"))):
         asked = f"Install {driver} {_text(started.get('version'))}"
     ran = ended.get("ran")

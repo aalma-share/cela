@@ -218,7 +218,7 @@ class WhatItSays(Serving):
         self.assertNotIn("Server:", head)
 
     def test_only_its_own_files_are_given(self) -> None:
-        self.assertIn(b"image/svg+xml", self.ask("icons/network.svg"))
+        self.assertIn(b"image/svg+xml", self.ask("icons/azure.svg"))
         for route in (
             "icons/../../base/config.py",
             "icons/nothing.svg",

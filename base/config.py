@@ -18,8 +18,6 @@ from base.systems import Field, System, systems
 # The part of the parser's message that quotes nothing of the file.
 _PLACE = re.compile(r"\((at line \d+, column \d+|at end of document)\)$")
 ENVIRONMENTS = ("dev", "uat", "pre", "prod")
-# The connections of a type that a version of before had, and nothing reads any more.
-_GONE = "repositories.toml"
 _ESCAPES = {'"': '\\"', "\\": "\\\\"}
 
 
@@ -132,7 +130,7 @@ def read_connections(folders: Folders) -> Connections:
     except OSError as exc:
         return Connections({}, {folders.connections.name: f"it cannot be read: {exc}"})
     for path in paths:
-        if path.name == _GONE:
+        if path in folders.leftovers:
             continue
         try:
             files_read[path.name] = connections_in(read_toml(path), path.stem)

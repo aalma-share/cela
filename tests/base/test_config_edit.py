@@ -36,7 +36,7 @@ class Changing(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folders = Folders(Path(tmp.name).resolve() / "cela")
-        self.path = config.connections_file(self.folders, "network")
+        self.path = config.connections_file(self.folders, "host")
 
     def write(self, text: str, newline: str = "\n") -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -52,8 +52,8 @@ class Changing(unittest.TestCase):
         self, name: str | None, value: dict, mark: str | None = None
     ) -> config.Connection:
         if mark is None:
-            mark = config_edit.see(self.folders, "network").mark()
-        return config_edit.save(self.folders, "network", name, value, mark)
+            mark = config_edit.see(self.folders, "host").mark()
+        return config_edit.save(self.folders, "host", name, value, mark)
 
     def test_the_first_connection_makes_the_file(self) -> None:
         made = self.save(None, {"name": "web", "hosts": ["pypi.org"]})
@@ -89,7 +89,7 @@ class Changing(unittest.TestCase):
 
     def test_one_changed_since_it_was_read_is_left_as_it_is(self) -> None:
         self.write(BY_HAND)
-        mark = config_edit.see(self.folders, "network").mark()
+        mark = config_edit.see(self.folders, "host").mark()
         self.write(BY_HAND + "# more\n")
         with self.assertRaises(ChangedError):
             self.save("two", {"name": "two", "hosts": ["z.example.com"]}, mark)

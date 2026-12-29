@@ -48,7 +48,6 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `systems/mongodb/` | MongoDB: the commands with what each takes and the stages of an aggregate (`reads.toml`, `left-out.toml`), the check of a command in JSON, the sign-in and the run. It takes from `systems/sql/` what is not of SQL: how a request is read, the address, the password, and how much fits in an answer |
 | `systems/jira/` | Jira: what may be asked (`check.py`), the interfaces that only read (`addresses.py`), and the request, always a GET (`run.py`) |
 | `systems/linux/` | A Linux server by SSH: how the agent's line is read (`line.py`), the commands and what each takes (`commands.py`, `reads.toml`), the names of the files that are not read (`secret_names.py`), the check, what the server's shell is given (`script.py`), the connection (`ssh.py`) and the run. `on_the_server/` is what finds and reads the Airflow there: Cela never imports it |
-| `systems/network/` | Network check: does a host on the connection's list answer on HTTPS? The status only, never a body |
 
 ## Patterns
 
@@ -61,7 +60,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 
 ## How it is proven
 
-- **The tests**: Python's own `unittest`. Each one gets its own `cela` folder in a temporary folder, never the user's, and the command runs in processes of its own, with a stand-in in the place of a system. Nothing reaches a real one.
+- **The tests**: Python's own `unittest`. Each one gets its own `cela` folder in a temporary folder, never the user's, and the command runs in processes of its own, with a stand-in in the place of a system. Nothing reaches a real one. What is common to every type is tried with one that only the tests have, `tests/type/host/`.
 - **The cases** of a type are in its `cases.json`: what goes through and what is refused, each with a label that says why it is there. A change of a check runs them all.
 - **On a Windows test machine**: the same tests, and the installed command against real servers with invented data. What was proven there with each driver is in [connections.md](connections.md#what-was-proven-on-the-test-machine).
 - **On a real system**, by the owner: [backlog.md](backlog.md#to-be-proven-on-a-real-system) has what only one can show.

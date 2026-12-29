@@ -118,10 +118,28 @@ class Reads(WithADriver):
 
 
 class WhatThereIs(WithADriver):
+    def test_with_none_chosen_azure_is_asked_nothing(self) -> None:
+        there = account(name="B", id=ELSEWHERE), account(name="a")
+        self.signed_in(*there, account(id=OTHER, tenant=OTHER))
+        ended = run.find()
+        self.assertEqual((ended.outcome, ended.why), ("done", None))
+        wanted = [{"label": "a", "within": OWN}, {"label": "B", "within": ELSEWHERE}]
+        self.assertEqual(json.loads(ended.text), wanted)
+        self.assertEqual(self.asked(), [])
+
+    def test_only_the_chosen_one_is_asked(self) -> None:
+        self.signed_in(account(id=ELSEWHERE), account())
+        self.says(resource_list=(json.dumps([database("dw")]), "", 0))
+        run.find(OWN)
+        [asked] = self.asked()
+        self.assertEqual(asked[asked.index("--subscription") + 1], OWN)
+        self.assertIn("is not one of", run.find(OTHER).why)
+        self.assertEqual(len(self.asked()), 2)
+
     def test_each_database_comes_with_what_a_connection_needs(self) -> None:
         ids = [database("master"), database("dw"), database("DW Stage", "sql-2")]
         self.says(resource_list=(json.dumps(ids), "", 0))
-        ended = run.find()
+        ended = run.find(OWN)
         self.assertEqual((ended.outcome, ended.why), ("done", None))
         found = json.loads(ended.text)
         self.assertEqual(
@@ -140,25 +158,27 @@ class WhatThereIs(WithADriver):
 
     def test_a_subscription_that_cannot_be_read_is_said(self) -> None:
         self.says(resource_list=("", "ERROR: AuthorizationFailed", 3))
-        ended = run.find()
+        ended = run.find(OWN)
         self.assertEqual(ended.outcome, "failed")
-        self.assertIn("sub-data-dev: ERROR: AuthorizationFailed", ended.why)
+        self.assertIn(
+            "sub-data-dev could not be read: ERROR: AuthorizationFailed", ended.why
+        )
         for odd in ("<html>", "null", "[1]"):
             self.says(resource_list=(odd, "", 0))
-            self.assertEqual(run.find().outcome, "failed")
+            self.assertEqual(run.find(OWN).outcome, "failed")
 
     def test_that_is_said_too_when_several_accounts_are_signed_in(self) -> None:
         other = account(id=ELSEWHERE, user="other@example.com")
         self.signed_in(account(), other)
         self.says(resource_list=("", "ERROR: AuthorizationFailed", 3))
-        why = run.find().why
+        why = run.find(OWN).why
         self.assertIn("several accounts are signed in", why)
-        self.assertIn("sub-data-dev: ERROR: AuthorizationFailed", why)
+        self.assertIn("sub-data-dev could not be read: ERROR: AuthorizationFailed", why)
 
     def test_with_nothing_to_give_it_says_why(self) -> None:
         self.says(resource_list=("[]", "", 0))
-        self.assertIn("no database of Azure SQL was found", run.find().why)
+        self.assertIn("no database of Azure SQL was found", run.find(OWN).why)
         self.signed_in(account(id=ELSEWHERE, tenant=ELSEWHERE))
-        self.assertIn("no database of Azure SQL was found", run.find().why)
+        self.assertIn("sees no subscription", run.find().why)
         self.signed_in()
-        self.assertIn("run az login in a terminal here", run.find().why)
+        self.assertIn("run az login in a terminal here", run.find(OWN).why)

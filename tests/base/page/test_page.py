@@ -21,10 +21,10 @@ from base.request import new_id
 from base.running import running
 from base.systems import Outcome, systems
 from tests import stand_in_system
-from tests.machine import CLOUD, WEB_CHECK, Machine, now
+from tests.machine import CLOUD, WEB_CHECK, Machine, is_gone, now
 
 NEW = {
-    "type": "network",
+    "type": "host",
     "was": None,
     "name": "new-check",
     "purpose": "work",
@@ -61,11 +61,11 @@ class ThePage(Machine):
         return next(x for x in self.state()["connections"] if x["name"] == name)
 
     def save(self, **given: Any) -> dict[str, Any]:
-        mark = self.state()["marks"]["network"]
+        mark = self.state()["marks"]["host"]
         return self.page.save({"mark": mark, **NEW, **given})
 
     def file(self) -> str:
-        return (self.here.connections / "network.toml").read_text(encoding="utf-8")
+        return (self.here.connections / "host.toml").read_text(encoding="utf-8")
 
 
 class WhatItShows(ThePage):
@@ -98,7 +98,7 @@ class WhatItShows(ThePage):
     def test_a_file_with_a_mistake_is_named_and_the_rest_shows(self) -> None:
         self.connect("[[connection]\n")
         state = self.state()
-        self.assertEqual(list(state["mistakes"]), ["network.toml"])
+        self.assertEqual(list(state["mistakes"]), ["host.toml"])
         self.assertEqual(state["connections"], [])
 
     def test_its_mark_changes_with_the_files_and_the_activity(self) -> None:
@@ -158,17 +158,19 @@ class WhatItShows(ThePage):
 
 
 class Closing(ThePage):
-    def test_it_waits_for_the_test_that_runs_and_lets_another_one_open(self) -> None:
-        self.connect(WEB_CHECK)
+    def test_it_waits_for_an_installation_and_lets_another_one_open(self) -> None:
         running, let_go = threading.Event(), threading.Event()
 
-        def test(*_: object, **__: object) -> Outcome:
+        def install(*_: object) -> None:
             running.set()
             let_go.wait(10)
-            return Outcome("done")
 
-        with mock.patch.object(self.page, "_run", test):
-            first = threading.Thread(target=self.page.test, args=[{"was": "web-check"}])
+        with (
+            mock.patch.object(page.drivers, "install", install),
+            mock.patch.object(page, "_STOP_SECONDS", 0.1),
+        ):
+            asked = [{"driver": "sqlserver"}]
+            first = threading.Thread(target=self.page.install, args=asked)
             said: list[str] = []
             closing = threading.Thread(target=self.page.close, args=[said.append])
             first.start()
@@ -179,10 +181,9 @@ class Closing(ThePage):
             let_go.set()
             closing.join(10)
             first.join(10)
-        self.assertEqual(
-            said,
-            ["a test or an installation is running: this ends when it does"],
-        )
+        wanted = ["a driver is being installed: this ends when that does"]
+        self.assertEqual(said, wanted)
+        self.assertEqual(self.lines()[-1]["outcome"], "done")
         self.open()
 
     def test_a_test_whose_page_was_killed_is_ended_by_the_next_one(self) -> None:
@@ -227,7 +228,7 @@ class Closing(ThePage):
 class SavesAtOnce(ThePage):
     def test_only_one_is_taken_and_the_others_are_told(self) -> None:
         for turn in range(10):
-            given = {**NEW, "mark": self.state()["marks"]["network"]}
+            given = {**NEW, "mark": self.state()["marks"]["host"]}
             together = threading.Barrier(4)
 
             def save(name: str) -> str | None:
@@ -283,15 +284,15 @@ class WhatItChanges(ThePage):
     def test_a_pause_goes_to_the_file_and_back(self) -> None:
         self.connect(WEB_CHECK)
         for paused in (True, False):
-            mark = self.state()["marks"]["network"]
+            mark = self.state()["marks"]["host"]
             self.page.pause({"was": "web-check", "paused": paused, "mark": mark})
             self.assertEqual(self.shown()["paused"], paused)
         self.assertEqual(self.file(), WEB_CHECK)
-        self.assertEqual(len(list(self.here.before.glob("*/*-network.toml"))), 2)
+        self.assertEqual(len(list(self.here.before.glob("*/*-host.toml"))), 2)
 
     def test_a_file_changed_meanwhile_is_left_as_it_is(self) -> None:
         self.connect(WEB_CHECK)
-        mark = self.state()["marks"]["network"]
+        mark = self.state()["marks"]["host"]
         self.connect(WEB_CHECK + "# by hand\n")
         with self.assertRaises(ChangedError):
             self.page.save({**NEW, "mark": mark})
@@ -303,7 +304,7 @@ class WhatItChanges(ThePage):
         self.connect(WEB_CHECK)
         for given, error in (
             ({"type": "another"}, PageError),
-            ({"type": ["network"]}, PageError),
+            ({"type": ["host"]}, PageError),
             ({"was": "nobody"}, PageError),
             ({"was": ["web-check"]}, PageError),
             ({"name": {"a": 1}}, PageError),
@@ -312,7 +313,7 @@ class WhatItChanges(ThePage):
             ({"name": "web-check"}, ConfigError),
             ({"name": 'a"\nallow = ["all"]'}, ConfigError),
             ({"hosts": ""}, ConfigError),
-            ({"hosts": "10.0.0.1"}, ConfigError),
+            ({"hosts": "not a host"}, ConfigError),
             ({"about": "two\nlines"}, ConfigError),
         ):
             with self.subTest(given), self.assertRaises(error):
@@ -368,7 +369,7 @@ class Testing(ThePage):
         outcome = Outcome("done", "two accounts", json.dumps(there), ran)
         with mock.patch.object(page.apart, "run", return_value=outcome) as runs:
             # The process apart is what says that it starts.
-            runs.side_effect = lambda run, task, ends, started, python: (
+            runs.side_effect = lambda run, task, ends, started, python, stop: (
                 started() or outcome
             )
             said = self.page.find({"type": "azure"})
@@ -383,6 +384,35 @@ class Testing(ThePage):
         self.assertEqual((row["type"], row["connection"]), ("azure", None))
         self.assertEqual(row["asked"], "Look for what there is to add")
         self.assertEqual(self.page.request({"id": started["id"]})["by"], "page")
+
+    def test_it_is_looked_for_only_where_the_owner_chose(self) -> None:
+        outcome = Outcome("done", text="[]")
+        with mock.patch.object(page.apart, "run", return_value=outcome) as runs:
+            self.page.find({"type": "azuresql"})
+            self.page.find({"type": "azuresql", "within": "one"})
+        given = [call.args[1]["with"] for call in runs.call_args_list]
+        self.assertEqual(given, [[], ["one"]])
+
+    def test_a_look_that_is_stopped_ends_at_once_and_another_may_begin(self) -> None:
+        with ThreadPoolExecutor() as pool:
+            for ends in (lambda: self.page.stop({}), lambda: self.page.close(print)):
+                (self.here.root / "ran").unlink(missing_ok=True)
+                chosen = {"type": "azuresql", "within": "one"}
+                look = pool.submit(self.page.find, chosen)
+                while not self.ran():
+                    time.sleep(0.01)
+                began = time.monotonic()
+                ends()
+                self.assertLess(time.monotonic() - began, 10)
+                said = {"why": "the owner stopped it", "found": []}
+                self.assertEqual(look.result(1), said)
+                self.assertTrue(is_gone(int(self.ran()[0].split()[1])))
+        self.assertEqual(self.left(), [])
+        *_, started, ended = self.lines()
+        self.assertEqual(started["within"], "one")
+        self.assertEqual(ended["outcome"], "interrupted")
+        [row, _] = self.page.activity({"days": "1", "view": "requests"})["rows"]
+        self.assertEqual(row["asked"], "Look for what there is to add in one")
 
     def test_it_is_looked_for_before_the_driver_is_installed(self) -> None:
         outcome = Outcome("failed", "nobody is signed in")
@@ -437,7 +467,7 @@ class Testing(ThePage):
         with mock.patch.object(page.apart, "run", return_value=outcome):
             said = self.page.find({"type": "azure"})
         self.assertEqual(said, {"why": "nobody is signed in", "found": []})
-        for kind in ("network", "other", ""):
+        for kind in ("host", "other", ""):
             with self.subTest(kind), self.assertRaisesRegex(PageError, "nothing to"):
                 self.page.find({"type": kind})
 

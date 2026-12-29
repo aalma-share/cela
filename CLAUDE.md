@@ -74,6 +74,7 @@ version brings is written meanwhile under `## Next`, which the page does not sho
 - **Python**: 3.12 to 3.14, the standard library only, PEP 8 by ruff, type hints on every signature, docstrings in Google's style. Paths go through `pathlib`. A comment says why, never what.
 - **Patterns**: the two of [docs/code.md](docs/code.md#patterns). A file that must never be read half-written goes through `base/files.py`, the only place that moves one into place. A type of system is one folder under `systems/`.
 - **Names**: one for each concept, those of the glossary, spelled the same in the code, the logs, the page and the documents. A new term is added there in the same change.
+- **Cela looks in one place at a time**, the one that the owner or the agent named: never through several subscriptions, servers or organizations by itself. Whoever watches those systems would take it for somebody exploring them.
 - **What Cela sends to a system** carries no name of an agent nor of a model: not in an application's name nor in a comment.
 - **An install or an update never runs a test**, and never writes in `config` or `logs`.
 
@@ -98,7 +99,7 @@ version brings is written meanwhile under `## Next`, which the page does not sho
 | password | What a connection's login needs, typed once by the owner and kept by Windows Credential Manager. In Jira it is a token | `base/passwords.py`, `cela sign-in` |
 | linked server | Another SQL Server that one reaches, by a name of four parts. Read only if the owner lists it | `linked_servers` |
 | catalogue | The reviewed list of commands of a type reached by commands, such as Azure, with those left out and why | `reads.toml`, `left-out.toml` |
-| find | What adding a connection does first, in a type that can say what there is of it on this machine: the owner chooses one | `find` in its `run.py`, `finds` in its `catalog.toml` and in the activity |
+| find | What adding a connection does first, in a type that can say what there is of it on this machine: the owner chooses one. Where it would take looking in many places, such as every subscription, the owner chooses the place first | `find` in its `run.py`, `finds` in its `catalog.toml` and in the activity |
 
 ## Gotchas
 

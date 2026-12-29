@@ -73,8 +73,9 @@ class Folders:
     @property
     def leftovers(self) -> tuple[Path, ...]:
         """What earlier versions kept there, and nothing uses any more."""
-        repositories = self.connections / "repositories.toml"
-        return self.root / "keys", self.root / "channel", repositories
+        types = ("network.toml", "repositories.toml")
+        gone = (self.connections / name for name in types)
+        return self.root / "keys", self.root / "channel", *gone
 
 
 def here() -> Folders:

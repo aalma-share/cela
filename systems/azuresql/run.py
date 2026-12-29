@@ -49,42 +49,47 @@ def test(settings: dict[str, Any]) -> Outcome:
     return Outcome("done", text="\n".join(said), ran=ran)
 
 
-def find() -> Outcome:
-    """Returns the databases that this machine's `az login` sees, for the page to offer.
+def find(subscription: str | None = None) -> Outcome:
+    """Returns the databases of one subscription, for the page to offer.
 
-    Each has its name, the name a connection of it could have, and its settings.
+    With none it returns the subscriptions, for the owner to choose, from what the
+    Azure CLI keeps on this machine: Azure is never asked about one nobody chose.
+
+    Args:
+        subscription: the id of the chosen one.
     """
     ran: list[dict[str, Any]] = []
-    found: list[dict[str, Any]] = []
-    unread: list[str] = []
     try:
         accounts = session.accounts(ran)
+        if not accounts:
+            why = "nobody is signed in: run az login in a terminal here, and look again"
+            return Outcome("failed", why, ran=ran)
         _, several = session.users(accounts)
-        for account in session.subscriptions(accounts):
-            # Only their names: the settings of a server take a command for each one.
-            listed = cli.run(
-                ["resource", "list", "--resource-type", _DATABASES, "--query", "[].id"]
-                + ["--subscription", account["id"], "-o", "json"]
+        if subscription is None:
+            there = session.subscriptions(accounts)
+            listed = [{"label": x["name"], "within": x["id"]} for x in there]
+            none = None if listed else "the account signed in sees no subscription"
+            return Outcome(
+                "done" if listed else "failed", several or none, json.dumps(listed), ran
             )
-            ran.append(listed.line)
-            try:
-                found += _connections(account, json.loads(listed.text))
-            except (TypeError, ValueError):
-                unread.append(f"{account['name']}: {session.why(listed)}")
+        account = session.of_subscription(accounts, subscription)
     except (NotSignedInError, cli.NotThereError) as exc:
         return Outcome("failed", str(exc), ran=ran)
-    if not accounts:
-        why = "nobody is signed in: run az login in a terminal here, and look again"
-        return Outcome("failed", why, ran=ran)
-    said = [several] if several else []
-    if unread:
-        said.append(f"not every subscription could be read. {'; '.join(unread)}")
-    elif not found:
-        said.append("no database of Azure SQL was found")
-    why = ". Also, ".join(said) or None
+    # Only their names: the settings of a server take a command for each one.
+    listed = cli.run(
+        ["resource", "list", "--resource-type", _DATABASES, "--query", "[].id"]
+        + ["--subscription", account["id"], "-o", "json"]
+    )
+    ran.append(listed.line)
+    try:
+        found, why = _connections(account, json.loads(listed.text)), None
+    except (TypeError, ValueError):
+        found, why = [], f"{account['name']} could not be read: {session.why(listed)}"
     if not found:
-        return Outcome("failed", why, ran=ran)
-    return Outcome("done", why, json.dumps(found), ran)
+        why = why or f"no database of Azure SQL was found in {account['name']}"
+        said = ". Also, ".join(x for x in (several, why) if x)
+        return Outcome("failed", said, ran=ran)
+    return Outcome("done", several, json.dumps(found), ran)
 
 
 def _connections(account: dict[str, Any], ids: list[str]) -> list[dict[str, Any]]:

@@ -1,0 +1,16 @@
+name = "Host check"
+group = "Work"
+about = "Does a host answer?"
+environment = false
+usage = "<host> [/path]"
+seconds = 60
+file = "words"
+reads = ["Ask a host if it answers"]
+never = ["Read what the host sends back"]
+
+[[field]]
+key = "hosts"
+label = "Hosts it may ask"
+list = true
+listed = true
+example = "pypi.org, *.example.com"

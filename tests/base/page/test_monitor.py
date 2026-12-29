@@ -15,7 +15,7 @@ from base.history import move_what_is_old
 from base.page.monitor import _MAX_SHOWN, MAX_ROWS, Monitor, MonitorError
 from base.request import Answer
 
-TYPES = {"web-check": "network"}
+TYPES = {"web-check": "host"}
 
 
 class Watching(unittest.TestCase):
@@ -181,7 +181,7 @@ class Filtering(Watching):
         self.assertEqual(set(self.ids(problems="1")), {refused, failed})
         self.assertEqual(self.ids(refused="1"), [refused])
         self.assertEqual(self.ids(changes="1"), [changed])
-        self.assertEqual(len(self.ids(type="network", connection="web-check")), 4)
+        self.assertEqual(len(self.ids(type="host", connection="web-check")), 4)
         self.assertEqual(self.ids(connection="another"), [])
         self.assertEqual(self.ids(environment="prod"), [])
         self.assertEqual(
@@ -198,7 +198,7 @@ class Filtering(Watching):
         for words in (number[-8:], "from A.TABLE", "off", "failed", "select 1"):
             with self.subTest(words):
                 self.assertEqual(self.ids(text=words), [number])
-        self.assertEqual(len(self.ids(text="network check")), 2)
+        self.assertEqual(len(self.ids(text="host check")), 2)
         self.assertEqual(self.ids(text="nothing like it"), [])
 
     def test_the_other_two_views(self) -> None:

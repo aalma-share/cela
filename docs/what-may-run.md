@@ -13,7 +13,8 @@ systems/sqlserver/
   catalog.toml    its name, its fields, what it reads, the exceptions it offers, what is never allowed
   check.py        check(request, connection) -> "read", or the actions it makes, or a refusal
   run.py          run(request, connection, verdict) -> the answer;  test(connection) -> one fixed read;
-                  find() -> in some types, what this machine has to make a connection of
+                  find() -> in some types, what there is to make a connection of. Where that would take looking in
+                  many places, it gives those, and find(place) looks in the one that the owner chose
   driver.toml       its driver, when it needs one: the name, the version, the maker, the licence, the size and the maker's page. In ibmi also the address and fingerprint of the JT400 file and of Java, which are not Python packages
   requirements.txt  with it: every Python package that Cela uses of it, by its exact version and fingerprint
   reads.toml        in a type reached by commands: every command it reads, with its options; left-out.toml, the ones left out and why
@@ -107,7 +108,7 @@ The session is the one the owner's terminal uses, so nothing is taken from what 
 the first error. It knows nothing of any one pipeline: what is particular to one, the agent keeps in its own repository.
 What each activity was given and gave comes as Data Factory keeps it. An activity that asks a key vault for a secret has it there, unless whoever wrote the pipeline marked its output as secure.
 
-A Linux server, Azure DevOps, Jira and Network check have their own file and folder in the same shape. Network check, Azure DevOps and Jira
+A Linux server, Azure DevOps and Jira have their own file and folder in the same shape. Azure DevOps and Jira
 have no environment.
 
 **Jira** is asked by its REST interface, with a search in JQL or with the address of what is wanted. Every request is a GET with no body, and no other way to ask is in the code. That alone is not enough, since some of Jira's addresses change

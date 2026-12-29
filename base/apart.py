@@ -56,6 +56,7 @@ def run(
     ends: float,
     started: Callable[[], None],
     python: Path | None = None,
+    stop: threading.Event | None = None,
 ) -> Outcome | None:
     """Runs a request, and returns how it ended.
 
@@ -65,9 +66,10 @@ def run(
         ends: until when it may run, by time.monotonic().
         started: writes down that it starts. Nothing is given before it returns.
         python: what runs it, in a type with a driver. If not, it is Cela's own.
+        stop: set by somebody else, stops it before its time.
 
     Returns:
-        How it ended, or None when it was stopped for passing its time.
+        How it ended, or None when it was stopped, for passing its time or by `stop`.
 
     Raises:
         OSError: the process could not be started.
@@ -84,9 +86,11 @@ def run(
         stderr=subprocess.DEVNULL,
         **own_group(),
     )
-    output = _Output(process)
+    output = _Output(process, stop or threading.Event())
     try:
         if not output.wait(output.ready, min(ends, time.monotonic() + _START_SECONDS)):
+            if output.stop.is_set():
+                return None
             raise CrashedError("the process that runs it did not start in time")
         started()
         # The input stays open: closing it is what stops the process.
@@ -114,7 +118,8 @@ def run(
 class _Output:
     """Reads what the process says without holding who asked, which hears Ctrl+C."""
 
-    def __init__(self, process: subprocess.Popen) -> None:
+    def __init__(self, process: subprocess.Popen, stop: threading.Event) -> None:
+        self.stop = stop
         self.ready = threading.Event()
         self.ended = threading.Event()
         self._process = process
@@ -134,7 +139,9 @@ class _Output:
 
     def wait(self, what: threading.Event, ends: float) -> bool:
         while not what.wait(_LOOK_SECONDS):
-            if time.monotonic() >= ends or (self.ended.is_set() and not what.is_set()):
+            if time.monotonic() >= ends or self.stop.is_set():
+                return False
+            if self.ended.is_set() and not what.is_set():
                 return False
         return True
 

@@ -1,4 +1,4 @@
-"""Takes the place of Network check's `run`, in the process that runs a request.
+"""Is the `run` of Host check, in the process that runs a request.
 
 Its host says what it does, so a test can have one that hangs, dies or answers at will.
 What ran is left in a file beside `temp`, one line each time: what it did, and the
@@ -18,7 +18,8 @@ from base.systems import Outcome
 # In the place of the code that starts the real one.
 START = (
     "import sys; sys.path.insert(0, sys.argv[1]);"
-    " import tests.stand_in_system as it; sys.modules['systems.network.run'] = it;"
+    " import tests.stand_in_system as it; sys.modules['systems.host.run'] = it;"
+    " sys.modules['systems.azuresql.run'] = it;"
     " from base.apart import main; main(sys.argv[2])"
 )
 
@@ -55,6 +56,12 @@ def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> O
     if does == "environment":
         return Outcome("done", text="\n".join(sorted(os.environ)))
     return Outcome("done", text=f"{does} answered")
+
+
+def find(within: str) -> Outcome:
+    """Looks for what there is until it is stopped."""
+    del within
+    return run({"args": ["hangs"], "file": None}, {}, "read")
 
 
 def test(settings: dict[str, Any]) -> Outcome:

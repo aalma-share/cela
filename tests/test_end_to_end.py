@@ -32,11 +32,11 @@ class ThePage(Machine):
             return json.loads(response.read())
 
     def mark(self) -> str:
-        return self.ask("state")["marks"]["network"]
+        return self.ask("state")["marks"]["host"]
 
     def test_what_is_changed_in_it_holds_from_the_next_request(self) -> None:
         with self.opened():
-            new = {"type": "network", "was": None, "name": "web-check"}
+            new = {"type": "host", "was": None, "name": "web-check"}
             new |= {"hosts": "*.example.com", "mark": self.mark()}
             self.ask("save", new)
             self.assertIn("web-check\n  system:", self.cela("list")[1])

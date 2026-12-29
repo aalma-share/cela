@@ -1,7 +1,8 @@
 """Runs `cela` in a process of its own, on a test's folder and never on a real install.
 
-Its first argument is JSON: the `cela` folder, whether `stand_in_system` takes Network
-check's place, and, for a test of a cut, the step after which the process kills itself.
+Its first argument is JSON: the `cela` folder, whether `stand_in_system` takes the
+place of what runs a type, and, for a test of a cut, the step after which the process
+kills itself.
 """
 
 import json

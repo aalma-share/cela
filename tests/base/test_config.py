@@ -57,7 +57,7 @@ class TheConnections(unittest.TestCase):
         self.folders = Folders(Path(tmp.name).resolve() / "cela")
         self.folders.connections.mkdir(parents=True)
 
-    def write(self, text: str, kind: str = "network") -> None:
+    def write(self, text: str, kind: str = "host") -> None:
         path = config.connections_file(self.folders, kind)
         path.write_text(text, encoding="utf-8")
 
@@ -65,7 +65,7 @@ class TheConnections(unittest.TestCase):
         self.write(text)
         found = config.read_connections(self.folders)
         self.assertEqual(found.found, {})
-        return found.mistakes["network.toml"]
+        return found.mistakes["host.toml"]
 
     def test_a_connection_reads_as_it_was_written(self) -> None:
         self.write(WEB_CHECK)
@@ -75,7 +75,7 @@ class TheConnections(unittest.TestCase):
             found.found["web-check"],
             config.Connection(
                 name="web-check",
-                type="network",
+                type="host",
                 environment=None,
                 purpose="work",
                 about="Where the drivers come from",
@@ -116,7 +116,7 @@ class TheConnections(unittest.TestCase):
             (WEB_CHECK + "[other]\n", "only"),
             ("connection = 5\n", "only"),
             ("connection = [5]\n", "connection 1: it is not"),
-            ("[[connection]\n", "network.toml has a mistake at line 1"),
+            ("[[connection]\n", "host.toml has a mistake at line 1"),
         ):
             with self.subTest(text):
                 self.assertIn(said, self.mistake(text))
@@ -144,23 +144,24 @@ class TheConnections(unittest.TestCase):
         self.assertEqual(list(found.found), ["web-check"])
         self.assertEqual(list(found.mistakes), ["azure.toml"])
 
-    def test_the_repositories_of_a_version_before_are_passed_over(self) -> None:
+    def test_a_type_that_only_a_version_before_had_is_passed_over(self) -> None:
         self.write(WEB_CHECK)
-        self.write('[[connection]]\nname = "app"\n', "repositories")
+        for gone in ("repositories", "network"):
+            self.write('[[connection]]\nname = "app"\n', gone)
         found = config.read_connections(self.folders)
         self.assertEqual((list(found.found), found.mistakes), (["web-check"], {}))
 
     def test_a_name_in_two_files_is_a_mistake_of_both(self) -> None:
-        one, two = systems()["network"], "other"
-        types = {"network": one, two: replace(one, id="network")}
+        one, two = systems()["host"], "other"
+        types = {"host": one, two: replace(one, id="host")}
         self.write(WEB_CHECK)
         self.write(WEB_CHECK.replace("web-check", "Web-Check"), two)
         with mock.patch.object(config, "systems", return_value=types):
             found = config.read_connections(self.folders)
         self.assertEqual(found.found, {})
-        self.assertEqual(set(found.mistakes), {"network.toml", "other.toml"})
+        self.assertEqual(set(found.mistakes), {"host.toml", "other.toml"})
         for said in found.mistakes.values():
-            self.assertIn("network.toml and in other.toml", said)
+            self.assertIn("host.toml and in other.toml", said)
 
 
 if __name__ == "__main__":

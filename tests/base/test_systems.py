@@ -14,6 +14,9 @@ from tests.systems.oracle import stand_in_driver as oracledb
 from tests.systems.postgresql import stand_in_driver as psycopg
 from tests.systems.sqlserver import stand_in_driver as mssql_python
 
+# Without the type that only the tests have.
+REAL = {kind: system for kind, system in systems().items() if kind != "host"}
+
 
 class EveryType(unittest.TestCase):
     def setUp(self) -> None:
@@ -26,13 +29,13 @@ class EveryType(unittest.TestCase):
 
     def test_its_folder_has_what_the_command_and_the_page_ask_for(self) -> None:
         self.assertEqual(
-            list(systems()),
+            list(REAL),
             [
                 *("azure", "azuresql", "db2", "devops", "ibmi", "jira", "linux"),
-                *("mongodb", "network", "oracle", "postgresql", "sqlserver"),
+                *("mongodb", "oracle", "postgresql", "sqlserver"),
             ],
         )
-        for kind, system in systems().items():
+        for kind, system in REAL.items():
             with self.subTest(kind):
                 run = importlib.import_module(f"systems.{kind}.run")
                 self.assertEqual(
@@ -54,7 +57,7 @@ class EveryType(unittest.TestCase):
                 self.assertNotIn("<script", system.icon().read_text(encoding="utf-8"))
 
     def test_what_may_be_left_out_may_be_so_for_its_own_check(self) -> None:
-        for kind, system in systems().items():
+        for kind, system in REAL.items():
             settings = {
                 field.key: None
                 if field.optional
@@ -67,7 +70,7 @@ class EveryType(unittest.TestCase):
                 system.check().check_settings(settings)
 
     def test_the_example_of_each_field_passes_its_own_check(self) -> None:
-        for kind, system in systems().items():
+        for kind, system in REAL.items():
             settings = {
                 field.key: field.choices[0]
                 if field.choices
@@ -78,16 +81,6 @@ class EveryType(unittest.TestCase):
             }
             with self.subTest(kind):
                 system.check().check_settings(settings)
-
-
-class NetworkCheck(unittest.TestCase):
-    def test_it_offers_no_exception_and_only_ever_reads(self) -> None:
-        network = systems()["network"]
-        self.assertEqual(network.exceptions, {})
-        self.assertFalse(network.environment)
-        asked = {"args": ["pypi.org"], "file": None}
-        verdict = network.check().check(asked, {"hosts": ["pypi.org"]})
-        self.assertEqual(verdict, "read")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,12 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## 1.0.1
+
+- **Adding a connection of Azure SQL asks Azure nothing until you choose a subscription**, and then only for the databases of that one. Before, it went through every subscription that `az login` sees.
+- **Cancel stops the look**, and so does leaving it or closing the page, which also stops a test. An installation of a driver goes to its end.
+- The type **Network check** is gone: the agent is on the same machine and can try a host by itself. A connection of that type is passed over, and the page says which file can be deleted.
+
 ## 1.0.0
 
 The first version published.

@@ -18,7 +18,7 @@ from tests.machine import Machine, is_gone, now
 
 def task(does: str) -> dict[str, Any]:
     asked = {"args": [f"{does}.example.com"], "file": None}
-    return {"type": "network", "do": "run", "with": [asked, {}, "read"]}
+    return {"type": "host", "do": "run", "with": [asked, {}, "read"]}
 
 
 class Apart(Machine):
@@ -99,7 +99,7 @@ class Apart(Machine):
 
     def test_given_nothing_it_runs_nothing(self) -> None:
         code = [sys.executable, "-I", "-c", stand_in_system.START]
-        for given in (b"", b'{"type": "netw'):
+        for given in (b"", b'{"type": "hos'):
             done = subprocess.run(
                 [*code, str(PROGRAM), str(self.run_folder.folder)],
                 input=given,

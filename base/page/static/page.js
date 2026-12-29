@@ -15,6 +15,8 @@ let search = '';
 let chosen = '';
 // The connection that is being tested.
 let testing = null;
+// The end of the last look that was stopped.
+let stopping = null;
 // Whether the page's server has ended, and why it could not say how things are.
 let over = false;
 let trouble = null;
@@ -40,6 +42,8 @@ const lacks = (type) => state.drivers.find((each) => each.id === type.driver && 
 const toLookAt = (connection) => lost(connection) || Boolean(lacks(typeOf(connection))) || (connection.tested !== null && connection.tested !== 'done');
 
 function go(view, more = {}, message = null) {
+  // Who leaves a look does not want it any more. The next one waits until it has ended.
+  if (at.looks) stopping = post('stop', {}).catch(() => {});
   at = { view, ...more };
   said = message;
   search = '';
@@ -383,14 +387,18 @@ const pause = (connection) => act(async () => {
 // A new connection. Where this machine can say what there is of its type, that comes first.
 const add = (type) => (type.finds ? find(type) : go('form', { type: type.id, given: {} }));
 
-async function find(type) {
-  go('form', { type: type.id });
+// Where that takes looking in many places, they come first, and `within` is the one chosen.
+async function find(type, within = null) {
+  go('form', { type: type.id, within, looks: true });
   const here = at;
+  await stopping;
+  if (at !== here) return;
   try {
-    here.there = await post('find', { type: type.id });
+    here.there = await post('find', { type: type.id, ...(within && { within: within.within }) });
   } catch (failure) {
     here.there = { found: [], why: failure.message };
   }
+  here.looks = false;
   if (at === here) draw();
 }
 
@@ -408,17 +416,19 @@ function choices(type) {
   const has = ({ settings }) => state.connections.find((each) =>
     each.type === type.id && Object.entries(settings).every(([key, value]) => same(each.settings[key], value)));
   const choice = (given) => {
+    if (given.within) return el('button', { click: () => find(type, given) }, el('span', {}, el('b', {}, given.label), el('small', {}, given.within)));
     const own = has(given);
     return el('button', { click: () => (own ? go('one', { name: own.name }) : go('form', { type: type.id, given: { ...given, name: free(given.name) } })) },
       el('span', {}, el('b', {}, given.label), el('small', {}, own ? `Already added, as ${own.name}` : Object.values(given.settings).join(', '))));
   };
   return [
-    el('div', { class: 'who' }, picture(type.id, 'big'), el('div', {}, el('h1', {}, `New ${type.name} connection`), el('p', {}, type.finds))),
+    el('div', { class: 'who' }, picture(type.id, 'big'), el('div', {}, el('h1', {}, `New ${type.name} connection`), el('p', {}, at.within ? `In ${at.within.label}` : type.finds))),
     there?.why && el('div', { class: 'msg w', role: 'status' }, `${capital(there.why)}.`),
     there ? el('div', { class: 'kinds wide' }, there.found.map(choice)) : el('p', { class: 'hint', role: 'status' }, 'Looking for them…'),
     el('div', { class: 'acts' },
       el('button', { click: () => go('form') }, 'Cancel'),
-      there && el('button', { click: () => find(type) }, 'Look again'),
+      at.within && el('button', { click: () => find(type) }, 'Choose another'),
+      there && el('button', { click: () => find(type, at.within) }, 'Look again'),
       el('button', { click: () => go('form', { type: type.id, given: {} }) }, 'Type it in')),
   ];
 }

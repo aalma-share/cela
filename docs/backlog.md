@@ -11,6 +11,11 @@ trying. **Proposed**: one more thing to ask, of one connection: what it reads, h
 
 For a harness where tools are easier to allow than commands. It would only call the command.
 
+## The look for what to add
+
+- Reloading the page while it looks leaves the look running until it ends by itself, and another one has to wait for it.
+- The list of subscriptions has no filter. With very many, the browser's own search (Ctrl+F) finds one.
+
 ## Later, with a design of its own
 
 - **What is inside a storage account:** the lists of containers, blobs, files, queues and tables. Without `--auth-mode login`

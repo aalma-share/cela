@@ -38,6 +38,8 @@ from base.text import safe
 
 # What the activity is looked at by: today, 7 days, 30 days or ever.
 DAYS = ("1", "7", "30", "0")
+# How long what is told to stop may take, before the owner is told what runs.
+_STOP_SECONDS = 15
 
 
 class PageError(CelaError):
@@ -61,6 +63,8 @@ class Page:
             settle(folders)
         self.monitor = Monitor(folders)
         self._testing = threading.Lock()
+        # Stops the test or the look that runs. An installation goes to its end.
+        self._stop = threading.Event()
         # Between reading a connection file and writing it, against the page itself.
         self._saving = threading.Lock()
         # Whether there is a newer version, which is asked apart: it may take a while.
@@ -77,16 +81,18 @@ class Page:
             "pause": self.pause,
             "test": self.test,
             "find": self.find,
+            "stop": self.stop,
             "install": self.install,
             "sign-in": self.sign_in,
         }
 
     def close(self, say: Callable[[str], None]) -> None:
-        """Lets another one open, once the test that runs, if one does, has ended."""
-        if self._testing.locked():
-            say("a test or an installation is running: this ends when it does")
-        with self._testing:
-            self.lock.close()
+        """Stops what runs, but for an installation, and lets another one open."""
+        self._stop.set()
+        if not self._testing.acquire(timeout=_STOP_SECONDS):
+            say("a driver is being installed: this ends when that does")
+            self._testing.acquire()
+        self.lock.close()
 
     def mark(self) -> object:
         """Returns what changes whenever there is something new to show."""
@@ -249,13 +255,27 @@ class Page:
         }
 
     def find(self, given: dict[str, Any]) -> dict[str, Any]:
-        """Looks on this machine for what a new connection of a type could be of."""
+        """Looks for what a new connection of a type could be of.
+
+        A type that would have to look in many places gives those first, each with what
+        `within` is to say, and looks only in the one that the owner chose.
+        """
         system = systems().get(_text(given, "type"))
         if system is None or not system.finds:
             raise PageError("there is nothing to look for of that type")
         with self._alone():
-            outcome = self._run(system, "find", [], {"finds": system.id})
+            of = {"finds": system.id}
+            # Written before it runs, so where it looked is known if it is stopped.
+            where = {"within": _text(given, "within")} if "within" in given else {}
+            outcome = self._run(system, "find", list(where.values()), of, **where)
         return {"why": outcome.why, "found": json.loads(outcome.text or "[]")}
+
+    def stop(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Stops the look that runs, and returns once it has ended."""
+        del given
+        self._stop.set()
+        with self._testing:
+            return {}
 
     def install(self, given: dict[str, Any]) -> dict[str, Any]:
         """Installs a driver, written down first."""
@@ -299,6 +319,7 @@ class Page:
                 "a test, a look for what to add or the installation of a driver is"
                 " running: wait for it"
             )
+        self._stop.clear()
         try:
             yield
         finally:
@@ -329,9 +350,11 @@ class Page:
         def read(run: Run, started: Callable[[], None]) -> Outcome:
             try:
                 ends = time.monotonic() + system.seconds
-                outcome = apart.run(run, task, ends, started, python)
+                outcome = apart.run(run, task, ends, started, python, self._stop)
             except (apart.CrashedError, OSError) as exc:
                 return Outcome("failed", str(exc))
+            if outcome is None and self._stop.is_set():
+                return Outcome("interrupted", "the owner stopped it")
             if outcome is None:
                 why = f"it did not end in {system.seconds} seconds, so it was stopped"
                 return Outcome("failed", why)

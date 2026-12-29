@@ -13,7 +13,7 @@ from base.systems import systems
 HERE = Folders(Path("nowhere"))
 WEB = Connection(
     name="web-check",
-    type="network",
+    type="host",
     environment=None,
     purpose="work",
     about="Where the drivers come from",
@@ -30,7 +30,7 @@ class TheList(unittest.TestCase):
         self.assertEqual(
             listing.listing(HERE, BOTH, ()),
             "web-check\n"
-            "  system: Network check\n"
+            "  system: Host check\n"
             "  purpose: work\n"
             "  what is in it: Where the drivers come from\n"
             "  hosts it may ask: pypi.org, *.example.com\n"
@@ -39,7 +39,7 @@ class TheList(unittest.TestCase):
             ' it has any of & | < > ^ % or "\n'
             "\n"
             "site\n"
-            "  system: Network check\n"
+            "  system: Host check\n"
             "  hosts it may ask: pypi.org, *.example.com\n"
             "  may change: nothing\n"
             "  cannot be used now: it is paused: only the owner resumes it, in the"
@@ -51,10 +51,10 @@ class TheList(unittest.TestCase):
     def test_it_keeps_those_that_match_every_word(self) -> None:
         for words, wanted in (
             (("web",), ["web-check"]),
-            (("NETWORK",), ["web-check", "site"]),
+            (("HOST",), ["web-check", "site"]),
             (("drivers", "work"), ["web-check"]),
-            (("network", "site"), ["site"]),
-            (("drivers come  Network",), ["web-check"]),
+            (("host", "site"), ["site"]),
+            (("drivers come  Host",), ["web-check"]),
             # Where it goes is not what it is searched by.
             (("pypi.org",), []),
         ):
@@ -65,24 +65,24 @@ class TheList(unittest.TestCase):
 
     def test_nothing_that_matches_says_which_systems_there_are(self) -> None:
         said = listing.listing(HERE, BOTH, ("oracle",))
-        wanted = "No connection matches. The systems there are: Network check."
+        wanted = "No connection matches. The systems there are: Host check."
         self.assertEqual(said, wanted)
 
     def test_a_file_with_a_mistake_is_named_so_it_is_not_taken_as_gone(self) -> None:
-        broken = Connections({}, {"network.toml": "web is there twice"})
+        broken = Connections({}, {"host.toml": "web is there twice"})
         for said in (
             listing.listing(HERE, broken, ()),
             listing.unknown(broken, "web"),
         ):
-            self.assertIn("network.toml cannot be used until the owner corrects", said)
+            self.assertIn("host.toml cannot be used until the owner corrects", said)
             # What the owner wrote there is not the agent's to read.
             self.assertNotIn("twice", said)
             self.assertNotIn("no connection yet", said)
 
     def test_a_setting_the_catalogue_does_not_list_is_never_told(self) -> None:
-        network = systems()["network"]
-        hidden = replace(network.fields[0], listed=False)
-        types = {"network": replace(network, fields=(hidden,))}
+        host = systems()["host"]
+        hidden = replace(host.fields[0], listed=False)
+        types = {"host": replace(host, fields=(hidden,))}
         with mock.patch.object(listing, "systems", return_value=types):
             said = listing.listing(HERE, BOTH, ())
         self.assertNotIn("pypi.org", said)
@@ -104,7 +104,7 @@ class TheList(unittest.TestCase):
         self.assertNotIn("tenant", said)
 
     def test_one_with_no_environment_where_it_needs_one_cannot_be_used(self) -> None:
-        types = {"network": replace(systems()["network"], environment=True)}
+        types = {"host": replace(systems()["host"], environment=True)}
         with mock.patch.object(listing, "systems", return_value=types):
             self.assertIn("no environment", listing.unusable(HERE, WEB))
             self.assertIsNone(listing.unusable(HERE, replace(WEB, environment="dev")))

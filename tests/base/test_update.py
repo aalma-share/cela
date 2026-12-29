@@ -85,8 +85,8 @@ class PuttingItInUse(Updates):
 
     def test_a_config_it_cannot_read_keeps_the_one_in_use(self) -> None:
         self.put(self.here.program / "in-use", "0.0.1")
-        self.put(self.here.connections / "network.toml", "[[connection]\n")
-        with self.assertRaisesRegex(UpdateError, "it cannot read network.toml"):
+        self.put(self.here.connections / "host.toml", "[[connection]\n")
+        with self.assertRaisesRegex(UpdateError, "it cannot read host.toml"):
             self.use()
         self.assertEqual(update.in_use(self.here), "0.0.1")
         # Going back is not refused for it: that file refuses its connections.
