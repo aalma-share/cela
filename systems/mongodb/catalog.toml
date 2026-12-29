@@ -30,7 +30,7 @@ help = "Where it begins, with its capitals. The others that the login reads are 
 
 [[field]]
 key = "user"
-label = "Login"
+label = "Username"
 optional = true
 example = "reader"
 help = "Left empty, it goes in with none."

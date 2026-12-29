@@ -27,7 +27,7 @@ help = "Its ports are the ones of any IBM i, and Cela finds them by itself."
 
 [[field]]
 key = "user"
-label = "Login"
+label = "Username"
 example = "READER"
 
 [[field]]

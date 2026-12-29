@@ -35,7 +35,7 @@ help = "Where it begins. The others of the same server are read as other.dbo.tab
 
 [[field]]
 key = "user"
-label = "SQL login"
+label = "Username"
 optional = true
 example = "reader"
 help = "Left empty, it signs in with your Windows session."

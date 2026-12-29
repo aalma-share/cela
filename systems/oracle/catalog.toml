@@ -40,7 +40,7 @@ help = "The service name, as your own client has it. If it only has a SID, write
 
 [[field]]
 key = "user"
-label = "Login"
+label = "Username"
 example = "reader"
 
 [[field]]

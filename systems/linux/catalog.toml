@@ -23,7 +23,7 @@ help = "Its name or its address. With its port if it is not 22, as in server.exa
 
 [[field]]
 key = "user"
-label = "User"
+label = "Username"
 example = "reader"
 help = "The one you sign in with there, by SSH."
 

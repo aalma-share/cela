@@ -39,7 +39,7 @@ example = "dw"
 
 [[field]]
 key = "user"
-label = "Login"
+label = "Username"
 example = "reader"
 
 [[field]]
