@@ -2,7 +2,7 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 1.0.2
 
 - **Purpose is gone** from the form and from `cela list`: it only repeated what **What is in it** says better, in your own words. A connection that has one goes on working, and loses it the next time it is saved.
 - **An Azure SQL connection no longer needs its subscription.** Leave it empty: its server, its database and your account are enough. Only an account that is in several tenants has to give one, any of the right tenant.
