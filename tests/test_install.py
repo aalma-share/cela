@@ -13,9 +13,10 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
-from base import VERSION
-from base.folders import PROGRAM
+from base import VERSION, folders, integrity
+from base.folders import PROGRAM, Folders
 
 INSTALL = (PROGRAM / "install.ps1").read_text(encoding="utf-8")
 GET = (PROGRAM / "install" / "get.ps1").read_text(encoding="utf-8")
@@ -55,6 +56,14 @@ class PowerShell(unittest.TestCase):
         self.assertNotRegex(
             text, r"(Set-Content|Out-File|WriteAllText).*(in-use|installed)"
         )
+
+    def test_the_files_go_back_with_no_mark_and_the_venv_stays(self) -> None:
+        text = "\n".join(lines_of(INSTALL))
+        begins = text.index("if ($isThere -and (Compare-Object -CaseSensitive")
+        back = text[begins : text.index("if (-not $isThere) {", begins)]
+        places = [back.index(part) for part in ("'installed'", "'.venv'", "Copy-Item")]
+        self.assertEqual(places, sorted(places))
+        self.assertNotIn("-LiteralPath $own -Recurse", back)
 
     def test_it_changes_no_policy_runs_no_test_and_takes_no_module_from_here(
         self,
@@ -142,6 +151,19 @@ class APackage(unittest.TestCase):
         self.assertEqual(said["version"], VERSION)
         self.assertRegex(said["files"], "^[0-9a-f]{64}$")
         self.assertEqual(said["address"], "https://example.com/cela")
+
+    def test_what_an_install_looks_at_is_what_was_packaged(self) -> None:
+        with zipfile.ZipFile(self.zip) as packed:
+            packed.extractall(self.folder / "program")
+        own = self.folder / "program" / VERSION
+        own.with_name(f"cela-{VERSION}").rename(own)
+        here = Folders(self.folder)
+        with mock.patch.object(folders, "PROGRAM", own):
+            self.assertIsNotNone(integrity.look(here, now=True))
+            with (own / "docs" / "connections.md").open("ab") as file:
+                file.write(b" ")
+            with self.assertRaises(integrity.ChangedInstallError):
+                integrity.look(here, now=True)
 
     def test_the_zip_of_the_repository_is_the_one_that_its_line_asks_for(self) -> None:
         said = dict(re.findall(r"(?m)^    \$(\w+) = '(.*)'$", GET))

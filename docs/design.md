@@ -156,6 +156,10 @@ One line in PowerShell: `irm <address>/install/get.ps1 | iex`, as the [README](.
 **Updating is running the same line again.** The page, when it opens, reads the list of changes where its version was published, and if there is a newer one it shows what it brings and the line to copy. A driver that the new version changes is installed from the page, as any other. A request that is running
 goes on with the version it began with. If anything fails, the one in use stays. `cela back` returns to the one before. Nothing is installed by itself.
 
+**What runs is what was published.** A version says the fingerprint of all its files, and Cela looks at them again before a request if the last time was over an hour ago, each time the page opens, and before a version is put in use. If one was edited, damaged, added or lost, no request
+runs, nor a test, a look for what to add or the installation of a driver: the answer says so, and so does the page, in the place of all that it shows if it opens then and at the top if it was open, and it is looked at again each time until it is well. The install line puts the files back and leaves the `.venv`, which an open page uses. When it was last well is in `temp/looked`. `config` and `logs` do not count, nor do the drivers, the
+`.venv` and the launchers, which each machine makes. It finds a mistake or a damaged file, not somebody who means to go round it: whoever can edit a rule can edit this too.
+
 **Cela is made in the repository that it is installed from.** The zip has only what a machine needs: the program, the README, the changes and the documents on systems. It is made from the same commit that publishes it, and a machine reads nothing else of the
 repository. Since what is there is public for good, a script looks in it for the names on a list that is kept outside git, before each push.
 

@@ -41,6 +41,23 @@ class ARequest(Machine):
         self.assertIn("no connection is called dw-prod", ended["why"])
         self.assertGreaterEqual(ended["seconds"], 0)
 
+    def test_a_changed_install_runs_nothing_and_writes_down_why(self) -> None:
+        self.connect()
+        own = self.install()
+        self.assertEqual(self.carry(a_list()).outcome, "done")
+        self.here.looked.unlink()
+        (own / "README.md").write_text("edited")
+        ask = Request(new_id(now()), "ask", ("example.com",), "web-check")
+        # What was changed may be what reads the connections.
+        broken = mock.patch.object(carry, "read_connections", side_effect=SyntaxError)
+        with mock.patch.object(carry.apart, "run") as run, broken:
+            for asked in (a_list(), ask):
+                answer = self.carry(asked)
+                self.assertEqual(answer.outcome, "refused")
+                self.assertIn("not as they were published", answer.why)
+                self.assertEqual(self.steps(asked.id), ["received", "ended"])
+        run.assert_not_called()
+
     def test_a_failure_nothing_foresaw_is_an_answer_that_quotes_nothing(self) -> None:
         with mock.patch.object(carry, "listing", side_effect=KeyError("a secret")):
             answer = self.carry(a_list())

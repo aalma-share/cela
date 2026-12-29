@@ -25,6 +25,8 @@ The same line brings a newer version: the page says when there is one, and what 
 An install that ended well says `is in use`. If it was cut before that, run the line again before Cela is used.
 A terminal or an editor that was open finds `cela` once it is opened again.
 
+Once an hour when it is used, and each time the page opens, Cela looks that its own files are the ones that were published. If one was changed, it runs nothing and says so: run the line again, which puts them back.
+
 On a machine that does not reach GitHub, bring the file `cela-<version>.zip` of the folder `install` from another one. `Get-FileHash cela-<version>.zip` has to say the fingerprint that is written in `install/get.ps1`. Unpack it anywhere, and run in its folder:
 
 ```

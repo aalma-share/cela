@@ -494,7 +494,7 @@ function machine() {
   return [
     el('h1', {}, 'This machine'), message(), mistakes(),
     el('div', { class: 'strip' },
-      el('div', {}, el('small', {}, 'Version'), state.version, el('div', {}, el('small', {}, newest()))),
+      el('div', {}, el('small', {}, 'Version'), state.version, el('div', {}, el('small', {}, !trouble && state.looked && `Its files are as they were published, looked at ${clock(new Date(state.looked), false)}`)), el('div', {}, el('small', {}, newest()))),
       el('div', {}, el('small', {}, 'Whose systems'), state.client ?? 'Not said'),
       el('div', {}, el('small', {}, 'Everything is in'), el('code', {}, state.folder))),
     state.leftovers.length > 0 && el('div', { class: 'msg' }, 'An earlier version left this, which is not used any more. Delete it by hand once you are sure that you will not go back to it: ',

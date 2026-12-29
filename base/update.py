@@ -6,7 +6,6 @@ whole. `config/` and `logs/` are never touched from here.
 """
 
 import contextlib
-import json
 import os
 import re
 import sys
@@ -14,22 +13,16 @@ import urllib.request
 from collections.abc import Callable
 from http.client import HTTPException
 from pathlib import Path
-from typing import Any
 
-from base import VERSION, files, folders, launcher
+from base import VERSION, files, folders, integrity, launcher
 from base.config import read_app, read_connections
 from base.errors import CelaError
 from base.folders import Folders
+from base.integrity import INSTALLED, published
 from base.lock import hold, is_held
 from base.processes import StepError, run_told
 from base.trust import trusted
 
-# What an install leaves in a version's folder as its last act: the
-# fingerprint of its files.
-INSTALLED = "installed"
-# What install/package.py says of a version: its number, that
-# fingerprint and its address.
-_PUBLISHED = "published"
 _CHANGES = "CHANGES.md"
 _LOOK_SECONDS = 20
 _MAX_CHANGES = 256 * 1024
@@ -91,8 +84,9 @@ def put_in_use(say: Say) -> None:
     Where it is says which `cela` folder it is of: nothing else is looked at.
 
     Raises:
-        CelaError: it is not where an install leaves it, it cannot read the config, or
-            a file could not be read or written.
+        CelaError: it is not where an install leaves it, its files are not the ones that
+            were published, it cannot read the config, or a file could not be read or
+            written.
     """
     own = folders.PROGRAM
     here = Folders(own.parent.parent)
@@ -100,9 +94,10 @@ def put_in_use(say: Say) -> None:
         raise UpdateError(
             f"this says it is Cela {VERSION}, and {own} is not where that one goes"
         )
-    fingerprint = str(_published(own).get("files"))
+    fingerprint = str(published(own).get("files"))
     if not _WHOLE.fullmatch(fingerprint):
         raise UpdateError(f"{own} does not say the fingerprint of its files")
+    integrity.look(here, now=True)
     # An earlier version ran all the time, and would go on by its own code.
     if is_held(here.logs / "worker.lock"):
         raise UpdateError(
@@ -163,7 +158,7 @@ def newer() -> dict[str, str] | None:
     Raises:
         UpdateError: that place did not answer, or said nothing that is known.
     """
-    address = _published(folders.PROGRAM).get("address")
+    address = published(folders.PROGRAM).get("address")
     if address is None:
         return None
     try:
@@ -190,15 +185,6 @@ def newer() -> dict[str, str] | None:
 
 def _is_above(number: str) -> bool:
     return bool(_NUMBER.fullmatch(number)) and _order(number) > _order(VERSION)
-
-
-def _published(program: Path) -> dict[str, Any]:
-    """Returns what a version says of itself, or nothing when it was not published."""
-    try:
-        found = json.loads(files.read(program / _PUBLISHED, 4096))
-    except (OSError, ValueError):
-        return {}
-    return found if isinstance(found, dict) else {}
 
 
 def go_back(here: Folders, say: Say) -> None:

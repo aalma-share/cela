@@ -34,6 +34,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `base/trust.py` | Whom Cela believes when a server proves who it is: the authorities that Windows trusts |
 | `base/text.py`, `base/errors.py` | Text made safe to show; the refusal every check raises, and the one line a failure nothing foresaw becomes |
 | `base/update.py` | Puts a version in use, writes its two launchers, goes back to the one before, and looks for a newer one |
+| `base/integrity.py` | Looks that the files of the version that runs are the ones that were published. `install/package.py` makes the same fingerprint, and a test holds the two together |
 | `base/launcher.py` | Makes `cela.exe`, by which nothing that is typed after `cela` is read by Windows' `cmd` |
 | `base/page/` | The page: its server on 127.0.0.1 (`server.py`), what the owner does in it (`page.py`), the activity as it shows it (`monitor.py`), and its HTML, styles and scripts (`static/`) |
 | `systems/azure/` | Azure: the list of commands with the options of each, the check and the run. `factory.py` finds out why a run of Data Factory failed, and `kql.py` keeps a query of the logs inside them. Azure DevOps uses three of its modules too: how a command is read (`arguments.py`), how the Azure CLI is started (`cli.py`) and who is signed in (`session.py`) |
@@ -61,7 +62,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 ## How it is proven
 
 - **The tests**: Python's own `unittest`. Each one gets its own `cela` folder in a temporary folder, never the user's, and the command runs in processes of its own, with a stand-in in the place of a system. Nothing reaches a real one. What is common to every type is tried with one that only the tests have, `tests/type/host/`.
-- **The cases** of a type are in its `cases.json`: what goes through and what is refused, each with a label that says why it is there. A change of a check runs them all.
+- **The cases** of a type are in its `cases.json`: what goes through and what is refused, each with a label that says why it is there. A change of a check runs them all. `tests/systems/never.json` has, for each line that the page shows under **Never**, a request that is refused for that reason: a line without one fails.
 - **On a Windows test machine**: the same tests, and the installed command against real servers with invented data. What was proven there with each driver is in [connections.md](connections.md#what-was-proven-on-the-test-machine).
 - **On a real system**, by the owner: [backlog.md](backlog.md#to-be-proven-on-a-real-system) has what only one can show.
 

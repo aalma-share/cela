@@ -94,6 +94,7 @@ version brings is written meanwhile under `## Next`, which the page does not sho
 | settle | Writing the ending of a request whose command was cut | `settle` in `base/running.py` |
 | harness | The program around the model, which runs the agent's commands: Claude Code, the agents of VS Code | — |
 | version in use | The version of Cela that the launcher runs. An update puts another in its place and keeps the one before | `program/in-use`, `program/before` |
+| changed install | One where a file of the version in use is not as it was published. It runs nothing until the install line puts it back | `base/integrity.py`, `ChangedInstallError`, `temp/looked` |
 | page | The local web page: the control centre and the monitor | `page` |
 | driver | The maker's library for one type, at one exact version, checked by its fingerprint | `drivers/<name>/<version>-<list>/`, `base/drivers.py` |
 | password | What a connection's login needs, typed once by the owner and kept by Windows Credential Manager. In Jira it is a token | `base/passwords.py`, `cela sign-in` |

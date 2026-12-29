@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from base import folders
+from base import VERSION, folders, integrity
 from base.activity import answer_file
 from base.folders import Folders
 from base.request import Answer, read_answer
@@ -47,6 +47,17 @@ class Machine(unittest.TestCase):
         self.here.connections.mkdir(exist_ok=True)
         path = self.here.connections / f"{kind}.toml"
         path.write_text(text, encoding="utf-8")
+
+    def install(self) -> Path:
+        """Has this code be of an install, with two files, and returns its folder."""
+        own = self.here.program / VERSION
+        for name in ("README.md", "systems/check.py"):
+            (own / name).parent.mkdir(parents=True, exist_ok=True)
+            (own / name).write_text("as published", encoding="utf-8")
+        said = {"files": integrity._of_all(own)}
+        (own / "published").write_text(json.dumps(said), encoding="utf-8")
+        self.enterContext(mock.patch.object(folders, "PROGRAM", own))
+        return own
 
     def lines(self, request_id: str | None = None) -> list[dict[str, Any]]:
         """Returns the activity's lines, of one request or of all."""

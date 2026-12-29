@@ -1,5 +1,5 @@
 # Installs the version of Cela that is in this folder, or puts it in use if it is there
-# already. The install line runs it, and so does whoever brought cela-<version>.zip by hand,
+# already, with its files put back if any changed. The install line runs it, and so does whoever brought cela-<version>.zip by hand,
 # once it is unpacked anywhere:
 #
 #   powershell -ExecutionPolicy Bypass -File install.ps1
@@ -38,6 +38,19 @@ function Get-Line([string]$path) {
     return ''
 }
 
+# What tells the files of a version, wherever it is, from any others: what each one has, and
+# its path. What an install makes in its folder is not of the version.
+function Get-Files([string]$folder) {
+    foreach ($top in (Get-ChildItem -LiteralPath $folder -Force)) {
+        if (@('.venv', 'installed') -contains $top.Name) { continue }
+        foreach ($file in (Get-ChildItem -LiteralPath $top.FullName -Recurse -File -Force)) {
+            $inside = $top.Name + $file.FullName.Substring($top.FullName.Length)
+            if ($inside -match '(^|\\)__pycache__\\') { continue }
+            "$((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash) $inside"
+        }
+    }
+}
+
 # One at a time: two would fill and delete the same folder. `cela back` takes it too.
 $null = New-Item -ItemType Directory -Force -Path $program
 $lock = [IO.File]::Open((Join-Path $program 'installing'), 'OpenOrCreate', 'ReadWrite', 'ReadWrite')
@@ -49,9 +62,11 @@ try {
     }
 
     $isThere = $false
+    # That its Python finds Cela's code, and not that the code is well, which is looked at after.
+    $finds = "import sys, importlib.util as u; sys.exit(u.find_spec('base') is None)"
     $inUse = Get-Line (Join-Path $program 'in-use')
     $files = Get-Line (Join-Path $own 'installed')
-    if ($files -and (Test-Runs $venvPython @('-I', '-m', 'base', '--version'))) {
+    if ($files -and (Test-Runs $venvPython @('-I', '-c', $finds))) {
         $isThere = $files -eq $published.files
         if (-not $isThere -and $inUse -eq $version) {
             Write-Host "Cela $version is in use here and is not the one of this folder, so it was left as it is"
@@ -59,6 +74,21 @@ try {
         }
     }
 
+    if ($isThere -and (Compare-Object -CaseSensitive @(Get-Files $root) @(Get-Files $own))) {
+        Write-Host "The files of Cela $version were changed here: putting them back"
+        # Without its mark, one that is cut here is installed whole the next time. The .venv
+        # stays: Windows does not delete it while the page is open.
+        try {
+            Remove-Item -LiteralPath (Join-Path $own 'installed') -Force
+            Get-ChildItem -LiteralPath $own -Force | Where-Object { $_.Name -ne '.venv' } |
+                ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+        }
+        catch {
+            Write-Host "What there is in $own could not be deleted: close what uses it, and install again"
+            exit 1
+        }
+        Get-ChildItem -LiteralPath $root | Copy-Item -Destination $own -Recurse
+    }
     if (-not $isThere) {
         # That of the version in use goes first, since the drivers were made with it.
         $same = ''

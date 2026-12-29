@@ -125,6 +125,28 @@ class WhatItShows(ThePage):
             wanted = {"looked": True, "why": why, "found": shown}
             self.assertEqual(self.state()["newer"], wanted)
 
+    def test_a_changed_install_is_told_when_it_opens_and_nothing_runs(self) -> None:
+        self.assertIsNone(self.state()["looked"])
+        self.connect()
+        own = self.install()
+        self.assertIsNotNone(self.state()["looked"])
+        (own / "README.md").write_text("edited")
+        self.assertIsNotNone(self.state()["looked"])
+        mark = self.page.mark()
+        self.page.lock.close()
+        self.page = self.open()
+        self.assertNotEqual(self.page.mark()[:4], mark[:4])
+        for does, given in (
+            (self.page.state, {}),
+            (self.page.test, {"was": "web-check"}),
+            (self.page.install, {"driver": page._drivers()[0].id}),
+        ):
+            with self.assertRaisesRegex(CelaError, "not as they were published"):
+                does(given)
+        self.assertEqual(self.lines(), [])
+        (own / "README.md").write_text("as published")
+        self.assertEqual(self.page.test({"was": "web-check"})["outcome"], "done")
+
     def test_what_a_version_of_before_left_is_shown(self) -> None:
         self.assertEqual(self.state()["leftovers"], [])
         (self.here.root / "keys").mkdir()

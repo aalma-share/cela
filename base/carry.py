@@ -6,11 +6,12 @@ import time
 from dataclasses import replace
 from typing import Any
 
-from base import apart, files
+from base import apart, files, integrity
 from base.activity import Activity, ActivityError, answer_file
 from base.config import Connection, Connections, read_connections
 from base.errors import RefusedError, unforeseen
 from base.folders import Folders
+from base.integrity import ChangedInstallError
 from base.listing import listing, unknown, unusable
 from base.request import Answer, Request, answer_bytes
 from base.running import Run, running
@@ -53,8 +54,15 @@ class _Carrying:
 
     def to_its_end(self) -> Answer:
         request = self.request
-        # Read once: what is checked is what runs, whatever the page changes meanwhile.
-        connections = read_connections(self.folders)
+        # Before the connections, which are read with the rules of their types.
+        connections, changed = Connections({}, {}), None
+        try:
+            integrity.look(self.folders)
+        except ChangedInstallError as exc:
+            changed = str(exc)
+        else:
+            # Once: what is checked is what runs, whatever the page changes meanwhile.
+            connections = read_connections(self.folders)
         found = connections.found.get(str(request.connection))
         self._write(
             "received",
@@ -62,6 +70,8 @@ class _Carrying:
             request=request.written(),
         )
         try:
+            if changed:
+                raise RefusedError(changed)
             ended = self._ending(connections, found)
         except RefusedError as exc:
             ended = Outcome("refused", str(exc))

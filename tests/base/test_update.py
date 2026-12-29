@@ -1,5 +1,6 @@
 """Putting a version in use, going back to the one before, and what is refused."""
 
+import hashlib
 import http.server
 import json
 import tempfile
@@ -10,11 +11,13 @@ from typing import Any
 from unittest import mock
 
 from base import VERSION, files, folders, update
+from base.errors import CelaError
 from base.folders import Folders
 from base.lock import HeldError, hold
 from base.update import UpdateError
 
-FILES = "a" * 64
+# That of a folder with nothing in it but what an install makes there.
+FILES = hashlib.sha256(b"").hexdigest()
 
 
 class Updates(unittest.TestCase):
@@ -82,6 +85,14 @@ class PuttingItInUse(Updates):
         ):
             update.put_in_use(self.said.append)
         self.assertEqual(self.written(), {})
+
+    def test_one_whose_files_are_not_the_published_ones_changes_nothing(self) -> None:
+        self.put(self.here.program / "in-use", "0.0.1")
+        self.put(self.here.program / VERSION / "base" / "edited.py", "")
+        was = self.written()
+        with self.assertRaisesRegex(CelaError, "not as they were published"):
+            self.use()
+        self.assertEqual(self.written(), was)
 
     def test_a_config_it_cannot_read_keeps_the_one_in_use(self) -> None:
         self.put(self.here.program / "in-use", "0.0.1")

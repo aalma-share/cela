@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from base import VERSION, apart, config_edit, drivers, update
+from base import VERSION, apart, config_edit, drivers, integrity, update
 from base.activity import PAGE, Activity
 from base.config import (
     ENVIRONMENTS,
@@ -62,6 +62,9 @@ class Page:
         with contextlib.suppress(CelaError):
             settle(folders)
         self.monitor = Monitor(folders)
+        # When it opens, whenever the last time was.
+        with contextlib.suppress(integrity.ChangedInstallError):
+            integrity.look(folders, now=True)
         self._testing = threading.Lock()
         # Stops the test or the look that runs. An installation goes to its end.
         self._stop = threading.Event()
@@ -99,6 +102,7 @@ class Page:
         return (
             _stamps(self.folders.config, "*.toml", "*/*.toml"),
             _stamps(self.folders.program, "in-use"),
+            _stamps(self.folders.temp, self.folders.looked.name),
             frozenset(alive(self.folders)),
             self.newer["looked"],
             self.monitor.mark(),
@@ -113,7 +117,13 @@ class Page:
         self.newer = {"looked": True, "why": why, "found": found}
 
     def state(self, _: dict[str, Any]) -> dict[str, Any]:
-        """Returns everything the page shows but the activity."""
+        """Returns everything the page shows but the activity.
+
+        Raises:
+            CelaError: this install was changed, so what it says of itself may not be
+                true, or what it shows cannot be read.
+        """
+        looked = integrity.look(self.folders)
         client = read_app(self.folders)
         # Before what they tell apart: a change in between is then known at a save.
         marks = {kind: self._mark(kind) for kind in systems()}
@@ -126,6 +136,7 @@ class Page:
             "version": VERSION,
             "in_use": update.in_use(self.folders) or VERSION,
             "newer": self.newer,
+            "looked": looked and looked.isoformat(),
             "leftovers": [
                 str(path) for path in self.folders.leftovers if path.exists()
             ],
@@ -313,7 +324,12 @@ class Page:
 
     @contextlib.contextmanager
     def _alone(self) -> Iterator[None]:
-        """Lets one thing of the page's run at a time, until its ending is written."""
+        """Lets one thing of the page's run at a time, until its ending is written.
+
+        Raises:
+            CelaError: another one runs, or this install was changed.
+        """
+        integrity.look(self.folders)
         if not self._testing.acquire(blocking=False):
             raise PageError(
                 "a test, a look for what to add or the installation of a driver is"

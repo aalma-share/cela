@@ -49,6 +49,11 @@ class Folders:
         return self.temp / "run"
 
     @property
+    def looked(self) -> Path:
+        """When the files of the version in use were last as they were published."""
+        return self.temp / "looked"
+
+    @property
     def logs(self) -> Path:
         return self.root / "logs"
 

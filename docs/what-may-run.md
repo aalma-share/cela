@@ -24,7 +24,7 @@ systems/sqlserver/
 `systems/azuresql/` has its own catalogue, fields and sign-in, and uses the driver and the check of `sqlserver`. What every database shares, how a statement is
 read and how its rows are written, is in `systems/sql/`, which is no type and has no catalogue.
 
-`catalog.toml` is what the page shows; `check.py` is what decides, and a test holds the two together. The owner's
+`catalog.toml` is what the page shows; `check.py` is what decides. `tests/systems/never.json` holds the two together: each line of `never` has there what is asked and why it is refused, and a line without one does not pass the tests. The owner's
 choices are in the connection, one file per type of system:
 
 ```toml

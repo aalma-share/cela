@@ -150,6 +150,15 @@ def move_away(path: Path, to: Path) -> None:
     sync_folder(path.parent)
 
 
+def delete(path: Path) -> None:
+    """Deletes a file, if it is there.
+
+    Raises:
+        OSError: it could not be deleted, as when Windows has it open.
+    """
+    _move(lambda it, _: it.unlink(missing_ok=True), path, path)
+
+
 def _beside(path: Path, data: bytes) -> Path:
     """Writes the data, down to the disk, in a new file of the same folder."""
     # mkstemp gives it mode 600.
