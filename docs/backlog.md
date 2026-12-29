@@ -35,7 +35,7 @@ What a test machine with invented data cannot show. Each one is answered before 
 - That a company's own policy lets `cela.exe` and the drivers load with no administrator.
 - That each driver accepts a company authority installed only for the user.
 - What each server offers: encryption or not, and, for Oracle, its version and whether it demands Oracle's own network encryption.
-- **IBM i**, everything that only one can show: the sign-in, with encryption and without, that the driver keeps its session to reads that save nothing, what is undone at the end, that a read that takes too long stops there too, and how a number that is none comes.
+- **IBM i**: it signs in and reads on a real one. What is left is what only one can show: the sign-in with encryption, that the driver keeps its session to reads that save nothing, what is undone at the end, that a read that takes too long stops there too, and how a number that is none comes.
 - **Db2 and IBM i**: that the driver gives a value of over 1 MB whole, beside its `LENGTH`: Cela would not know of a cut of theirs. Those of SQL Server, Oracle and PostgreSQL do.
 - **Db2**: that the server takes the password encrypted. One that takes it only as it is, is reached only by an encrypted port.
 - **MongoDB**: a cluster of Atlas, its address `mongodb+srv://` and what only Atlas has.
