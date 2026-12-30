@@ -105,7 +105,7 @@ version brings is written meanwhile under `## Next`, which the page does not sho
 ## Gotchas
 
 - Cela runs on Windows and its tests everywhere: what only Windows does is skipped elsewhere, so a green run on another system is not the whole proof.
-- The machine has no administrator rights: nothing is installed in Windows, and everything of Cela's lives in one folder, `cela`, in the user's own.
+- The machine has no administrator rights: nothing is installed in Windows, and everything of Cela's lives in one folder, `cela`, in the user's own, but for the images it leaves for the agent in the system's temp folder.
 - The agent has a terminal as the same Windows user: Cela's limits hold only for what comes through Cela.
 - PowerShell and `cmd` run `cela.exe`, which `cela use` makes, and Git Bash runs `cela`. `cela.cmd` is what is left where a machine does not let that program run: `cmd` changes what is typed after it (`%name%`, `&`, quotes, new lines). So SQL goes only by `--file`.
 - A machine may have a trial version from before 1.0.0, never published. What it left is passed over, and its config, passwords, drivers and activity go on being read.

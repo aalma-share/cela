@@ -88,13 +88,13 @@ class WhatComes(WithAWorkItem):
         self.assertEqual(
             [(Path(x["file"]).name, x["where"], x["name"]) for x in came],
             [
-                ("1.png", "System.Description", "image.png"),
-                ("2.jpg", "Custom.Notes", "image.png"),
-                ("3.gif", "attached", "Screen shot.gif"),
+                ("1.gif", "attached", "Screen shot.gif"),
+                ("2.png", "attached", "again.png"),
+                ("3.jpg", "Custom.Notes", "image.png"),
                 ("4.webp", "comment 2", "a b.webp"),
             ],
         )
-        self.assertEqual(Path(came[0]["file"]).read_bytes(), PNG)
+        self.assertEqual(Path(came[1]["file"]).read_bytes(), PNG)
         self.assertEqual({Path(x["file"]).parent for x in came}, {self.folder})
 
     def test_each_one_is_asked_for_in_its_own_organization(self) -> None:
@@ -147,6 +147,21 @@ class WhatComes(WithAWorkItem):
         self.assertEqual(ended.text, "there is no image in the work item 7")
         self.assertFalse(self.folder.exists())
 
+    def test_no_name_hides_an_image(self) -> None:
+        self.holds(*[PNG] * 6)
+        names = {1: "photo.JFIF", 2: "error v1.2", 3: "x.png ", 4: "whole.png"}
+        texts = (
+            image(4, "a.txt"),
+            image(4, ".env"),
+            # A browser leaves these as they are in an address.
+            image(5, "Capture%2010.15%20(2).png"),
+            f"![x]({address(6, 'v1.2%20client%27s%20(1).png')})",
+        )
+        self.there_is({"System.Description": " ".join(texts)}, names)
+        ended = self.bring()
+        self.assertIsNone(ended.why)
+        self.assertEqual(len(self.came(ended)), 6)
+
 
 class WhatIsLeftOut(WithAWorkItem):
     def test_what_is_no_image_never_comes(self) -> None:
@@ -156,10 +171,10 @@ class WhatIsLeftOut(WithAWorkItem):
         ended = self.bring()
         self.assertEqual([x["name"] for x in self.came(ended)], ["good.png"])
         for said in (
-            "data.xlsx (attached): only images come",
+            "data.xlsx (attached): by its name it is no PNG",
             "false.png (attached): what it has inside is not an image",
             "id_rsa.png.pem (attached): its name says that it holds a secret",
-            "a.svg (attached): only images come",
+            "a.svg (attached): by its name it is no PNG",
         ):
             self.assertIn(said, ended.why)
         self.assertEqual([x.name for x in self.folder.iterdir()], ["1.png"])
@@ -179,7 +194,9 @@ class WhatIsLeftOut(WithAWorkItem):
             )
         ]
         self.there_is({"System.Description": " ".join(texts)})
-        self.assertIn("there is no image", self.bring().text)
+        ended = self.bring()
+        self.assertEqual(ended.text, "no image came of the work item 7")
+        self.assertIn("5 in System.Description", ended.why)
         self.assertEqual(len(self.asked()), 2)
 
     def test_nothing_in_the_ticket_becomes_a_path_or_an_option(self) -> None:
@@ -212,7 +229,7 @@ class WhatIsLeftOut(WithAWorkItem):
         ended = self.bring()
         self.assertEqual(len(self.came(ended)), 1)
         self.assertIn("gone.png (attached): ERROR: Not Found", ended.why)
-        self.assertIn("its comments, which could not be read: ERROR: no", ended.why)
+        self.assertIn("comments that could not be read: ERROR: no", ended.why)
 
     def test_a_work_item_that_is_not_there_is_said(self) -> None:
         self.there_is()
@@ -226,9 +243,35 @@ class WhatIsLeftOut(WithAWorkItem):
             self.assertEqual((ended.outcome, ended.text), ("failed", None))
             self.assertIn(why, ended.why)
 
+    def test_comments_without_end_stop_in_time(self) -> None:
+        self.holds(PNG)
+        self.there_is({"System.Description": image(1)})
+        again = {"comments": [], "continuationToken": "same"}
+        self.said["rest"] = (json.dumps(again), "", 0)
+        self.write()
+        with mock.patch.object(images.limit, "left", return_value=1):
+            ended = self.bring()
+        self.assertEqual(ended.outcome, "done")
+        self.assertIn("could not be read: there was no time for them", ended.why)
+
+    def test_when_many_are_left_out_the_first_ones_are_said(self) -> None:
+        self.there_is(attached={one: f"{one}.txt" for one in range(1, 31)})
+        why = self.bring().why
+        self.assertIn("20.txt", why)
+        self.assertNotIn("21.txt", why)
+        self.assertTrue(why.endswith("; and 10 more"))
+
+    def test_one_that_cannot_be_written_is_said(self) -> None:
+        self.holds(PNG)
+        self.there_is(attached={1: "one.png"})
+        full = OSError(28, "No space left")
+        with mock.patch.object(images.files, "write_new", side_effect=full):
+            ended = self.bring()
+        self.assertIn("one.png (attached): it could not be written: No", ended.why)
+
     def test_a_long_text_takes_no_time(self) -> None:
         self.there_is()
-        look = images._Look("contoso", lambda _: None)
+        look = images._Look("contoso", lambda _: None, 0)
         began = time.monotonic()
         for text in ("https://" * 100_000, "https://a/" + "_apis/wit/" * 90_000):
             self.assertEqual(list(look._in_text(text, "x")), [])

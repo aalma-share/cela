@@ -1,4 +1,4 @@
-"""Where everything of Cela's is, inside one folder."""
+"""Where everything of Cela's is: inside one folder, but for the images it brings."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,7 +9,7 @@ PROGRAM = Path(__file__).resolve().parent.parent
 
 @dataclass(frozen=True)
 class Folders:
-    """The paths inside one `cela` folder. Nothing here makes or reads any of them."""
+    """The paths of one `cela` folder. Nothing here makes or reads any of them."""
 
     root: Path
 

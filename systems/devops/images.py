@@ -32,7 +32,13 @@ _ATTACHED = re.compile(
     r"(\?[^\s\"'<>()#]{0,1000})?",
     re.IGNORECASE,
 )
-_ENDINGS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+_SHOWN = re.compile(r"<img\b|!\[", re.IGNORECASE)
+_ENDINGS = {".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".webp"}
+# What follows the dot of a name such as "error v1.2" may say nothing of what it is.
+_ENDING = re.compile(r"\.[a-z][a-z0-9]*")
+_ATTACHED_TO_IT = "attached"
+# How many of those left out are said one by one.
+_SAID = 20
 _COMMENTS = "7.1-preview.4"
 
 
@@ -43,7 +49,7 @@ class _Attached:
     Attributes:
         id: its id, which goes in its address.
         project: the id of its project, or nothing where its address has none.
-        name: the name that somebody gave it, or nothing.
+        name: the name that somebody gave it, or nothing. In a text it may come cut.
         where: the part of the work item it is in.
     """
 
@@ -74,40 +80,37 @@ def images(
         ran: what ran.
     """
     until = time.monotonic() + limit.left(_TO_TELL_SECONDS)
-    look = _Look(organization.lower(), az)
-    left: list[str] = []
+    look = _Look(organization.lower(), az, until)
     try:
         found = look.of_the_item(number)
     except _NotReadError as exc:
         return Outcome("failed", str(exc), ran=ran)
+    left: list[str] = []
     try:
-        found += look.of_the_comments(number)
+        look.of_the_comments(number, found)
     except _NotReadError as exc:
-        left.append(f"its comments, which could not be read: {exc}")
-    # The same one may be in a text and attached too.
+        left.append(f"comments that could not be read: {exc}")
+    if look.elsewhere:
+        left.append(
+            "images that are not kept in this organization's work items:"
+            f" {', '.join(look.elsewhere)}"
+        )
+    # The same one may be attached and in a text too, and what is attached comes first:
+    # its name is whole.
     each: dict[str, _Attached] = {}
     for one in found:
         each.setdefault(one.id, one)
     saved: list[dict[str, str]] = []
     for one in each.values():
-        called = f"{one.name or one.id} ({one.where})"
-        if why := _not_asked_for(one.name):
-            left.append(f"{called}: {why}")
-        elif len(saved) == MOST:
-            left.append(f"{called}: {MOST} is the most that come")
-        elif time.monotonic() > until:
-            left.append(f"{called}: there was no time for it")
-        else:
-            try:
-                data = look.brought(one)
-                path = folder / f"{len(saved) + 1}{_ending(data)}"
-                files.write_new(path, data)
-            except _NotReadError as exc:
-                left.append(f"{called}: {exc}")
-                continue
-            # With /, which Windows takes too, and needs nothing before it in JSON.
-            said = {"file": path.as_posix(), "where": one.where, "name": one.name}
-            saved.append(said)
+        try:
+            path = look.kept(one, folder, len(saved) + 1)
+        except _NotReadError as exc:
+            left.append(f"{one.name or one.id} ({one.where}): {exc}")
+            continue
+        # With /, which Windows takes too, and needs nothing before it in JSON.
+        saved.append({"file": path.as_posix(), "where": one.where, "name": one.name})
+    if len(left) > _SAID:
+        left[_SAID:] = [f"and {len(left) - _SAID} more"]
     why = f"left out: {'; '.join(left)}" if left else None
     if not saved:
         none = "no image came of" if left else "there is no image in"
@@ -117,50 +120,78 @@ def images(
 
 
 class _Look:
-    """Asks for one work item, and for what is attached to it."""
+    """Asks for one work item, and for what is attached to it.
 
-    def __init__(self, own: str, az: Callable[[list[str]], cli.Ran]) -> None:
-        self.own, self.az = own, az
+    Attributes:
+        elsewhere: how many images each text shows that are not attached here.
+    """
+
+    def __init__(
+        self, own: str, az: Callable[[list[str]], cli.Ran], until: float
+    ) -> None:
+        self.own, self.az, self.until = own, az, until
         self.project = ""
+        self.elsewhere: list[str] = []
 
     def of_the_item(self, number: str) -> list[_Attached]:
-        """Returns what is in the texts of a work item, and what is attached to it."""
+        """Returns what is attached to a work item, and what is in its texts."""
         asked = ["boards", "work-item", "show", "--id", number, "--expand", "all"]
         address = f"https://{HOST}/{self.own}"
         asked += ["--organization", address, "--detect", "false", "-o", "json"]
         item = self._json(asked)
         fields = item.get("fields") or {}
         self.project = str(fields.get("System.TeamProject") or "")
-        found = [
-            one
-            for field, text in fields.items()
-            if isinstance(text, str)
-            for one in self._in_text(text, field)
-        ]
+        found: list[_Attached] = []
         for relation in item.get("relations") or []:
             if relation.get("rel") == "AttachedFile":
                 name = str((relation.get("attributes") or {}).get("name") or "")
-                found += self._in_text(str(relation.get("url")), "attached", name)
+                url = str(relation.get("url"))
+                found += self._in_text(url, _ATTACHED_TO_IT, name)
+        for field, text in fields.items():
+            if isinstance(text, str):
+                found += self._shown_in(text, field)
         return found
 
-    def of_the_comments(self, number: str) -> list[_Attached]:
-        """Returns what is in the comments of a work item, page by page."""
+    def of_the_comments(self, number: str, found: list[_Attached]) -> None:
+        """Adds what is in the comments of a work item, page by page."""
         address = (
             f"{quote(self.project, safe='')}/_apis/wit/workItems/{number}/comments"
         )
-        found, more = [], ""
+        more = ""
         while True:
+            if time.monotonic() > self.until:
+                raise _NotReadError("there was no time for them")
             asked = f"{address}?api-version={_COMMENTS}&$top=200{more}"
             page = self._json([*self._get(asked), "-o", "json"])
             for comment in page.get("comments") or []:
                 where = f"comment {comment.get('id')}"
-                found += self._in_text(str(comment.get("text") or ""), where)
+                found += self._shown_in(str(comment.get("text") or ""), where)
             if not page.get("continuationToken"):
-                return found
+                return
             token = quote(str(page["continuationToken"]), safe="")
             more = f"&continuationToken={token}"
 
-    def brought(self, one: _Attached) -> bytes:
+    def kept(self, one: _Attached, folder: Path, number: int) -> Path:
+        """Leaves an image in a folder, named by its number, and returns where it is.
+
+        Raises:
+            _NotReadError: it was left out, with the reason.
+        """
+        if why := _not_asked_for(one):
+            raise _NotReadError(why)
+        if number > MOST:
+            raise _NotReadError(f"{MOST} is the most that come")
+        if time.monotonic() > self.until:
+            raise _NotReadError("there was no time for it")
+        data = self._brought(one)
+        path = folder / f"{number}{_ending(data)}"
+        try:
+            files.write_new(path, data)
+        except OSError as exc:
+            raise _NotReadError(f"it could not be written: {exc.strerror}") from None
+        return path
+
+    def _brought(self, one: _Attached) -> bytes:
         """Returns an image, once it is sure that it is one."""
         project = f"{one.project}/" if one.project else ""
         address = f"{project}_apis/wit/attachments/{one.id}?api-version=7.1"
@@ -200,6 +231,14 @@ class _Look:
             raise _NotReadError("Azure DevOps answered with something else")
         return found
 
+    def _shown_in(self, text: str, where: str) -> list[_Attached]:
+        """Returns what `_in_text` gives, and counts the images that are not in it."""
+        found = list(self._in_text(text, where))
+        others = len(_SHOWN.findall(text)) - len(found)
+        if others > 0:
+            self.elsewhere.append(f"{others} in {where}")
+        return found
+
     def _in_text(self, text: str, where: str, name: str = "") -> Iterator[_Attached]:
         """Gives what a text points to that is attached in this organization."""
         for before, one, asked in _ATTACHED.findall(html.unescape(text)):
@@ -215,16 +254,17 @@ class _Look:
             project = next((x for x in parts if re.fullmatch(_GUID, x)), "")
             given = {key.lower(): each for key, each in parse_qs(asked[1:]).items()}
             named = name or given.get("filename", [""])[0]
-            yield _Attached(one.lower(), project, named, where)
+            yield _Attached(one.lower(), project, named.strip(), where)
 
 
-def _not_asked_for(name: str) -> str | None:
+def _not_asked_for(one: _Attached) -> str | None:
     """Returns why something is not even asked for, by the name it has."""
-    if secret_file(name):
+    if secret_file(one.name):
         return "its name says that it holds a secret"
-    ending = Path(name).suffix.lower()
-    if ending and ending not in _ENDINGS:
-        return "only images come: PNG, JPEG, GIF and WebP"
+    ending = Path(one.name).suffix.lower()
+    is_whole = one.where == _ATTACHED_TO_IT
+    if is_whole and _ENDING.fullmatch(ending) and ending not in _ENDINGS:
+        return "by its name it is no PNG, JPEG, GIF nor WebP, and nothing else comes"
     return None
 
 

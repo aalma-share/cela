@@ -109,7 +109,7 @@ the first error. It knows nothing of any one pipeline: what is particular to one
 What each activity was given and gave comes as Data Factory keeps it. An activity that asks a key vault for a secret has it there, unless whoever wrote the pipeline marked its output as secure.
 
 **The images of a work item** are also a request of Cela's own, since an answer is text: it looks in the texts of the work item, in its comments and in what is attached, and leaves each image in a file for the agent to open. What is no image by its first bytes
-never leaves the folder of the request, and what is not one by its name is not asked for. Only the organization of the connection is asked, by an address made again from the id of each one, since whoever writes in a work item chooses what is in it. What an image shows, Cela cannot know.
+never leaves the folder of the request, and what is attached with the name of another kind of file is not asked for. Only the organization of the connection is asked, by an address made again from the id of each one, since whoever writes in a work item chooses what is in it. What an image shows, Cela cannot know.
 
 A Linux server, Azure DevOps and Jira have their own file and folder in the same shape. Azure DevOps and Jira
 have no environment.
