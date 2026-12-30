@@ -32,7 +32,10 @@ _ATTACHED = re.compile(
     r"(\?[^\s\"'<>()#]{0,1000})?",
     re.IGNORECASE,
 )
-_SHOWN = re.compile(r"<img\b|!\[", re.IGNORECASE)
+# An image that a text shows, in HTML or in Markdown. What it only links to is not one.
+_SHOWN = re.compile(
+    r"<img\b[^>]*|!\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\]\([^)\s]*", re.IGNORECASE
+)
 _ENDINGS = {".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".webp"}
 # What follows the dot of a name such as "error v1.2" may say nothing of what it is.
 _ENDING = re.compile(r"\.[a-z][a-z0-9]*")
@@ -92,8 +95,8 @@ def images(
         left.append(f"comments that could not be read: {exc}")
     if look.elsewhere:
         left.append(
-            "images that are not kept in this organization's work items:"
-            f" {', '.join(look.elsewhere)}"
+            f"{look.elsewhere} that a text shows, whose address is not of what is"
+            " attached in this organization"
         )
     # The same one may be attached and in a text too, and what is attached comes first:
     # its name is whole.
@@ -123,7 +126,7 @@ class _Look:
     """Asks for one work item, and for what is attached to it.
 
     Attributes:
-        elsewhere: how many images each text shows that are not attached here.
+        elsewhere: how many images the texts show that are not attached here.
     """
 
     def __init__(
@@ -131,7 +134,7 @@ class _Look:
     ) -> None:
         self.own, self.az, self.until = own, az, until
         self.project = ""
-        self.elsewhere: list[str] = []
+        self.elsewhere = 0
 
     def of_the_item(self, number: str) -> list[_Attached]:
         """Returns what is attached to a work item, and what is in its texts."""
@@ -146,7 +149,7 @@ class _Look:
             if relation.get("rel") == "AttachedFile":
                 name = str((relation.get("attributes") or {}).get("name") or "")
                 url = str(relation.get("url"))
-                found += self._in_text(url, _ATTACHED_TO_IT, name)
+                found += self._in(url, _ATTACHED_TO_IT, name)
         for field, text in fields.items():
             if isinstance(text, str):
                 found += self._shown_in(text, field)
@@ -232,14 +235,12 @@ class _Look:
         return found
 
     def _shown_in(self, text: str, where: str) -> list[_Attached]:
-        """Returns what `_in_text` gives, and counts the images that are not in it."""
-        found = list(self._in_text(text, where))
-        others = len(_SHOWN.findall(text)) - len(found)
-        if others > 0:
-            self.elsewhere.append(f"{others} in {where}")
-        return found
+        """Returns the images that a text shows, and counts those kept elsewhere."""
+        shown = [list(self._in(one, where)) for one in _SHOWN.findall(text)]
+        self.elsewhere += shown.count([])
+        return [one for each in shown for one in each]
 
-    def _in_text(self, text: str, where: str, name: str = "") -> Iterator[_Attached]:
+    def _in(self, text: str, where: str, name: str = "") -> Iterator[_Attached]:
         """Gives what a text points to that is attached in this organization."""
         for before, one, asked in _ATTACHED.findall(html.unescape(text)):
             try:
@@ -259,11 +260,13 @@ class _Look:
 
 def _not_asked_for(one: _Attached) -> str | None:
     """Returns why something is not even asked for, by the name it has."""
+    # A text may give it any name, or part of one: there what it has inside decides.
+    if one.where != _ATTACHED_TO_IT:
+        return None
     if secret_file(one.name):
         return "its name says that it holds a secret"
     ending = Path(one.name).suffix.lower()
-    is_whole = one.where == _ATTACHED_TO_IT
-    if is_whole and _ENDING.fullmatch(ending) and ending not in _ENDINGS:
+    if _ENDING.fullmatch(ending) and ending not in _ENDINGS:
         return "by its name it is no PNG, JPEG, GIF nor WebP, and nothing else comes"
     return None
 

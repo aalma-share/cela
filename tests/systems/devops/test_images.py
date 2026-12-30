@@ -152,10 +152,10 @@ class WhatComes(WithAWorkItem):
         names = {1: "photo.JFIF", 2: "error v1.2", 3: "x.png ", 4: "whole.png"}
         texts = (
             image(4, "a.txt"),
-            image(4, ".env"),
+            f'<a href="{address(5, ".env")}">x</a>',
+            image(5, "server.key%20(2).png"),
             # A browser leaves these as they are in an address.
-            image(5, "Capture%2010.15%20(2).png"),
-            f"![x]({address(6, 'v1.2%20client%27s%20(1).png')})",
+            f"![x[1].png]({address(6, 'v1.2%20client%27s%20(1).png')})",
         )
         self.there_is({"System.Description": " ".join(texts)}, names)
         ended = self.bring()
@@ -164,6 +164,22 @@ class WhatComes(WithAWorkItem):
 
 
 class WhatIsLeftOut(WithAWorkItem):
+    def test_what_a_text_shows_from_elsewhere_is_said_and_a_link_is_not(self) -> None:
+        self.holds(PNG, b"a log")
+        linked = f'<a href="{address(1)}">{image(1)}</a>'
+        log = f'<a href="{address(2, "a.log")}">log</a>'
+        code = "if (![1,2].includes(x)) return;"
+        self.there_is({"System.Description": linked + log + code})
+        ended = self.bring()
+        self.assertEqual((len(self.came(ended)), ended.why), (1, None))
+        self.assertEqual(sum("--output-file" in x for x in self.asked()), 1)
+        self.folder = self.folder.with_name("r-2")
+        other = '<img src="https://other.example.com/x.png">'
+        self.there_is({"System.Description": linked + log}, comments=(other,))
+        ended = self.bring()
+        self.assertEqual(len(self.came(ended)), 1)
+        self.assertIn("left out: 1 that a text shows", ended.why)
+
     def test_what_is_no_image_never_comes(self) -> None:
         self.holds(b"PK\x03\x04", b"user;password", PNG, b"<svg></svg>", PNG)
         names = {1: "data.xlsx", 2: "false.png", 3: "id_rsa.png.pem", 4: "a.svg"}
@@ -196,7 +212,7 @@ class WhatIsLeftOut(WithAWorkItem):
         self.there_is({"System.Description": " ".join(texts)})
         ended = self.bring()
         self.assertEqual(ended.text, "no image came of the work item 7")
-        self.assertIn("5 in System.Description", ended.why)
+        self.assertIn("5 that a text shows, whose address is not", ended.why)
         self.assertEqual(len(self.asked()), 2)
 
     def test_nothing_in_the_ticket_becomes_a_path_or_an_option(self) -> None:
@@ -273,6 +289,9 @@ class WhatIsLeftOut(WithAWorkItem):
         self.there_is()
         look = images._Look("contoso", lambda _: None, 0)
         began = time.monotonic()
-        for text in ("https://" * 100_000, "https://a/" + "_apis/wit/" * 90_000):
-            self.assertEqual(list(look._in_text(text, "x")), [])
+        for text in (
+            *("https://" * 100_000, "https://a/" + "_apis/wit/" * 90_000),
+            *("<img " * 200_000, "![" * 400_000, "![a](" * 200_000, "![a[b]" * 200_000),
+        ):
+            self.assertEqual(list(look._shown_in(text, "x")), [])
         self.assertLess(time.monotonic() - began, 10)
