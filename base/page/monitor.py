@@ -38,6 +38,9 @@ _NO_TYPE = "none"
 _ALSO_CHARTED = ("type", "connection", "environment")
 # How many reasons a chart has. The rest of them are only counted.
 _MAX_REASONS = 6
+# How much of a reason is looked into. What is in quotes goes whole only if they close
+# before this, and of many times as much, with many quotes, it would take seconds.
+_MAX_REASON = 4000
 # Up to how many days each one has its column, and up to how many each week has it.
 _BY_DAY, _BY_WEEK = 62, 420
 # What is different in each request that ends for the same reason: a text in quotes, an
@@ -116,8 +119,7 @@ class _Request:
         """How it ended and why, the same for all that ended so for the same."""
         if not self.is_problem:
             return None
-        # Its beginning is enough, and a long one with many quotes would take a while.
-        why = (self.why or f"{self.state}, with no reason written")[:_MAX_ROW_TEXT]
+        why = (self.why or f"{self.state}, with no reason written")[:_MAX_REASON]
         why = _QUOTED.sub("'…'", why)
         why = _ID.sub("…", _END_OF_REASON.split(why, maxsplit=1)[0])
         return _short(f"{self.ending}: {why}")
@@ -233,13 +235,15 @@ class Monitor:
         there = [x for x in found if x.at.date() >= since]
         only = {name: given.get(name, "") for name in _ALSO_CHARTED}
         kept = [x for x in there if _passes(x, only)]
-        # As far into its last day as this one is into today, or it would have more.
+        # As far into its last day as this one is into today, or it would have more. By
+        # the clock on the wall, which may have changed its hour in between.
+        until = now.replace(tzinfo=None) - length
         before = [
             x
             for x in found
             if days
             and since - length <= x.at.date() < since
-            and x.at <= now - length
+            and x.at.replace(tzinfo=None) <= until
             and _passes(x, only)
         ]
         return {
@@ -407,6 +411,7 @@ def _request(
     is_list = value.get("kind") == "list"
     if is_list:
         connection = "Cela"
+    named = isinstance(connection, str)
     state, colour = _state(record, by, in_hand)
     verdict = started.get("verdict") if started else None
     ended = ended or {}
@@ -425,8 +430,8 @@ def _request(
         by=by,
         is_list=is_list,
         at=at or datetime.fromtimestamp(0, UTC).astimezone(),
-        connection=_name(connection) if isinstance(connection, str) else None,
-        type=finds or types.get(str(connection)),
+        connection=_name(connection) if named else None,
+        type=finds or (types.get(connection) if named else None),
         environment=_text(received.get("environment")) if received else None,
         state=state,
         colour=colour,
@@ -508,7 +513,8 @@ def _bars(there: list[_Request], of: Callable[[_Request], Any]) -> list[dict[str
 def _reasons(there: list[_Request], ending: str) -> dict[str, Any]:
     """Returns why the most ended so, and how many did for any other reason."""
     found = Counter(x.reason for x in there if x.ending == ending)
-    top = found.most_common(_MAX_REASONS)
+    # Those with as many go by their name, so that they do not change places.
+    top = sorted(found.items(), key=lambda x: (-x[1], str(x[0])))[:_MAX_REASONS]
     return {
         "top": [{"name": name, "all": count} for name, count in top],
         "others": found.total() - sum(count for _, count in top),

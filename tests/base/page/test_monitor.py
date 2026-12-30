@@ -1,10 +1,13 @@
 """The activity as the page shows it: its states, its filters and a request in full."""
 
 import json
+import os
+import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -241,7 +244,7 @@ class Charting(Watching):
         found = self.monitor.charts({"days": "7", **given}, TYPES, self.in_hand)
         return json.loads(json.dumps(found))
 
-    def fail(self, why: str, times: int = 1, outcome: str = "failed") -> None:
+    def end_badly(self, why: str, times: int = 1, outcome: str = "failed") -> None:
         for _ in range(times):
             self.write("a", outcome=outcome, why=why)
 
@@ -271,6 +274,19 @@ class Charting(Watching):
         cela.write("ended", request.new_id(now), connection="Cela", outcome="done")
         self.assertEqual(self.charts()["total"], 5)
 
+    def test_the_time_of_what_was_refused_does_not_count(self) -> None:
+        activity, now = Activity(self.folders), datetime.now(UTC)
+        for seconds, outcome in (
+            (1, "done"),
+            (2, "failed"),
+            (9, "done"),
+            (0, "refused"),
+        ):
+            more = {"connection": "web-check", "outcome": outcome, "seconds": seconds}
+            activity.write("ended", request.new_id(now), **more)
+        [bar] = self.charts()["by_connection"]
+        self.assertEqual((bar["typical"], bar["slowest"]), (2, 9))
+
     def test_the_list_of_what_a_bar_counts_has_as_many(self) -> None:
         other = request.new_id(datetime.now(UTC))
         cela = Activity(self.folders)
@@ -278,9 +294,9 @@ class Charting(Watching):
             more = {"outcome": "refused", "why": "no"} if step == "ended" else {}
             cela.write(step, other, connection="gone", **more)
         self.write("a")
-        self.fail("no", 2)
-        self.fail("no", 1, "refused")
-        self.fail("Off; look at 'x'", 3)
+        self.end_badly("no", 2)
+        self.end_badly("no", 1, "refused")
+        self.end_badly("Off; look at 'x'", 3)
         found = self.charts()
         for bar in found["by_type"]:
             with self.subTest(bar["name"]):
@@ -304,10 +320,10 @@ class Charting(Watching):
             'Invalid object name "dbo.two"',
             "Invalid object name 'three'; look at it",
         ):
-            self.fail(why)
-        self.fail("request 1f3c22ab-0000 of 1234567 stopped")
-        self.fail("request 9d3c22ab-1111 of 7654321 stopped")
-        self.fail("this connection's own and the owner's: HTTP 404")
+            self.end_badly(why)
+        self.end_badly("request 1f3c22ab-0000 of 1234567 stopped")
+        self.end_badly("request 9d3c22ab-1111 of 7654321 stopped")
+        self.end_badly("this connection's own and the owner's: HTTP 404")
         self.assertEqual(
             {x["name"]: x["all"] for x in self.charts()["reasons"]["failed"]["top"]},
             {
@@ -317,15 +333,53 @@ class Charting(Watching):
             },
         )
 
+    def test_nor_does_it_matter_how_long_what_is_in_quotes_is(self) -> None:
+        for name in ("a", "b" * 40, "c" * 700):
+            self.end_badly(f"{'so ' * 90}'{name}' of '{name}'")
+        self.assertEqual(len(self.charts()["reasons"]["failed"]["top"]), 1)
+
+    def test_a_connection_called_none_is_not_what_has_no_connection(self) -> None:
+        now = datetime.now(UTC)
+        Activity(self.folders).write("ended", request.new_id(now), outcome="done")
+        with unittest.mock.patch.dict(TYPES, {"None": "host"}):
+            [bar] = self.charts()["by_type"]
+            self.assertEqual((bar["name"], len(self.ids(type="none"))), ("none", 1))
+
+    @unittest.skipIf(sys.platform == "win32", "Windows takes no time zone from TZ")
+    def test_the_days_before_go_by_the_clock_though_its_hour_changed(self) -> None:
+        self.addCleanup(time.tzset)
+        self.enterContext(unittest.mock.patch.dict(os.environ, TZ="Europe/Madrid"))
+        time.tzset()
+        # Its hour changed on the 29th of March and on the 25th of October.
+        for day in ((2026, 3, 29), (2026, 4, 2), (2026, 10, 25), (2026, 10, 28)):
+            today = datetime(*day, 10)
+            days = 1 if day[2] in (29, 25) else 7
+            folders = Folders(self.folders.root / f"{today:%m-%d}")
+            for clock in (timedelta(minutes=-30), timedelta(minutes=30)):
+                at = (today - timedelta(days=days) + clock).astimezone(UTC)
+                with unittest.mock.patch("base.activity.datetime") as clocks:
+                    clocks.now.return_value = at
+                    Activity(folders).write("ended", request.new_id(at), outcome="done")
+            with (
+                self.subTest(day),
+                unittest.mock.patch("base.page.monitor.datetime", wraps=datetime) as of,
+                unittest.mock.patch("base.page.monitor.date", wraps=date) as today_is,
+            ):
+                of.now.return_value = today
+                today_is.today.return_value = today.date()
+                found = Monitor(folders).charts({"days": str(days)}, TYPES, set())
+                self.assertEqual(found["before"]["all"], 1)
+
     def test_the_reasons_that_are_not_shown_are_counted(self) -> None:
-        for name in "abcdefgh":
-            self.fail(f"no {name}")
+        for name in "hgfedcba":
+            self.end_badly(f"no {name}")
         found = self.charts()["reasons"]["failed"]
+        self.assertEqual(found["top"][0]["name"], "failed: no a")
         self.assertEqual((len(found["top"]), found["others"]), (6, 2))
 
     def test_the_filters_hold_and_those_of_an_ending_do_not(self) -> None:
         self.write("a")
-        self.fail("no")
+        self.end_badly("no")
         self.assertEqual(self.charts(refused="1", problems="1", text="x")["total"], 2)
         self.assertEqual(self.charts(type="host", connection="web-check")["total"], 2)
         empty = self.charts(connection="another")
