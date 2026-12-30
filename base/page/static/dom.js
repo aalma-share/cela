@@ -88,6 +88,12 @@ const two = (n) => String(n).padStart(2, '0');
 export const clock = (moment, seconds = true) =>
   `${two(moment.getHours())}:${two(moment.getMinutes())}${seconds ? `:${two(moment.getSeconds())}` : ''}`;
 
+// How long something took, in few letters.
+export const seconds = (n) => {
+  if (n === null || n === undefined) return '';
+  return n >= 60 ? `${(n / 60).toFixed(1).replace('.0', '')}m` : `${n.toFixed(1).replace('.0', '')}s`;
+};
+
 export function dayName(moment) {
   const start = (when) => new Date(when).setHours(0, 0, 0, 0);
   const yesterday = new Date();

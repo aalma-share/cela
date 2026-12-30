@@ -267,6 +267,9 @@ class Charting(Watching):
             },
         )
         self.assertEqual(len(self.ids(agent="1")), 4)
+        # Nothing keeps a connection from being called as what answers a list.
+        cela.write("ended", request.new_id(now), connection="Cela", outcome="done")
+        self.assertEqual(self.charts()["total"], 5)
 
     def test_the_list_of_what_a_bar_counts_has_as_many(self) -> None:
         other = request.new_id(datetime.now(UTC))

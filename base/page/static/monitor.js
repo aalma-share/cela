@@ -3,7 +3,7 @@
 // typed, a selection and a scroll stay where they are.
 
 import { charts } from './charts.js';
-import { $, chip, clock, dayName, el, fill, get, part, picture, sign } from './dom.js';
+import { $, chip, clock, dayName, el, fill, get, part, picture, seconds, sign } from './dom.js';
 
 const VIEWS = [['requests', 'Requests'], ['ran', 'What ran'], ['steps', 'Every step'], ['charts', 'Charts']];
 const DAYS = [['1', 'Today'], ['7', '7 days'], ['30', '30 days'], ['0', 'All days']];
@@ -128,7 +128,7 @@ function choose(changes) {
   load(true);
 }
 
-const current = () => (pin ? pinned : shown?.rows[0]);
+const current = () => (pin ? pinned : shown?.rows?.[0]);
 
 async function detail() {
   const row = current();
@@ -273,10 +273,6 @@ function dayLine(row) {
 const colourOf = (state) => ({ done: 'OK', running: 'warn', repeated: 'off' }[state] ?? 'bad');
 const signOf = (state) => ({ done: 'ok', running: 'time', repeated: 'off' }[state] ?? (/^refused/.test(state) ? 'no' : 'bad'));
 const stateOf = (row) => chip(colourOf(row.state), signOf(row.state), row.state);
-const seconds = (n) => {
-  if (n === null || n === undefined) return '';
-  return n >= 60 ? `${(n / 60).toFixed(1).replace('.0', '')}m` : `${n.toFixed(1).replace('.0', '')}s`;
-};
 const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
 const badge = (name) => name && el('span', { class: `env ${name.toUpperCase()}` }, name.toUpperCase());
 

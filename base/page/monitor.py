@@ -66,6 +66,7 @@ class _Request:
 
     Attributes:
         by: who asked: `agent` or `page`.
+        is_list: whether it is a `cela list`, which reaches no system.
         connection: its name; `Cela` for a list, which Cela answers itself.
         state: how it ended, or that it has not.
         colour: the page's colour for that state.
@@ -75,6 +76,7 @@ class _Request:
 
     record: Record
     by: str
+    is_list: bool
     at: datetime
     connection: str | None
     type: str | None
@@ -99,8 +101,8 @@ class _Request:
     @property
     def is_agents(self) -> bool:
         """Whether the agent asked it of a system, and it is over: what is charted."""
-        lists = self.connection == "Cela"
-        return self.by == "agent" and not lists and self.colour in ("OK", "bad")
+        own = self.by == "agent" and not self.is_list
+        return own and self.colour in ("OK", "bad")
 
     @property
     def ending(self) -> str:
@@ -114,7 +116,9 @@ class _Request:
         """How it ended and why, the same for all that ended so for the same."""
         if not self.is_problem:
             return None
-        why = _QUOTED.sub("'…'", self.why or f"{self.state}, with no reason written")
+        # Its beginning is enough, and a long one with many quotes would take a while.
+        why = (self.why or f"{self.state}, with no reason written")[:_MAX_ROW_TEXT]
+        why = _QUOTED.sub("'…'", why)
         why = _ID.sub("…", _END_OF_REASON.split(why, maxsplit=1)[0])
         return _short(f"{self.ending}: {why}")
 
@@ -245,7 +249,7 @@ class Monitor:
             **_columns(kept, days, now),
             "by_type": _bars(kept, lambda x: x.type or _NO_TYPE),
             "by_connection": [
-                bar | {"type": types.get(str(bar["name"]))}
+                bar | {"type": types.get(bar["name"])}
                 for bar in _bars(kept, lambda x: x.connection if x.type else None)
             ],
             "reasons": {name: _reasons(kept, name) for name in ("refused", "failed")},
@@ -400,7 +404,8 @@ def _request(
     value = received.get("request") if received else None
     value = value if isinstance(value, dict) else {}
     connection = first.get("connection")
-    if value.get("kind") == "list":
+    is_list = value.get("kind") == "list"
+    if is_list:
         connection = "Cela"
     state, colour = _state(record, by, in_hand)
     verdict = started.get("verdict") if started else None
@@ -418,6 +423,7 @@ def _request(
     return _Request(
         record=record,
         by=by,
+        is_list=is_list,
         at=at or datetime.fromtimestamp(0, UTC).astimezone(),
         connection=_name(connection) if isinstance(connection, str) else None,
         type=finds or types.get(str(connection)),
@@ -468,7 +474,7 @@ def _passes(request: _Request, given: dict[str, str]) -> bool:
         and (given.get("refused") != "1" or request.is_refused)
         and (given.get("changes") != "1" or bool(request.changes))
         and (given.get("agent") != "1" or request.is_agents)
-        and given.get("reason", "") in ("", request.reason)
+        and (not given.get("reason") or given["reason"] == request.reason)
         and given.get("type", "") in ("", request.type or _NO_TYPE)
         and given.get("connection", "") in ("", request.connection)
         and given.get("environment", "") in ("", request.environment)
@@ -478,7 +484,7 @@ def _passes(request: _Request, given: dict[str, str]) -> bool:
 def _figures(there: list[_Request]) -> dict[str, Any]:
     """Returns how many there are, how many ended in each way, and how long they took.
 
-    One that was refused ran nothing, so its time says nothing of a system.
+    The time of one that was refused says nothing of how long its system takes.
     """
     took = [x.took for x in there if x.took is not None and not x.is_refused]
     return {
