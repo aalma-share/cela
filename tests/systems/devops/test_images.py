@@ -179,7 +179,8 @@ class WhatComes(WithAWorkItem):
             with self.subTest(text):
                 self.folder = self.folder.with_name(f"r-{abs(hash(text))}")
                 self.there_is({"System.Description": text})
-                self.assertEqual(len(self.came(self.bring())), 1)
+                ended = self.bring()
+                self.assertEqual((len(self.came(ended)), ended.why), (1, None))
 
 
 class WhatIsLeftOut(WithAWorkItem):
@@ -310,7 +311,13 @@ class WhatIsLeftOut(WithAWorkItem):
         began = time.monotonic()
         for text in (
             *("https://" * 100_000, "https://a/" + "_apis/wit/" * 90_000),
-            *("<img " * 200_000, "![" * 400_000, "![a](" * 200_000, "![a[b]" * 200_000),
+            *(
+                "<img " * 200_000,
+                "![" * 400_000,
+                "![a](" * 200_000,
+                "![a](" + " " * 900_000,
+                "![a[b]" * 200_000,
+            ),
             *("<img \"'" * 200_000, "<img '" * 200_000 + '"', "href='" * 200_000 + '"'),
         ):
             self.assertEqual(list(look._shown_in(text, "x")), [])

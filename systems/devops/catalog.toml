@@ -11,7 +11,7 @@ finds = "The organizations of this machine's az login. One given since then show
 never = [
   "Read another organization",
   "Use a personal token saved on this machine",
-  "Bring a file whose name says that it holds a secret",
+  "Bring a file whose name says that it holds a secret, unless it is an image that a text of a work item shows",
   "Bring what is attached to a work item, unless it is an image",
 ]
 

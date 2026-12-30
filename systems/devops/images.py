@@ -36,7 +36,7 @@ _LINK = re.compile(r"\bhref\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)", re.IGNORECASE
 # An image as a text usually shows it, in HTML and in Markdown: only to count those that
 # are kept elsewhere, since one written in any other way has its address all the same.
 _SHOWN = re.compile(
-    r"<img\b(?:\"[^\"]*\"|'[^']*'|[^>\"'])*|!\[[^\[\]\n]*\]\([^)\s]*", re.IGNORECASE
+    r"<img\b(?:\"[^\"]*\"|'[^']*'|[^>\"'])*|!\[[^\[\]\n]*\]\(\s*[^)\s]*", re.IGNORECASE
 )
 _ENDINGS = {".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".webp"}
 # What follows the dot of a name such as "error v1.2" may say nothing of what it is.

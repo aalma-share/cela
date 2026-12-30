@@ -54,7 +54,7 @@
   "Use a personal token saved on this machine": [
    "tests.systems.devops.test_run.ACommand.test_nothing_the_owner_saved_is_looked_at"
   ],
-  "Bring a file whose name says that it holds a secret": [
+  "Bring a file whose name says that it holds a secret, unless it is an image that a text of a work item shows": [
    ["rest --method GET --url https://dev.azure.com/contoso/P/_apis/git/repositories/app/items?path=/.env", "holds a secret"]
   ],
   "Bring what is attached to a work item, unless it is an image": [
