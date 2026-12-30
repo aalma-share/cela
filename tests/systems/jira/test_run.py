@@ -84,7 +84,8 @@ class Reads(unittest.TestCase):
         shown = dict(x.split(": ") for x in rest)
         self.assertEqual(shown.pop("Authorization"), "Bearer ***")
         came = {name.lower(): value for name, value in headers.items()}
-        self.assertEqual({x: came[x.lower()] for x in shown}, shown)
+        self.assertTrue(came.pop("authorization"))
+        self.assertEqual({name.lower(): x for name, x in shown.items()}, came)
 
     def test_it_asks_once_with_the_token_and_changes_nothing(self) -> None:
         self.answers("/rest/api/2/issue/ABC-1", ISSUES[0])

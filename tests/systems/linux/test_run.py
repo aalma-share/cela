@@ -58,17 +58,14 @@ class WhatComesBack(WithAStandIn):
     def test_what_is_written_down_is_what_this_machine_ran(self) -> None:
         self.says("a\n")
         lines = self.ask("ls -la '/x y'; airflow dags why a_dag").ran[0]["command"]
-        began, *_, runs, ended = lines.splitlines()
+        began, _, rest = lines.partition("\n")
         started = json.loads((self.here / "asked.json").read_text(encoding="utf-8"))
         whole = subprocess.list2cmdline(["ssh", *started])
-        self.assertEqual((began, ended), (f"{whole} <<'EOF'", "EOF"))
-        self.assertEqual(runs, "ls '-l' '-a' '/x y'; airflow why 'a_dag'")
-        self.assertIn("a program of Cela's own", lines)
-        # Each of them is in what the server was given.
-        given = (self.here / "script").read_text(encoding="utf-8").splitlines()
-        self.assertLessEqual(set(runs.split("; ")), set(given))
-        alone = self.ask("ls /x").ran[0]["command"]
-        self.assertNotIn("a program of Cela's own", alone)
+        self.assertEqual(began, f"{whole} <<'EOF'")
+        # All that the server was given, word for word.
+        given = (self.here / "script").read_text(encoding="utf-8")
+        self.assertEqual(rest, f"{given}EOF")
+        self.assertIn("\nairflow why 'a_dag'\n", given)
 
     def test_nothing_is_said_to_be_nothing(self) -> None:
         self.says("", "{token} ended 0 1\n" + ALL)

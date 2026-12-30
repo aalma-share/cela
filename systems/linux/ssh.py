@@ -20,7 +20,7 @@ from typing import Any
 from base import limit
 from base.processes import no_window
 from systems.linux.check import Pipeline
-from systems.linux.script import script, sent
+from systems.linux.script import script
 
 # What is left of a request's time for ssh to go there and to come back. The server
 # stops it by itself before that.
@@ -132,11 +132,12 @@ def run(pipelines: list[Pipeline], settings: dict[str, Any]) -> Ran:
     where = ["-p", port or "22", "-l", settings["user"], "-i", settings["key"]]
     began, had = time.monotonic(), limit.left(_TO_GO_SECONDS)
     command = [program(), *_OPTIONS, *where, "--", host, _REMOTE.format(had)]
+    # One more, so that it is known whether there was more.
+    given = script(pipelines, token, MOST_BYTES + 1)
     try:
         ended = subprocess.run(
             command,
-            # One more, so that it is known whether there was more.
-            input=script(pipelines, token, MOST_BYTES + 1),
+            input=given,
             capture_output=True,
             check=False,
             **no_window(),
@@ -147,8 +148,9 @@ def run(pipelines: list[Pipeline], settings: dict[str, Any]) -> Ran:
     errors = ended.stderr.decode("utf-8", "replace")
     timed_out = ended.returncode in _TIMED_OUT
     seconds = round(time.monotonic() - began, 3)
-    # As Windows is given it, with what goes by its standard input after it.
-    line = f"{subprocess.list2cmdline(command)} <<'EOF'\n{sent(pipelines)}\nEOF"
+    # As Windows is given it, with all that goes by its standard input after it.
+    said = given.decode("utf-8", "surrogatepass")
+    line = f"{subprocess.list2cmdline(command)} <<'EOF'\n{said}EOF"
     written = [{"command": line, "exit": ended.returncode, "seconds": seconds}]
     if token not in errors and not timed_out:
         raise NotReachedError(_why_not(ended.returncode, errors, settings), written)

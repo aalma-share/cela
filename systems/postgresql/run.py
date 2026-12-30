@@ -263,8 +263,9 @@ def _has_a_password(name: str, value: str) -> bool:
 
 def _columns(session: Any, sql: str) -> list[str]:
     """Returns the columns of a read that brought no row, which came without them."""
-    with noted(f"-- prepared and not run, for the names of its columns\n{sql}"):
+    with noted(call("session.pgconn.prepare", b"", sql.encode())):
         session.pgconn.prepare(b"", sql.encode())
+    with noted(call("session.pgconn.describe_prepared", b"")):
         read_as = session.pgconn.describe_prepared(b"")
     return [read_as.fname(at).decode() for at in range(read_as.nfields)]
 

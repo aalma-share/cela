@@ -96,11 +96,14 @@ def _get(settings: dict[str, Any], asked: Asked) -> Any:
         "X-ExperimentalApi": "true",
     }
     sent = urllib.request.Request(address, headers=headers, method="GET")
-    shown = headers | {"Authorization": f"Bearer {HIDDEN}"}
-    line = "\n".join([f"GET {address}", *(f"{x}: {y}" for x, y in shown.items())])
     # It goes by the machine's proxy, if it has one.
     trusts = urllib.request.HTTPSHandler(context=trusted())
     opener = urllib.request.build_opener(_NoRedirect, trusts)
+    # Python adds the last ones by itself.
+    shown = headers | {"Authorization": f"Bearer {HIDDEN}", "Host": sent.host}
+    shown |= dict(opener.addheaders)
+    shown |= {"Accept-Encoding": "identity", "Connection": "close"}
+    line = "\n".join([f"GET {address}", *(f"{x}: {y}" for x, y in shown.items())])
     why = None
     try:
         seconds = min(_SECONDS, limit.left())

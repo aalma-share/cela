@@ -1,4 +1,4 @@
-"""Reads the Airflow of a server, and changes nothing in it. Cela never imports this.
+"""Reads the Airflow of a server, and changes nothing in it.
 
 It runs on the server, given by its standard input to the Python that Airflow is
 installed in. Airflow's own command line is run from here too, and not by itself: with

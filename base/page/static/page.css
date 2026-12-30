@@ -110,7 +110,7 @@ input[type=checkbox] { width:15px; height:15px; accent-color:var(--accent); marg
 .pc>.lb { border-right:1px solid #3a4f5d; }
 .pc small,.file small { color:var(--pcm); }
 .cmd { display:flex; flex-wrap:wrap; gap:0 14px; justify-content:space-between; }
-.cmd code { flex:1 1 300px; white-space:pre-wrap; }
+.cmd code { flex:1 1 300px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:300px; overflow:auto; }
 .cmd>span { flex:1 1 200px; }
 .two { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(230px,1fr); gap:12px; align-items:start; }
 .two>div { display:grid; gap:10px; }
