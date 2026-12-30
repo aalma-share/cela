@@ -13,6 +13,7 @@ from psycopg.adapt import AdaptersMap, Loader
 from psycopg.conninfo import conninfo_to_dict
 
 from base import limit
+from base.ran import call, noted
 from base.systems import Outcome
 from base.trust import authorities
 from systems.postgresql.check import PORT, login, read
@@ -154,20 +155,21 @@ def connected(settings: dict[str, Any]) -> Iterator[Any]:
     encryption = settings["encryption"] or "checked"
     if encryption == "checked":
         _TRUSTED.write_text(authorities(), encoding="ascii")
+    given = {
+        "host": settings["server"],
+        "port": settings["port"] or PORT,
+        "dbname": settings["database"],
+        "user": user,
+        "password": secret,
+        "connect_timeout": _SIGNS_IN_SECONDS,
+        "client_encoding": "utf8",
+        "gssencmode": "disable",
+        "sslcertmode": "disable",
+        "context": SimpleNamespace(adapters=_as_written(), connection=None),
+    } | _ENCRYPTION[encryption]
     try:
-        session = psycopg.connect(
-            host=settings["server"],
-            port=settings["port"] or PORT,
-            dbname=settings["database"],
-            user=user,
-            password=secret,
-            connect_timeout=_SIGNS_IN_SECONDS,
-            client_encoding="utf8",
-            gssencmode="disable",
-            sslcertmode="disable",
-            context=SimpleNamespace(adapters=_as_written(), connection=None),
-            **_ENCRYPTION[encryption],
-        )
+        with noted(call("psycopg.connect", secret=("password",), **given)):
+            session = psycopg.connect(**given)
     except psycopg.Error as exc:
         text = " ".join(str(exc).split()).partition(_EACH_ADDRESS)[0]
         raise NotReachedError(_not_let_in(text)) from None
@@ -198,8 +200,10 @@ def _make_it_read(session: Any) -> None:
     """
     try:
         has_to_be = _AS_IT_HAS_TO_BE.format(milliseconds=limit.left() * 1000)
-        session.execute(has_to_be)
-        kept = session.execute(_IS_IT).fetchone()
+        with noted(has_to_be):
+            session.execute(has_to_be)
+        with noted(_IS_IT):
+            kept = session.execute(_IS_IT).fetchone()
     except psycopg.Error as exc:
         raise NotReachedError(said(exc)) from None
     if kept != ("on", "on"):
@@ -218,7 +222,7 @@ def ask(session: Any, sql: str, rows: int) -> Outcome:
         cursor = session.cursor()
         # Row by row, since the driver would bring all there are. Closed before its
         # end, it has the server stop.
-        with contextlib.closing(cursor.stream(sql)) as came:
+        with noted(sql), contextlib.closing(cursor.stream(sql)) as came:
             first = list(itertools.islice(came, 1))
             names = [column.name for column in cursor.description or ()]
             names = names if first else _columns(session, sql)
@@ -234,7 +238,9 @@ def _shows_a_password(session: Any, sql: str) -> str | None:
     if not shows and not _OF_SETTINGS.search(sql):
         return None
     asked = shows[1].lower() if shows else "all"
-    for name, value in session.execute(_MAY_HAVE_A_PASSWORD).fetchall():
+    with noted(_MAY_HAVE_A_PASSWORD):
+        settings = session.execute(_MAY_HAVE_A_PASSWORD).fetchall()
+    for name, value in settings:
         if asked in ("all", name) and _has_a_password(name, value):
             return name
     return None
@@ -255,8 +261,9 @@ def _has_a_password(name: str, value: str) -> bool:
 
 def _columns(session: Any, sql: str) -> list[str]:
     """Returns the columns of a read that brought no row, which came without them."""
-    session.pgconn.prepare(b"", sql.encode())
-    read_as = session.pgconn.describe_prepared(b"")
+    with noted(f"-- prepared and not run, for the names of its columns\n{sql}"):
+        session.pgconn.prepare(b"", sql.encode())
+        read_as = session.pgconn.describe_prepared(b"")
     return [read_as.fname(at).decode() for at in range(read_as.nfields)]
 
 
@@ -267,12 +274,14 @@ def who(session: Any) -> list[str]:
         NotReachedError: the server did not say.
     """
     try:
-        user, version, database = session.execute(_WHO).fetchone()
+        with noted(_WHO):
+            user, version, database = session.execute(_WHO).fetchone()
     except psycopg.Error as exc:
         raise NotReachedError(said(exc)) from None
     lines = [f"Signed in as {user}", f"PostgreSQL {version}", f"Database {database}"]
     try:
-        writes = session.execute(_WRITES).fetchone() == ("t",)
+        with noted(_WRITES):
+            writes = session.execute(_WRITES).fetchone() == ("t",)
     except psycopg.Error:
         lines.append("The server did not say whether this login could also change data")
         return lines

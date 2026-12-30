@@ -6,6 +6,7 @@ import ssl
 from typing import Any
 
 from base import passwords
+from base.ran import call, noted
 from systems.sql.answer import NotReachedError
 
 _ANSWERS_SECONDS = 20
@@ -69,7 +70,12 @@ def encrypts(server: str, port: int) -> bool:
     # It is only whether it answers. The driver looks at who it is.
     asks.check_hostname = False
     asks.verify_mode = ssl.CERT_NONE
-    with socket.create_connection((server, port), _ANSWERS_SECONDS) as plain:
+    where = (server, port)
+    looks = call("socket.create_connection", where, _ANSWERS_SECONDS)
+    with (
+        noted(f"{looks}, to see whether it answers with encryption"),
+        socket.create_connection(where, _ANSWERS_SECONDS) as plain,
+    ):
         try:
             asks.wrap_socket(plain, server_hostname=server).close()
         except (ssl.SSLEOFError, ConnectionError, TimeoutError):

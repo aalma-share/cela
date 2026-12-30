@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from base import limit
+from base.ran import noted
 from base.systems import Outcome
 
 # In the place of the code that starts the real one.
@@ -46,8 +47,8 @@ def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> O
         return Outcome("failed", "the server stopped it")
     if does == "dies":
         os._exit(3)
-    if does == "fails":
-        raise KeyError("a secret")
+    if does in ("fails", "calls"):
+        return _calls(does)
     if does == "prints":
         print("noise" * 1000)
         os.write(1, b"more noise")
@@ -56,6 +57,13 @@ def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> O
     if does == "environment":
         return Outcome("done", text="\n".join(sorted(os.environ)))
     return Outcome("done", text=f"{does} answered")
+
+
+def _calls(does: str) -> Outcome:
+    with noted("a call"):
+        if does == "fails":
+            raise KeyError("a secret")
+    return Outcome("done", ran=[{"command": "a program", "exit": 0}])
 
 
 def find(within: str) -> Outcome:

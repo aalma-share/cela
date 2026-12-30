@@ -9,6 +9,7 @@ from typing import Any
 import jpype
 
 from base import limit
+from base.ran import HIDDEN, call, noted
 from base.systems import Outcome
 from systems.ibmi.check import login, read
 from systems.sql import answer
@@ -98,12 +99,15 @@ def connected(settings: dict[str, Any]) -> Iterator[Any]:
         _check_encrypts(settings["server"])
     starts()
     given = jpype.JClass("java.util.Properties")()
-    secure = {"secure": str(encrypted).lower()}
-    for name, value in {"user": user, "password": secret, **_ASKS, **secure}.items():
+    asks = {"user": user, "password": secret, **_ASKS}
+    asks["secure"] = str(encrypted).lower()
+    for name, value in asks.items():
         given.setProperty(name, value)
     driver = jpype.JClass("com.ibm.as400.access.AS400JDBCDriver")()
+    address, shown = f"jdbc:as400://{settings['server']}", asks | {"password": HIDDEN}
     try:
-        session = driver.connect(f"jdbc:as400://{settings['server']}", given)
+        with noted(call("AS400JDBCDriver.connect", address, shown)):
+            session = driver.connect(address, given)
         session.setAutoCommit(False)
     except jpype.JException as exc:
         raise NotReachedError(_not_let_in(said(exc))) from None
@@ -144,10 +148,11 @@ def starts() -> None:
     Raises:
         NotReachedError: it did not start.
     """
+    java = (str(_JAVA), *_STARTS_WITH)
+    more = {"classpath": [str(_JAR)], "convertStrings": True}
     try:
-        jpype.startJVM(
-            str(_JAVA), *_STARTS_WITH, classpath=[str(_JAR)], convertStrings=True
-        )
+        with noted(call("jpype.startJVM", *java, **more)):
+            jpype.startJVM(*java, **more)
     except (OSError, RuntimeError) as exc:
         raise NotReachedError(f"its Java did not start: {exc}") from None
 
@@ -159,11 +164,12 @@ def ask(session: Any, sql: str, rows: int) -> Outcome:
         # Or it would change what is between braces before it goes.
         statement.setEscapeProcessing(False)
         statement.setQueryTimeout(limit.left())
-        came = statement.executeQuery(sql)
-        about = came.getMetaData()
-        columns = range(1, about.getColumnCount() + 1)
-        names = [about.getColumnLabel(at) for at in columns]
-        return answer.brought([(names, _rows(came, about, columns))], rows)
+        with noted(sql):
+            came = statement.executeQuery(sql)
+            about = came.getMetaData()
+            columns = range(1, about.getColumnCount() + 1)
+            names = [about.getColumnLabel(at) for at in columns]
+            return answer.brought([(names, _rows(came, about, columns))], rows)
     except jpype.JException as exc:
         return Outcome("failed", said(exc))
 
@@ -223,9 +229,10 @@ def who(session: Any) -> list[str]:
 
 
 def _read(session: Any, query: str) -> list[list[Any]]:
-    came = session.createStatement().executeQuery(query)
-    about = came.getMetaData()
-    return list(_rows(came, about, range(1, about.getColumnCount() + 1)))
+    with noted(query):
+        came = session.createStatement().executeQuery(query)
+        about = came.getMetaData()
+        return list(_rows(came, about, range(1, about.getColumnCount() + 1)))
 
 
 def said(exc: Any) -> str:

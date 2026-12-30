@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from base import passwords
+from base import passwords, ran
 from base.systems import Outcome
 from tests.systems.db2 import stand_in_driver as driver
 from tests.systems.db2.test_check import SETTINGS
@@ -33,6 +33,16 @@ class Reads(unittest.TestCase):
     def ask(self, sql: str, *more: str, **settings: Any) -> Outcome:
         asked = {"args": more, "file": sql}
         return run.run(asked, SETTINGS | settings, "read")
+
+    def test_what_ran_is_each_call_as_it_was_with_no_password(self) -> None:
+        self.session.brings = {"SELECT 1": (["ID"], [(1,)])}
+        ran.taken()
+        self.ask("SELECT 1")
+        first, *rest = [x["command"] for x in ran.taken()]
+        shown = self.session.address.replace("PWD=pass word;", "PWD=***;")
+        self.assertNotEqual(shown, self.session.address)
+        self.assertEqual(first, f"ibm_db.connect({shown!r}, '', '', {{102: 0}})")
+        self.assertEqual(rest, self.session.asked)
 
     def test_a_read_comes_with_its_columns_and_takes_back_what_it_did(self) -> None:
         self.session.brings = {"SELECT 1": (["ID", "NAME"], [(1, "a|b"), (2, None)])}

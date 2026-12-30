@@ -14,6 +14,7 @@ from typing import Any
 import oracledb
 
 from base import limit
+from base.ran import call, noted
 from base.request import MAX_ANSWER_BYTES
 from base.systems import Outcome
 from base.trust import trusted
@@ -142,7 +143,8 @@ def connected(settings: dict[str, Any]) -> Iterator[Any]:
         session = _signed_in(given, settings["database"])
         session.call_timeout = limit.left() * 1000
         session.autocommit = False
-        session.cursor().execute(_BEGINS)
+        with noted(_BEGINS):
+            session.cursor().execute(_BEGINS)
     except oracledb.Error as exc:
         raise NotReachedError(said(exc)) from None
     except socket.gaierror:
@@ -175,16 +177,21 @@ def _encryption(choice: str) -> dict[str, Any]:
 
 def _signed_in(given: dict[str, Any], database: str) -> Any:
     try:
-        return oracledb.connect(**given, service_name=database)
+        return _connect(given | {"service_name": database})
     except oracledb.Error as exc:
         # It was the listener that refused, before any password was sent.
         if not any(code in str(exc) for code in _NO_SUCH_SERVICE):
             raise
         not_a_service = exc
     try:
-        return oracledb.connect(**given, sid=database)
+        return _connect(given | {"sid": database})
     except oracledb.Error:
         raise not_a_service from None
+
+
+def _connect(given: dict[str, Any]) -> Any:
+    with noted(call("oracledb.connect", secret=("password",), **given)):
+        return oracledb.connect(**given)
 
 
 def ask(session: Any, sql: str, rows: int) -> Outcome:
@@ -194,9 +201,10 @@ def ask(session: Any, sql: str, rows: int) -> Outcome:
         cursor = session.cursor()
         cursor.arraysize = min(rows + 1, _AT_ONCE)
         cursor.prefetchrows = cursor.arraysize + 1
-        cursor.execute(sql)
-        columns = [column.name for column in cursor.description]
-        outcome = answer.brought([(columns, _rows(cursor, cut))], rows)
+        with noted(sql):
+            cursor.execute(sql)
+            columns = [column.name for column in cursor.description]
+            outcome = answer.brought([(columns, _rows(cursor, cut))], rows)
     except oracledb.Error as exc:
         return Outcome("failed", said(exc))
     except (ValueError, OverflowError) as exc:
@@ -335,7 +343,8 @@ def who(session: Any) -> list[str]:
         NotReachedError: the server did not say.
     """
     try:
-        user, database, service = session.cursor().execute(_WHO).fetchone()
+        with noted(_WHO):
+            user, database, service = session.cursor().execute(_WHO).fetchone()
         lines = [
             f"Signed in as {user}",
             f"Oracle {session.version}",
@@ -344,7 +353,9 @@ def who(session: Any) -> list[str]:
     except oracledb.Error as exc:
         raise NotReachedError(said(exc)) from None
     try:
-        if session.cursor().execute(_WRITES).fetchone()[0]:
+        with noted(_WRITES):
+            [writes] = session.cursor().execute(_WRITES).fetchone()
+        if writes:
             lines.append(
                 "This login could also change data there. Cela does not let it, and a"
                 " login that only reads would not either"

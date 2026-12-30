@@ -17,6 +17,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `base/carry.py` | One request from beginning to end: written down, checked, run, answered |
 | `base/running.py` | The folder and the lock of a request that runs, which ones run now, and the end of what was cut |
 | `base/apart.py` | The process apart: what starts it, gives it the request and stops it at its time, and what it does itself |
+| `base/ran.py` | What a driver was asked, for the activity: each call as it was made, with `***` in the place of a password |
 | `base/limit.py` | How many seconds a request has left, for its type to tell its server |
 | `base/caller.py` | Ends the command with the shell of Git Bash that ran it, which Windows would not |
 | `base/processes.py` | A program that ends with whoever started it, and with all it started itself |
@@ -38,7 +39,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `base/integrity.py` | Looks that the files of the version that runs are the ones that were published. `install/package.py` makes the same fingerprint, and a test holds the two together |
 | `base/launcher.py` | Makes `cela.exe`, by which nothing that is typed after `cela` is read by Windows' `cmd` |
 | `base/page/` | The page: its server on 127.0.0.1 (`server.py`), what the owner does in it (`page.py`), the activity as it shows it (`monitor.py`), and its HTML, styles and scripts (`static/`) |
-| `systems/azure/` | Azure: the list of commands with the options of each, the check and the run. `factory.py` finds out why a run of Data Factory failed, and `kql.py` keeps a query of the logs inside them. Azure DevOps uses three of its modules too: how a command is read (`arguments.py`), how the Azure CLI is started (`cli.py`) and who is signed in (`session.py`) |
+| `systems/azure/` | Azure: the list of commands with the options of each, the check and the run. `start.py` is what the Azure CLI's own Python runs, and Cela never imports it. `factory.py` finds out why a run of Data Factory failed, and `kql.py` keeps a query of the logs inside them. Azure DevOps uses three of its modules too: how a command is read (`arguments.py`), how the Azure CLI is started (`cli.py`) and who is signed in (`session.py`) |
 | `systems/devops/` | Azure DevOps: its commands, the addresses and the parameters of `az rest`, the check, and the run with nothing that the owner saved. `images.py` brings the images of a work item |
 | `systems/sql/` | What every database shares, and no type of its own: how a statement is read as text (`text.py`), the check that it is one read (`guard.py`), with the words of each engine in its type, the address and the password of a login (`connect.py`), and the rows as text (`answer.py`) |
 | `systems/sqlserver/` | SQL Server: its words, the procedures that only read, the linked servers, the sign-in and the run |

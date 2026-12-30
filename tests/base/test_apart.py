@@ -39,6 +39,17 @@ class Apart(Machine):
         self.assertEqual((outcome.outcome, outcome.text), ("done", "host answered"))
         self.assertTrue(self.is_free())
 
+    def test_it_brings_back_what_ran(self) -> None:
+        program, call = self.run_it("calls").ran
+        self.assertEqual((program["command"], call["command"]), ("a program", "a call"))
+        self.assertEqual(call["exit"], 0)
+
+    def test_what_ran_comes_also_when_it_fails(self) -> None:
+        failed = self.run_it("fails")
+        self.assertEqual(failed.outcome, "failed")
+        self.assertEqual([x["command"] for x in failed.ran], ["a call"])
+        self.assertNotIn("exit", failed.ran[0])
+
     def test_nothing_runs_before_it_is_written_down_that_it_starts(self) -> None:
         seen = []
 

@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from base import VERSION, apart, config_edit, drivers, integrity, update
+from base import VERSION, apart, config_edit, drivers, integrity, ran, update
 from base.activity import PAGE, Activity
 from base.config import (
     ENVIRONMENTS,
@@ -299,8 +299,8 @@ class Page:
             try:
                 drivers.install(self.folders, driver, run.files)
             except (CelaError, OSError) as exc:
-                return Outcome("failed", str(exc))
-            return Outcome("done")
+                return Outcome("failed", str(exc), ran=ran.taken())
+            return Outcome("done", ran=ran.taken())
 
         of = {"driver": driver.name, "version": driver.version}
         with self._alone():

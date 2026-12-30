@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 from unittest import mock
 
-from base import apart, update
+from base import apart, ran, update
 from base.activity import PAGE, Activity, ActivityError
 from base.config import ConfigError, read_connections
 from base.errors import CelaError
@@ -451,8 +451,11 @@ class Testing(ThePage):
         self.assertFalse(any(x["installed"] for x in self.state()["drivers"]))
         with mock.patch.object(page.drivers, "install") as install:
             install.side_effect = [CelaError("there is no network"), None]
+            with ran.noted("python -m pip"):
+                pass
             ended = self.page.install({"driver": "sqlserver"})
             self.assertEqual(ended["outcome"], "failed")
+            self.assertEqual(self.lines()[-1]["ran"][0]["command"], "python -m pip")
             self.assertEqual(ended["why"], "there is no network")
             ended = self.page.install({"driver": "sqlserver"})
             self.assertEqual(ended, {"outcome": "done", "why": None})

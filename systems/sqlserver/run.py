@@ -10,6 +10,7 @@ from typing import Any
 import mssql_python
 
 from base import limit
+from base.ran import call, noted
 from base.request import MAX_ANSWER_BYTES
 from base.systems import Outcome
 from systems.sql import answer
@@ -24,6 +25,8 @@ _SIGN_IN_SECONDS = 15
 _BEGINS = (
     f"SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON; SET TEXTSIZE {2 * MAX_ANSWER_BYTES}"
 )
+# What lets a session in, with a login or with the token of Azure.
+_SECRET = ("pwd", "attrs_before")
 _ENCRYPTION = {
     "checked": "Encrypt=yes;TrustServerCertificate=no",
     "unchecked": "Encrypt=yes;TrustServerCertificate=yes",
@@ -105,11 +108,12 @@ def opened(address: str, **more: Any) -> Iterator[Any]:
     # Each request is a process of its own, so no session is kept for another.
     mssql_python.pooling(enabled=False)
     try:
-        session = mssql_python.connect(
-            address, autocommit=False, timeout=_SIGN_IN_SECONDS, **more
-        )
+        given = {"autocommit": False, "timeout": _SIGN_IN_SECONDS} | more
+        with noted(call("mssql_python.connect", address, secret=_SECRET, **given)):
+            session = mssql_python.connect(address, **given)
         session.timeout = limit.left()
-        session.cursor().execute(_BEGINS)
+        with noted(_BEGINS):
+            session.cursor().execute(_BEGINS)
     except mssql_python.Error as exc:
         raise NotReachedError(said(exc)) from None
     try:
@@ -125,15 +129,16 @@ def ask(session: Any, asked: Read) -> Outcome:
     """Runs one read that has passed."""
     cut: set[str] = set()
     try:
-        # Not prepared: the server is sent the text that was checked, and no other.
-        cursor = session.cursor().execute(asked.sql, use_prepare=False)
-        columns = {column[0] for column in cursor.description or ()}
-        # sp_helptext brings a line of the code in each row, with its own end.
-        if asked.procedure == "sp_helptext" or columns & _BY_PIECES:
-            return answer.joined(row[0] for row in cursor)
-        outcome = answer.brought(_parts(cursor, cut, asked.procedure), asked.rows)
-        # What was not asked for is left there: the server stops sending it.
-        cursor.close()
+        with noted(asked.sql):
+            # Not prepared: the server is sent the text that was checked, and no other.
+            cursor = session.cursor().execute(asked.sql, use_prepare=False)
+            columns = {column[0] for column in cursor.description or ()}
+            # sp_helptext brings a line of the code in each row, with its own end.
+            if asked.procedure == "sp_helptext" or columns & _BY_PIECES:
+                return answer.joined(row[0] for row in cursor)
+            outcome = answer.brought(_parts(cursor, cut, asked.procedure), asked.rows)
+            # What was not asked for is left there: the server stops sending it.
+            cursor.close()
     except mssql_python.Error as exc:
         return Outcome("failed", said(exc))
     except UnicodeDecodeError:
@@ -194,10 +199,12 @@ def who(session: Any) -> list[str]:
         NotReachedError: the server did not say.
     """
     try:
-        user, scheme, edition, version, database, writes = (
-            session.cursor().execute(_WHO).fetchone()
-        )
-        names = [row[0] for row in session.cursor().execute(_DATABASES)]
+        with noted(_WHO):
+            user, scheme, edition, version, database, writes = (
+                session.cursor().execute(_WHO).fetchone()
+            )
+        with noted(_DATABASES):
+            names = [row[0] for row in session.cursor().execute(_DATABASES)]
     except mssql_python.Error as exc:
         raise NotReachedError(said(exc)) from None
     shown = ", ".join(names[:_SHOWN_DATABASES])

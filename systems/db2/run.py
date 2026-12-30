@@ -11,6 +11,7 @@ from typing import Any
 import ibm_db
 
 from base import limit
+from base.ran import HIDDEN, call, noted
 from base.systems import Outcome
 from base.trust import authorities
 from systems.db2.check import PORT, login, read
@@ -140,18 +141,15 @@ def connected(settings: dict[str, Any]) -> Iterator[Any]:
         _TRUSTED.write_text(authorities(), encoding="ascii")
     # With no limit of its own: with one, the driver spends it whole on the first
     # address of a name that has several, and goes to the next with nothing left.
-    address = (
+    before = (
         f"DATABASE={settings['database']};HOSTNAME={settings['server']};"
-        f"PORT={settings['port'] or PORT};PROTOCOL=TCPIP;UID={user};PWD={secret};"
-        f"{_ENCRYPTION[encryption]};{_AS_TEXT};"
+        f"PORT={settings['port'] or PORT};PROTOCOL=TCPIP;UID={user};PWD="
     )
+    after = f";{_ENCRYPTION[encryption]};{_AS_TEXT};"
+    more = ("", "", {ibm_db.SQL_ATTR_AUTOCOMMIT: ibm_db.SQL_AUTOCOMMIT_OFF})
     try:
-        session = ibm_db.connect(
-            address,
-            "",
-            "",
-            {ibm_db.SQL_ATTR_AUTOCOMMIT: ibm_db.SQL_AUTOCOMMIT_OFF},
-        )
+        with noted(call("ibm_db.connect", f"{before}{HIDDEN}{after}", *more)):
+            session = ibm_db.connect(f"{before}{secret}{after}", *more)
     except Exception as exc:
         raise NotReachedError(_not_let_in(said(exc))) from None
     try:
@@ -169,13 +167,14 @@ def connected(settings: dict[str, Any]) -> Iterator[Any]:
 def ask(session: Any, sql: str, rows: int) -> Outcome:
     """Runs one read that has passed."""
     try:
-        ran = _ran(session, sql)
-        columns = range(ibm_db.num_fields(ran))
-        names = [
-            ibm_db.field_name(ran, at).encode(_WINDOWS).decode("utf-8")
-            for at in columns
-        ]
-        return answer.brought([(names, _rows(ran, columns))], rows)
+        with noted(sql):
+            ran = _ran(session, sql)
+            columns = range(ibm_db.num_fields(ran))
+            names = [
+                ibm_db.field_name(ran, at).encode(_WINDOWS).decode("utf-8")
+                for at in columns
+            ]
+            return answer.brought([(names, _rows(ran, columns))], rows)
     except Exception as exc:
         return Outcome("failed", said(exc))
 
@@ -223,7 +222,8 @@ def who(session: Any) -> list[str]:
         NotReachedError: the server did not say.
     """
     try:
-        user, database = ibm_db.fetch_tuple(_ran(session, _WHO))
+        with noted(_WHO):
+            user, database = ibm_db.fetch_tuple(_ran(session, _WHO))
         server = ibm_db.server_info(session)
     except Exception as exc:
         raise NotReachedError(said(exc)) from None
@@ -248,7 +248,9 @@ def _writes(session: Any) -> bool | None:
     knows = True
     for query in (_WRITES, _WRITES_IN_A_SCHEMA):
         try:
-            if ibm_db.fetch_tuple(_ran(session, query))[0]:
+            with noted(query):
+                [writes] = ibm_db.fetch_tuple(_ran(session, query))
+            if writes:
                 return True
         except Exception as exc:
             knows = knows and _NO_SUCH_COLUMN in str(exc)

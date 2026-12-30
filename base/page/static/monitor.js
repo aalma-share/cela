@@ -325,7 +325,7 @@ function ranHere(full, refused) {
   const here = (...holds) => part('pc', 'pc', 'Ran here', 'This machine', ...holds);
   if (full.state === 'running') return here(el('span', {}, 'Working on it…'));
   if (full.connection === 'Cela' && !refused) return here(el('span', {}, 'Nothing. Cela answered from its own list, without reaching any system.'));
-  if (!full.ran.length) return here(el('span', {}, 'Nothing.'));
+  if (!full.ran.length) return here(el('span', {}, refused ? 'Nothing.' : 'What ran was not written down.'));
   const how = (each) => ('exit' in each ? (each.exit ? `error ${each.exit}` : 'ok') : full.state);
   return here(full.ran.map((each) => el('div', { class: 'cmd' }, el('code', {}, each.command),
     el('small', {}, [how(each), seconds(each.seconds)].filter(Boolean).join(', ')))));

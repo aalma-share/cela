@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest import mock
 
-from base import passwords
+from base import passwords, ran
 from base.systems import Outcome
 from systems.sql import answer
 from tests.systems.oracle import stand_in_driver as driver
@@ -33,6 +33,16 @@ class Reads(unittest.TestCase):
     def ask(self, sql: str, *more: str, **settings: Any) -> Outcome:
         asked = {"args": more, "file": sql}
         return run.run(asked, SETTINGS | settings, "read")
+
+    def test_what_ran_is_each_call_as_it_was_with_no_password(self) -> None:
+        self.session.brings = {"SELECT 1 FROM DUAL": (["ID"], [(1,)])}
+        ran.taken()
+        self.ask("SELECT 1 FROM DUAL")
+        first, *rest = [x["command"] for x in ran.taken()]
+        self.assertTrue(first.startswith("oracledb.connect(user="), first)
+        self.assertIn("password=***, ", first)
+        self.assertNotIn("pass word", first)
+        self.assertEqual(rest, self.session.asked)
 
     def test_a_read_comes_in_a_transaction_that_only_reads(self) -> None:
         rows = [(Decimal("1.50"), "a|b"), (2, None)]

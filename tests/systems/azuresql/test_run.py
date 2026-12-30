@@ -6,6 +6,7 @@ import sys
 from typing import Any
 from unittest import mock
 
+from base import ran
 from base.request import NAME
 from base.systems import Outcome, systems
 from systems.azuresql import check, run
@@ -61,6 +62,9 @@ class Reads(WithADriver):
         self.assertNotIn(TOKEN, self.session.address)
         self.assertNotIn(TOKEN, str(ended))
         self.assertEqual([line["exit"] for line in ended.ran], [0, 0])
+        connects, *rest = [x["command"] for x in ran.taken()[-3:]]
+        self.assertTrue(connects.endswith("timeout=15, attrs_before=***)"), connects)
+        self.assertEqual(rest, self.session.asked)
 
     def test_it_is_always_encrypted_and_proves_who_it_is(self) -> None:
         self.ask()

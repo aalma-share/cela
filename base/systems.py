@@ -23,8 +23,10 @@ class Outcome:
     """How what a type ran ended, and what it brought.
 
     Attributes:
-        ran: in a type reached by commands, each one that ran, with its `command`, its
-            `exit` code and its `seconds`. It is for the activity, not for the agent.
+        ran: each thing that this machine ran, as it was run and never as it was asked
+            for, with its `command`, its `seconds` and its `exit`: the code of a
+            program, or 0 for a call to a driver that went well. It is for the activity,
+            not for the agent, and has no password. See `base/ran.py`.
         rows: how many it brought, in a type that answers with rows.
         late: whether it ended once the time its type gave it was over.
     """

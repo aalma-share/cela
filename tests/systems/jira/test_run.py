@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from unittest import mock
 
-from base import passwords
+from base import passwords, ran
 from base.systems import Outcome
 from systems.jira import run
 from systems.sql import answer
@@ -71,6 +71,20 @@ class Reads(unittest.TestCase):
         headers = {"X_AUSERNAME": "u1"} | headers
         named = {name.replace("_", "-"): value for name, value in headers.items()}
         self.server.answers[f"/jira{path}"] = (status, body, named)
+
+    def test_what_ran_is_the_get_as_it_was_with_no_token(self) -> None:
+        self.answers("/rest/api/2/issue/ABC-1", ISSUES[0])
+        ran.taken()
+        self.ask("/rest/api/2/issue/ABC-1?fields=summary,status")
+        [line] = ran.taken()
+        [(_, path, headers)] = self.server.came
+        first, *rest = line["command"].splitlines()
+        host = self.settings["address"].removesuffix("/jira")
+        self.assertEqual((first, line["exit"]), (f"GET {host}{path}", 0))
+        shown = dict(x.split(": ") for x in rest)
+        self.assertEqual(shown.pop("Authorization"), "Bearer ***")
+        came = {name.lower(): value for name, value in headers.items()}
+        self.assertEqual({x: came[x.lower()] for x in shown}, shown)
 
     def test_it_asks_once_with_the_token_and_changes_nothing(self) -> None:
         self.answers("/rest/api/2/issue/ABC-1", ISSUES[0])

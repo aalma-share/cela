@@ -19,7 +19,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
-from base import files, limit
+from base import files, limit, ran
 from base.errors import unforeseen
 from base.folders import PROGRAM
 from base.lock import hold
@@ -184,7 +184,9 @@ def main(folder: str) -> None:
         outcome = getattr(run, task["do"])(*task["with"])
     except Exception as exc:
         outcome = Outcome("failed", unforeseen(exc))
-    outcome = replace(outcome, late=limit.is_over())
+    # In a type with both, it signs in with a program before it goes by its driver.
+    each = [*outcome.ran, *ran.taken()]
+    outcome = replace(outcome, late=limit.is_over(), ran=each)
     answer.write(json.dumps(asdict(outcome), allow_nan=False).encode("ascii"))
     answer.close()
     lock.close()

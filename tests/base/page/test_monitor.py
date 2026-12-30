@@ -208,12 +208,13 @@ class Filtering(Watching):
         refused = self.write("b", outcome="refused", why="no")
         alone = self.write("c")
         rows = self.ask(view="ran")["rows"]
-        self.assertEqual({x["id"] for x in rows}, {number, alone})
-        self.assertEqual(len(rows), 3)
+        self.assertEqual({x["id"] for x in rows}, {number})
+        self.assertEqual(len(rows), 2)
         self.assertEqual(self.ids(view="ran", text="az y"), [number])
         # In full it says the same.
         self.assertEqual(self.full(number)["ran"], ran)
-        self.assertEqual(self.full(alone)["ran"], [{"command": "c", "seconds": 1.5}])
+        # What the agent asked for is never given as what ran.
+        self.assertEqual(self.full(alone)["ran"], [])
         self.assertEqual(self.full(refused)["ran"], [])
         steps = self.ask(view="steps", oldest="1")["rows"]
         self.assertEqual(

@@ -14,6 +14,7 @@ import urllib.request
 from typing import Any
 
 from base import limit, passwords
+from base.ran import HIDDEN, noted
 from base.systems import Outcome
 from base.trust import trusted
 from systems.jira.check import Asked, login, read
@@ -88,22 +89,22 @@ def _get(settings: dict[str, Any], asked: Asked) -> Any:
     of, _ = login(settings)
     query = urllib.parse.urlencode(asked.query, quote_via=urllib.parse.quote)
     address = settings["address"].rstrip("/") + asked.path + (query and f"?{query}")
-    sent = urllib.request.Request(
-        address,
-        headers={
-            "Authorization": f"Bearer {_token(of)}",
-            "Accept": "application/json",
-            # The queues of Service Management are not given without it.
-            "X-ExperimentalApi": "true",
-        },
-        method="GET",
-    )
+    headers = {
+        "Authorization": f"Bearer {_token(of)}",
+        "Accept": "application/json",
+        # The queues of Service Management are not given without it.
+        "X-ExperimentalApi": "true",
+    }
+    sent = urllib.request.Request(address, headers=headers, method="GET")
+    shown = headers | {"Authorization": f"Bearer {HIDDEN}"}
+    line = "\n".join([f"GET {address}", *(f"{x}: {y}" for x, y in shown.items())])
     # It goes by the machine's proxy, if it has one.
     trusts = urllib.request.HTTPSHandler(context=trusted())
     opener = urllib.request.build_opener(_NoRedirect, trusts)
     why = None
     try:
-        with opener.open(sent, timeout=min(_SECONDS, limit.left())) as came:
+        seconds = min(_SECONDS, limit.left())
+        with noted(line), opener.open(sent, timeout=seconds) as came:
             kind = came.headers.get_content_type()
             who = came.headers.get("X-AUSERNAME")
             data = came.read(_MOST_BYTES + 1)

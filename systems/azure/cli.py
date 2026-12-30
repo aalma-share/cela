@@ -5,7 +5,6 @@ where `& | < > ^ %` are syntax: an argument could start a second command that no
 has seen. So the CLI's own Python is started, as the batch file starts it.
 """
 
-import json
 import os
 import re
 import shutil
@@ -16,21 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-# When a read finds a service that the subscription has not registered, the CLI does it
-# by itself, which is a change. Told that it could not, it says so instead. And a group
-# or a name that the owner saved as a default would narrow an answer with no sign of it.
-# A command is of one class or the other, and the first keeps defaults of its own too.
-_START = (
-    "import runpy\n"
-    "from azure.cli.core.commands import AzCliCommand\n"
-    "from azure.mgmt.core import policies\n"
-    "from knack.commands import CLICommand\n"
-    "it = policies.ARMAutoResourceProviderRegistrationPolicy\n"
-    "it._register_rp = lambda *_: False\n"
-    "for kind in (AzCliCommand, CLICommand):\n"
-    "    kind._resolve_default_value_from_config_file = lambda *_: None\n"
-    "runpy.run_module('azure.cli', run_name='__main__')"
-)
+# What its own Python runs, in a file so that its command can be read.
+_START = Path(__file__).with_name("start.py")
 _SETTINGS = {
     # Missing an extension, which is code, it would install it without asking.
     "AZURE_EXTENSION_USE_DYNAMIC_INSTALL": "no",
@@ -94,7 +80,7 @@ def program() -> list[str]:
     if not python.is_file():
         raise NotThereError(f"{found} has no Python of its own in {python.parent}")
     # Isolated as in the batch file, and with every letter of what it answers.
-    return [str(python), "-X", "utf8", "-IBc", _START]
+    return [str(python), "-X", "utf8", "-IB", str(_START)]
 
 
 def run(args: list[str], more: dict[str, str] | None = None) -> Ran:
@@ -122,7 +108,8 @@ def run(args: list[str], more: dict[str, str] | None = None) -> Ran:
             f"the Azure CLI could not be started: {exc.strerror or exc}"
         ) from None
     line = {
-        "command": " ".join(["az", *(_shown(arg) for arg in args)]),
+        # As Windows is given it: the program itself, and not the `az` that starts it.
+        "command": subprocess.list2cmdline(command),
         "exit": ended.returncode,
         "seconds": round(time.monotonic() - began, 3),
     }
@@ -130,10 +117,6 @@ def run(args: list[str], more: dict[str, str] | None = None) -> Ran:
     # The CLI says it in lines of advice, which are not its errors and are left out.
     sign_in = "az login" in errors
     return Ran(ended.returncode, _text(ended.stdout), _said(errors), sign_in, line)
-
-
-def _shown(arg: str) -> str:
-    return arg if re.fullmatch(r"[\w./:@=-]+", arg) else json.dumps(arg)
 
 
 def _text(data: bytes) -> str:

@@ -12,6 +12,7 @@ import http.client
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tomllib
 import urllib.request
@@ -23,6 +24,7 @@ from base import files
 from base.errors import CelaError
 from base.folders import PROGRAM, Folders
 from base.processes import StepError, clean_environment, run_told
+from base.ran import noted
 from base.trust import trusted
 
 # Where each one is described: the folder of the type that brings it.
@@ -145,7 +147,8 @@ def install(here: Folders, it: Driver, temp: Path) -> None:
     def step(command: list[str]) -> None:
         said: list[str] = []
         try:
-            run_told(command, folder, environment, said.append, _INSTALL_SECONDS)
+            with noted(subprocess.list2cmdline(command)):
+                run_told(command, folder, environment, said.append, _INSTALL_SECONDS)
         except StepError as exc:
             # pip says what is wrong first, and the details after it.
             wrong = next((x for x in said if x.startswith("ERROR: ")), str(exc))
@@ -178,10 +181,13 @@ def _bring(file: File, folder: Path, temp: Path) -> None:
     """
     here, host = temp / "brought", file.host
     try:
-        asked = urllib.request.urlopen(
-            file.address, timeout=_ANSWERS_SECONDS, context=trusted()
-        )
-        with asked as came, here.open("wb") as kept:
+        with (
+            noted(f"GET {file.address}"),
+            urllib.request.urlopen(
+                file.address, timeout=_ANSWERS_SECONDS, context=trusted()
+            ) as came,
+            here.open("wb") as kept,
+        ):
             shutil.copyfileobj(came, kept)
             size = int(came.headers["Content-Length"] or 0)
             if kept.tell() < size:

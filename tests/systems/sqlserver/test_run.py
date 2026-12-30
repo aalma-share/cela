@@ -8,7 +8,7 @@ from datetime import date, datetime, time
 from typing import Any
 from unittest import mock
 
-from base import passwords
+from base import passwords, ran
 from base.systems import Outcome
 from systems.sql import answer
 from tests.systems.sqlserver import stand_in_driver as driver
@@ -29,6 +29,26 @@ class Reads(unittest.TestCase):
     def ask(self, sql: str, *more: str, **settings: Any) -> Outcome:
         asked = {"args": more, "file": sql}
         return run.run(asked, SETTINGS | settings, "read")
+
+    def test_what_ran_is_each_call_as_it_was_with_no_password(self) -> None:
+        self.session.brings = {"SELECT 1": [(["n"], [(1,)])]}
+        ran.taken()
+        with mock.patch.object(passwords, "kept", return_value="pass word"):
+            self.ask("SELECT 1", **WITH_A_LOGIN)
+        first, *rest = ran.taken()
+        self.assertEqual(self.session.given["pwd"], "pass word")
+        self.assertEqual(
+            first["command"],
+            f"mssql_python.connect({self.session.address!r}, autocommit=False,"
+            " timeout=15, uid='reader', pwd=***)",
+        )
+        self.assertEqual([x["command"] for x in rest], self.session.asked)
+        self.assertEqual([x["exit"] for x in (first, *rest)], [0, 0, 0])
+        # Of the one that went wrong, how the request ended says it.
+        self.session.brings = {"SELECT 1": driver.Error("no")}
+        self.ask("SELECT 1")
+        *_, last = ran.taken()
+        self.assertEqual((last["command"], "exit" in last), ("SELECT 1", False))
 
     def test_a_read_comes_with_its_columns_and_takes_back_what_it_did(self) -> None:
         self.session.brings = {

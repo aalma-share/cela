@@ -4,6 +4,7 @@ import json
 import os
 import shlex
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -86,10 +87,14 @@ class ACommand(WithAStandIn):
             [["group", "list", "--query", "[].name | [0]", "--subscription", OWN]],
         )
         looked, ran = ended.ran
-        self.assertTrue(looked["command"].startswith("az account list --all -o json"))
+        # The whole line, with the program that starts it.
+        began = subprocess.list2cmdline(cli.program())
+        self.assertTrue(
+            looked["command"].startswith(f"{began} account list --all -o json")
+        )
         self.assertEqual(
             ran["command"],
-            f'az group list --query "[].name | [0]" --subscription {OWN}',
+            f'{began} group list --query "[].name | [0]" --subscription {OWN}',
         )
         self.assertEqual((looked["exit"], ran["exit"]), (0, 0))
         self.assertGreater(ran["seconds"], 0)
@@ -339,9 +344,11 @@ class TheProgram(unittest.TestCase):
             (self.here / "python.exe").touch()
             python, *rest = cli.program()
         self.assertEqual(python, str(self.here / "python.exe"))
-        self.assertEqual(rest[:3], ["-X", "utf8", "-IBc"])
-        self.assertIn("azure.cli", rest[3])
-        compile(rest[3], "start", "exec")
+        *how, start = rest
+        self.assertEqual(how, ["-X", "utf8", "-IB"])
+        code = Path(start).read_text(encoding="utf-8")
+        self.assertIn('runpy.run_module("azure.cli"', code)
+        compile(code, start, "exec")
 
     def test_one_that_is_not_there_is_said(self) -> None:
         request = {"args": ["group", "list"], "file": None}
@@ -392,7 +399,7 @@ class AllOfIt(Machine):
         self.assertEqual(received["environment"], "dev")
         self.assertEqual(
             [(x["command"], x["exit"]) for x in ended["ran"]][1:],
-            [(f"az group list --subscription {OWN}", 0)],
+            [(f"{az} group list --subscription {OWN}", 0)],
         )
         (self.tmp / "command").write_text("group delete\n", encoding="utf-8")
         status, out, _ = self.cela(

@@ -84,6 +84,7 @@ the page would take for a newer one.
 - **Names**: one for each concept, those of the glossary, spelled the same in the code, the logs, the page and the documents. A new term is added there in the same change.
 - **Cela looks in one place at a time**, the one that the owner or the agent named: never through several subscriptions, servers or organizations by itself. Whoever watches those systems would take it for somebody exploring them.
 - **What Cela sends to a system** carries no name of an agent nor of a model: not in an application's name nor in a comment.
+- **What the page shows as "Ran here" is the exact command that Cela ran**, in every type there is and in each new one: the whole line of a program, or each call to a driver with each statement, by `base/ran.py`. Never what the agent asked for said again. Only a password or a token is hidden, and each type has a test of both things.
 - **An install or an update never runs a test**, and never writes in `config` or `logs`.
 
 ## Glossary

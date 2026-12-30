@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from base import passwords
+from base import passwords, ran
 from base.systems import Outcome
 from systems.sql import answer
 from tests.systems.mongodb import stand_in_driver as driver
@@ -41,6 +41,20 @@ class Reads(unittest.TestCase):
     def ask(self, command: str, *more: str, **settings: Any) -> Outcome:
         asked = {"args": more, "file": command}
         return run.run(asked, SETTINGS | settings, "read")
+
+    def test_what_ran_is_each_call_as_it_was_with_no_password(self) -> None:
+        ran.taken()
+        self.ask(FIND, user="reader")
+        first, ping, *rest = [x["command"] for x in ran.taken()]
+        self.assertTrue(ping.startswith("client['admin'].command('ping', "), ping)
+        self.assertEqual(self.client.given["password"], "pass word")
+        self.assertTrue(first.startswith("MongoClient(["), first)
+        self.assertIn("password=***", first)
+        self.assertNotIn("pass word", first)
+        self.assertEqual(len(rest), len(self.client.asked))
+        for shown, (where, command) in zip(rest, self.client.asked, strict=True):
+            self.assertTrue(shown.startswith(f"client[{where!r}]."), shown)
+            self.assertIn(repr(command), shown)
 
     def test_each_document_is_a_line_of_json_as_it_is(self) -> None:
         self.client.brings["find"] = [

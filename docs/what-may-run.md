@@ -46,6 +46,9 @@ exception to production. Changing it, for one connection or for many,
 never takes one click: the page names each one with what it has and what it will have, asks for a tick when any is
 production today, and lets the change be undone.
 
+**What ran is written down as it ran**, in every type, and the page shows it as "Ran here": the whole line of the program, as Windows is given it, or each call to the driver and each statement sent. It is never what the agent asked for said again, which is in "Asked". Only a password or a token is
+hidden, as `***`, and what the shell of a Linux server is given is said without the lines that are the same each time. What a program is given by its environment is not there, nor is what ends a session. A new type writes it with `base/ran.py` and has a test that it is what ran and that no password is in it.
+
 **Databases.** Whatever only reads, or does no harm, goes through with nothing to tick. The read check lets through one SELECT per
 request, no second statement, and what cannot be read for sure is refused. Every database of the server is read, and so are the catalogue, the
 statistics, the plans and what other sessions run. What stays out, in each engine: what returns a password, its hash or a key; in SQL Server the commands of the jobs, which often have

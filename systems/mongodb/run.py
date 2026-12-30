@@ -20,6 +20,7 @@ from pymongo.errors import OperationFailure, PyMongoError, ServerSelectionTimeou
 from pymongo.read_preferences import ReadPreference
 
 from base import limit
+from base.ran import call, noted
 from base.systems import Outcome
 from base.trust import authorities
 from systems.mongodb.check import (
@@ -130,21 +131,21 @@ def connected(settings: dict[str, Any]) -> Iterator[MongoClient[dict[str, Any]]]
             "password": password(of),
             "authSource": settings["logins"] or LOGINS,
         }
+    given = {
+        # One alone is that one: the names that it has for the rest of its set may
+        # say nothing to this machine.
+        "directConnection": len(servers) == 1 and not by_name,
+        "serverSelectionTimeoutMS": _ANSWERS_MILLISECONDS,
+        "connectTimeoutMS": _ANSWERS_MILLISECONDS,
+    } | given
     try:
-        client = MongoClient(
-            servers,
-            # One alone is that one: the names that it has for the rest of its set may
-            # say nothing to this machine.
-            directConnection=len(servers) == 1 and not by_name,
-            serverSelectionTimeoutMS=_ANSWERS_MILLISECONDS,
-            connectTimeoutMS=_ANSWERS_MILLISECONDS,
-            **given,
-        )
+        with noted(call("MongoClient", servers, secret=("password",), **given)):
+            client = MongoClient(servers, **given)
     except PyMongoError as exc:
         raise NotReachedError(said(exc)) from None
     with client:
         try:
-            client.admin.command("ping", read_preference=_FROM)
+            _of_the_server(client, "ping")
         except ServerSelectionTimeoutError as exc:
             if not by_name:
                 _check_encryption(servers, encryption)
@@ -196,15 +197,16 @@ def ask(
             # It answers with no aggregate that does not have it.
             one.setdefault("cursor", {})
     try:
+        more = {"read_preference": _FROM, "codec_options": _AS_THEY_ARE}
         if name in _OF_DOCUMENTS:
-            with database.cursor_command(
-                command, read_preference=_FROM, codec_options=_AS_THEY_ARE
-            ) as found:
+            with (
+                noted(call(f"client[{where!r}].cursor_command", command, **more)),
+                database.cursor_command(command, **more) as found,
+            ):
                 outcome = _documents(found, asked.rows)
         else:
-            reply = database.command(
-                command, read_preference=_FROM, codec_options=_AS_THEY_ARE
-            )
+            with noted(call(f"client[{where!r}].command", command, **more)):
+                reply = database.command(command, **more)
             outcome = _one(reply)
         # What a find brought says by itself that there is such a collection.
         sure = name == "find" and outcome.rows
@@ -375,8 +377,21 @@ def _missing(name: str, database: str, there: list[str]) -> str:
 def _collections(database: Database[dict[str, Any]]) -> list[str]:
     """Returns the names of the collections of a database that the login may see."""
     command = {"listCollections": 1, "nameOnly": True, "authorizedCollections": True}
-    with database.cursor_command(command, read_preference=_FROM) as found:
+    more = {"read_preference": _FROM}
+    with (
+        noted(call(f"client[{database.name!r}].cursor_command", command, **more)),
+        database.cursor_command(command, **more) as found,
+    ):
         return [collection["name"] for collection in found]
+
+
+def _of_the_server(
+    client: MongoClient[dict[str, Any]], name: str, **more: Any
+) -> dict[str, Any]:
+    """Returns the answer to a command that is of the server and of no database."""
+    given = {"read_preference": _FROM} | more
+    with noted(call("client['admin'].command", name, **given)):
+        return client.admin.command(name, **given)
 
 
 def who(client: MongoClient[dict[str, Any]], own: str) -> list[str]:
@@ -386,11 +401,10 @@ def who(client: MongoClient[dict[str, Any]], own: str) -> list[str]:
         NotReachedError: the server did not say.
     """
     try:
-        version = client.admin.command("buildInfo", read_preference=_FROM)["version"]
-        hello = client.admin.command("hello", read_preference=_FROM)
-        let_in = client.admin.command(
-            "connectionStatus", showPrivileges=True, read_preference=_FROM
-        )["authInfo"]
+        version = _of_the_server(client, "buildInfo")["version"]
+        hello = _of_the_server(client, "hello")
+        status = _of_the_server(client, "connectionStatus", showPrivileges=True)
+        let_in = status["authInfo"]
         there = _collections(client[own])
     except PyMongoError as exc:
         raise NotReachedError(said(exc)) from None

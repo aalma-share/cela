@@ -333,9 +333,6 @@ def _request(
         asked = f"Install {driver} {_text(started.get('version'))}"
     ran = ended.get("ran")
     ran = [x for x in ran if isinstance(x, dict)] if isinstance(ran, list) else []
-    if started and not ran:
-        # A type that is not reached by commands: what was asked is what ran.
-        ran = [{"command": asked, "seconds": ended.get("seconds")}]
     return _Request(
         record=record,
         by=by,
