@@ -30,7 +30,7 @@ _SETTINGS = {
     "AZ_INSTALLER": "MSI",
 }
 _MAX_SAID = 1000
-_SIGNATURE = re.compile(r"(sig=)[^&\s\"']*", re.IGNORECASE)
+SIGNATURE = re.compile(r"(sig=)[^&\s\"']*", re.IGNORECASE)
 # The id of a resource, or what has the length and the characters of a key or a token.
 _LONG = re.compile(
     r"/subscriptions/[\w./()-]+|(?:(?!/subscriptions/)[A-Za-z0-9+/=_%-]){40,}"
@@ -128,7 +128,7 @@ def _said(errors: str) -> str:
     """Returns the CLI's errors, or the last thing it said, with no credential in it."""
     lines = [line.strip() for line in errors.splitlines() if line.strip()]
     wrong = " ".join(line for line in lines if line.startswith("ERROR:"))
-    said = _SIGNATURE.sub(r"\1[taken out]", wrong or " ".join(lines[-1:]))
+    said = SIGNATURE.sub(r"\1[taken out]", wrong or " ".join(lines[-1:]))
     said = _LONG.sub(_without_credentials, said)
     return said if len(said) <= _MAX_SAID else f"{said[:_MAX_SAID]}…"
 

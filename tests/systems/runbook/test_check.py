@@ -1,12 +1,15 @@
 """A runbook runs only as it was approved, and only with the options that it has."""
 
+import contextlib
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from base.errors import RefusedError
 from systems.runbook import check
@@ -62,6 +65,16 @@ class WhatWasApproved(WithOne):
         one.write_bytes(texts[1])
         self.assertIn("one of its files changed", self.refused())
 
+    def test_the_program_and_a_file_that_change_places_refuse_it(self) -> None:
+        one, other = self.tmp / "one.exe", self.file.parent / "program"
+        one.write_bytes(b"one")
+        other.write_bytes(b"other")
+        self.file = make(self.tmp, run=[str(one)], files=["program"])
+        self.settings = settings(self.file)
+        one.write_bytes(b"other")
+        other.write_bytes(b"one")
+        self.assertIn("one of its files changed", self.refused())
+
     def test_another_program_refuses_it(self) -> None:
         program = self.tmp / "program.exe"
         program.write_bytes(b"one")
@@ -74,7 +87,14 @@ class WhatWasApproved(WithOne):
     def test_the_same_files_in_another_place_are_the_same(self) -> None:
         with tempfile.TemporaryDirectory() as other:
             there = make(Path(other).resolve())
-            self.assertEqual(load(str(there)).fingerprint, self.settings["approved"])
+            self.assertEqual(settings(there)["approved"], self.settings["approved"])
+
+    def test_it_was_approved_for_one_server_and_one_database(self) -> None:
+        for key in ("server", "database"):
+            uses = self.settings["uses"] | {key: "other"}
+            with self.subTest(key):
+                self.assertIn("the database that it works", self.refused(uses=uses))
+        self.assertIn("dw-prod, is not there", self.refused(uses="dw-prod"))
 
 
 class WhatItIsAskedWith(WithOne):
@@ -108,6 +128,7 @@ class ItsOwnFile(WithOne):
 
     def test_what_it_may_not_say(self) -> None:
         planted = self.file.parent / "json.py"
+        script = self.file.parent / "rebuild.py"
         good = {
             "run": json.dumps([sys.executable, "rebuild.py"]),
             "files": '["rebuild.py"]',
@@ -115,21 +136,22 @@ class ItsOwnFile(WithOne):
         }
         for key, value, why in (
             ("run", '["python", "rebuild.py"]', "python is not a path"),
-            ("run", '["C:/tools/go.CMD"]', "go.CMD is a batch file"),
-            ("run", '["./go.bat"]', "go.bat is a batch file"),
             ("run", '["./not-there.exe"]', "cannot be read"),
             ("run", "[]", "run is needed"),
             ("run", '"x"', "run is needed"),
             ("run", '["./x", "a\\nb"]', "each of one line"),
-            ("run", '["./runbook.toml", "beside.py"]', "not one of its files"),
-            ("run", json.dumps([sys.executable, str(planted)]), "not one of its"),
+            ("run", json.dumps([sys.executable, "beside.py"]), "not one of its"),
+            ("run", json.dumps([sys.executable, str(planted)]), "a whole path"),
+            # Of its files, but not the one of the copy.
+            ("run", json.dumps([sys.executable, str(script)]), "a whole path"),
+            ("run", json.dumps([sys.executable, str(self.tmp)]), "a whole path"),
             ("files", '["not-there.py"]', "cannot be read"),
             ("files", '["sql"]', "cannot be read"),
             ("files", '["../../.env"]', "says that it holds a secret"),
             ("files", json.dumps([str(self.file)]), "from the runbook's folder"),
-            ("seconds", "0", "between 1 and 3600"),
-            ("seconds", "3601", "between 1 and 3600"),
-            ("seconds", "true", "between 1 and 3600"),
+            ("seconds", "29", "between 30 and 3600"),
+            ("seconds", "3601", "between 30 and 3600"),
+            ("seconds", "true", "between 30 and 3600"),
             ("shell", "true", "shell is not one of its keys"),
             ("option", "[1]", "each option is a [[option]]"),
         ):
@@ -151,6 +173,32 @@ class ItsOwnFile(WithOne):
             with self.subTest(option):
                 self.assertIn(why, self.wrong(f"{rest}[[option]]\n{option}\n"))
         self.assertIn("is not TOML", self.wrong("run = "))
+
+    def test_on_windows_only_an_exe_is_run(self) -> None:
+        with mock.patch.object(sys, "platform", "win32"):
+            for name in (
+                "go.bat",
+                "go.CMD",
+                "go.bat.",
+                "go.cmd ",
+                "go.bat::$DATA",
+                "go",
+            ):
+                with self.subTest(name):
+                    text = f'run = ["./{name}"]\nfiles = ["rebuild.py"]\nseconds = 60'
+                    self.assertIn("is not an .exe", self.wrong(text))
+
+    def test_what_is_out_of_all_measure_is_its_own_mistake(self) -> None:
+        text = self.file.read_text(encoding="utf-8")
+        for takes in ("a{99999999999999999999}", "(" * 5000 + ")" * 5000):
+            asks = f"{text}\n[[option]]\nname = '--x'\ntakes = '{takes}'\n"
+            with self.subTest(takes[:9]):
+                self.wrong(asks)
+        word = json.dumps([sys.executable, "x" * 5000])
+        self.file.write_text(re.sub("(?m)^run = .*", lambda _: f"run = {word}", text))
+        # No file has such a name, on any system, so there is nothing wrong with it.
+        with contextlib.suppress(DefinitionError):
+            load(str(self.file))
 
     @unittest.skipIf(sys.platform == "win32", "a link needs an administrator there")
     def test_a_link_is_not_followed(self) -> None:

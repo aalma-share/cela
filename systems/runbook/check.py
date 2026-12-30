@@ -1,5 +1,7 @@
 """Whether a runbook is the one that the owner approved, and what it is asked with."""
 
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -25,7 +27,7 @@ def check_settings(settings: dict[str, Any]) -> None:
     whole = PureWindowsPath(file).is_absolute() or PurePosixPath(file).is_absolute()
     if not whole or not file.lower().endswith(".toml"):
         raise ValueError("file is the whole path of the runbook's .toml")
-    if approved is not None and not _FINGERPRINT.fullmatch(approved):
+    if approved is not None and not _FINGERPRINT.fullmatch(str(approved)):
         raise ValueError("approved is what the page writes there, and nobody else")
 
 
@@ -35,8 +37,19 @@ def check(request: dict[str, Any], settings: dict[str, Any]) -> list[str]:
     Raises:
         RefusedError: it is not the one that was approved, or is asked otherwise.
     """
-    _check_options(approved(settings).options, request["args"])
+    asked(request, settings)
     return [RUN]
+
+
+def asked(request: dict[str, Any], settings: dict[str, Any]) -> Runbook:
+    """Returns the runbook that a request may run.
+
+    Raises:
+        RefusedError: it is not the one that was approved, or is asked otherwise.
+    """
+    runbook = approved(settings)
+    _check_options(runbook.options, request["args"])
+    return runbook
 
 
 def approved(settings: dict[str, Any]) -> Runbook:
@@ -51,12 +64,26 @@ def approved(settings: dict[str, Any]) -> Runbook:
         runbook = load(settings["file"])
     except DefinitionError as exc:
         raise RefusedError(f"it is not as the owner approved it: {exc}") from None
-    if runbook.fingerprint != settings["approved"]:
+    if _approval(runbook, settings) != settings["approved"]:
         raise RefusedError(
-            "it is not as the owner approved it: one of its files changed since. It"
-            " runs again once they look at it and approve it, in the page"
+            "it is not as the owner approved it: one of its files changed since, or the"
+            " database that it works with. It runs again once they look at it and"
+            " approve it, in the page"
         )
     return runbook
+
+
+def _approval(runbook: Runbook, settings: dict[str, Any]) -> str:
+    """Returns what is approved: the runbook as it is, where it works.
+
+    Raises:
+        RefusedError: the connection that it works with is not there.
+    """
+    uses = settings["uses"]
+    if isinstance(uses, str):
+        raise RefusedError(f"the connection that it works with, {uses}, is not there")
+    parts = [runbook.fingerprint, uses["server"], uses["database"]]
+    return hashlib.sha256(json.dumps(parts).encode("ascii")).hexdigest()
 
 
 def terms(settings: dict[str, Any]) -> tuple[str, int]:
@@ -76,13 +103,15 @@ def shown(settings: dict[str, Any]) -> dict[str, Any]:
     """
     try:
         runbook = load(settings["file"])
-    except DefinitionError as exc:
+        approval = _approval(runbook, settings)
+    except (DefinitionError, RefusedError) as exc:
         return {"fingerprint": None, "why": safe(str(exc))}
     folder = runbook.path.parent
     return {
-        "fingerprint": runbook.fingerprint,
+        "fingerprint": approval,
         "why": None,
-        "approved": runbook.fingerprint == settings.get("approved"),
+        "approved": approval == settings.get("approved"),
+        "where": f"{settings['uses']['database']}, in {settings['uses']['server']}",
         "folder": str(folder),
         "command": safe(subprocess.list2cmdline([runbook.program, *runbook.words])),
         "options": [safe(_shown(option)) for option in runbook.options.values()],

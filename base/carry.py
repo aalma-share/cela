@@ -142,9 +142,10 @@ class _Carrying:
         places["alone"] = str(self.folders.alone)
         task["with"] = [asked | places, settings, verdict]
         driver = system.library()
-        # What the owner approved to change things is not cut before its own time.
-        usual = most if system.approves else SECONDS
-        seconds = min(self.request.seconds or usual, most)
+        seconds = min(self.request.seconds or SECONDS, most)
+        if system.approves:
+            # Cut before its own time it would leave its work halfway.
+            seconds = most
         try:
             outcome = apart.run(
                 self.run,

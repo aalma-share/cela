@@ -288,11 +288,12 @@ function approval(connection) {
     !runs.approved && el('div', { class: 'msg w', role: 'status' },
       el('div', { class: 'head' }, el('b', {}, connection.settings.approved ? 'It is not as you approved it, so it does not run.' : 'You have not approved it yet, so it does not run.'),
         el('button', { class: 'main', click: () => approve(connection, runs) }, 'Approve')),
-      'Read what it runs first. It runs with your own permissions, and may change whatever they let it. Once approved, it runs only while each of these files is as it is now. The program that starts it is looked at too, but not what is installed with it, such as the packages of Python.'),
+      'Read what it runs first. It runs with your own permissions, and may change whatever they let it. Once approved, it runs only while each of these files, and the database that it works with, are as they are now. The program that starts it is looked at too, but not what is installed with it, such as the packages of Python.'),
     el('section', { class: 'pan', id: 'runbook' }, el('h2', {}, 'What it runs ', el('small', {}, runs.approved ? 'As you approved it' : 'Not approved')),
       facts([
         ['Command', el('code', {}, runs.command)],
         ['In', el('code', {}, runs.folder)],
+        ['Works with', runs.where],
         ['Options', runs.options.length ? runs.options.map((option) => el('div', {}, el('code', {}, option))) : 'None'],
         ['May take', `${runs.seconds} seconds`],
       ]),

@@ -2,7 +2,7 @@
 
 import difflib
 
-from base.config import Connection, Connections, working_with
+from base.config import Connection, Connections, full_settings, working_with
 from base.errors import RefusedError
 from base.folders import Folders
 from base.systems import systems
@@ -82,7 +82,7 @@ def unusable(
             if why := unusable(here, used, connections):
                 return f"the connection that it works with, {name}, cannot be: {why}"
     try:
-        system.terms(connection.settings)
+        system.terms(full_settings(connection, connections.found))
     except RefusedError as exc:
         return str(exc)
     return None
@@ -105,7 +105,8 @@ def _about(here: Folders, connection: Connection, connections: Connections) -> s
     if why := unusable(here, connection, connections):
         lines.append(f"  cannot be used now: {why}")
     elif system.approves:
-        usage, seconds = system.terms(connection.settings)
+        settings = full_settings(connection, connections.found)
+        usage, seconds = system.terms(settings)
         lines.append(
             f"  may take: {seconds} seconds. Give the command longer than that in your"
             " terminal, since one that is cut leaves its work halfway"

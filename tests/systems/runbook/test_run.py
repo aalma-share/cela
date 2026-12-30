@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 import time
+import unittest
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -54,13 +55,26 @@ class ARun(WithAStandIn):
 
     def test_what_ran_is_the_whole_line_and_has_no_token(self) -> None:
         token = "eyJ0.invented.token"
-        ended = self.says(f"print('it is {token}.')")
-        self.assertEqual(ended.text, "it is ***.\n")
+        ended = self.says(f"print('it is {token},')")
+        self.assertEqual(ended.text, "it is ***,\n")
+        for before in ("_", "%20", "\\\\n", "x."):
+            said = self.says(f"print('{before}{token}.four.five')").text
+            self.assertNotIn("invented", said)
+            self.assertNotIn("five", said)
         self.assertNotIn(token, str(ended))
+        signed = "https://x.example.com/a?sv=1&sig=aB%2Fc&se=2"
+        self.assertNotIn("aB", self.says(f"print('{signed}')").text)
         looked, ran = ended.ran
         self.assertIn("account list", looked["command"])
         command = subprocess.list2cmdline([sys.executable, "rebuild.py"])
         self.assertEqual((ran["command"], ran["exit"]), (command, 0))
+
+    def test_what_does_not_fit_is_cut_and_it_says_so(self) -> None:
+        with mock.patch.object(run, "MAX_BYTES", 100):
+            ended = self.says("print('x' * 1000)")
+        self.assertEqual(ended.outcome, "done")
+        self.assertIn("only the beginning", ended.why)
+        self.assertRegex(ended.text, "^x{40,100}$")
 
     def test_one_that_goes_wrong_says_what_it_said_and_that_it_may_be_half_done(
         self,
@@ -96,12 +110,20 @@ class ARun(WithAStandIn):
         self.assertEqual(ended.ran, [])
         self.assertEqual(self.ask(file).text, "ran\n")
 
+    @unittest.skipIf(sys.platform == "win32", "a link needs an administrator there")
+    def test_by_another_way_to_its_folder_it_is_the_same_one(self) -> None:
+        file = make(self.top, "print('ran')")
+        (self.top / "other").symlink_to(file.parent)
+        with run._alone(self.top / "alone", file):
+            ended = self.ask(self.top / "other" / file.name)
+        self.assertIn("it is running now", ended.why)
+
     def test_changed_after_the_look_of_the_command_it_does_not_run(self) -> None:
         file = make(self.top, "print('ran')")
         approved = settings(file)["approved"]
         make(self.top, "print('other')")
         ended = self.ask(file, approved=approved)
-        self.assertEqual((ended.outcome, ended.ran), ("refused", []))
+        self.assertEqual((ended.outcome, len(ended.ran)), ("refused", 1))
         self.assertIn("one of its files changed", ended.why)
         self.assertFalse(Path("runbook").exists())
 
@@ -132,6 +154,4 @@ class ARun(WithAStandIn):
 
 
 if __name__ == "__main__":
-    import unittest
-
     unittest.main()

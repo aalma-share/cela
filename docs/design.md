@@ -76,7 +76,7 @@ rows were asked for, which the answer says.
 lock, in a file of its own, is held for each line written there and waited for up to 10 seconds. A step that cannot be written down stops the request before the next one: nothing runs.
 
 **When it takes long.** Harnesses cut a command: Claude Code after 2 minutes, if it is not told otherwise. So Cela ends a request by itself 100 seconds after the command began, all included, and says so:
-"ask again with `--seconds 300`, and give the command that long in your terminal". `--seconds` never goes over the type's own limit, 300 at most, but for a runbook, which has the time that was approved with it and takes all of it if it is not told less. A standard input that nobody closes is waited for 30 seconds. The process apart is stopped 2 seconds before the time is over, and
+"ask again with `--seconds 300`, and give the command that long in your terminal". `--seconds` never goes over the type's own limit, 300 at most, but for a runbook, which always has the time that was approved with it: stopped before, it would leave its work halfway. A standard input that nobody closes is waited for 30 seconds. The process apart is stopped 2 seconds before the time is over, and
 each type sets on the server a little less still, so it is the server that stops and says so.
 
 **When it is cut halfway.** Between the command and the process apart there is a small one that does only this: when the command is gone, its input closes and it stops the process apart with all that it started, the Azure CLI
@@ -87,9 +87,9 @@ the command which shell it is of, and it ends with it. A harness that is itself 
 2. Having taken the lock of a dead one, which only one process can, it makes sure the process apart has ended, by the lock and the number that this one keeps, and stops it if not.
 3. If the activity has no `ended` for it, it writes it: as the kept answer says, if there is one; `interrupted` if nothing had started or it was a read; and `may have been
    applied` if it was a change. Nothing is ever run again by itself.
-4. It deletes the folder, and a command says on its error output which request it settled and how it ended, so the agent knows of its own that was cut.
+4. It deletes the folder, and a command says on its error output which request it settled and how it ended, so the agent knows of its own that was cut. The folder of a change that may have been applied waits, though its ending is written, for whoever asks next for a change on that connection.
 
-**A change is not repeated by accident.** A request that is a change settles the dead ones first, those under a minute old among them if they have `received`. If one of them was a change on the same connection that
+**A change is not repeated by accident.** A request that is a change first settles the dead ones of its own connection, those under a minute old among them if they have `received`. If one of them was a change that
 may have been applied, the new one does not run: it says so, and the agent looks before it asks again.
 
 ### How much an answer has

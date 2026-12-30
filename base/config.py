@@ -248,8 +248,6 @@ def _connection(value: object, system: System) -> Connection:
     settings = {field.key: _setting(value, field) for field in system.fields}
     if system.approves:
         settings["approved"] = value.get("approved")
-        if settings["approved"] is not None and not _is_line(settings["approved"]):
-            raise ValueError("approved is what the page writes there, and nobody else")
     system.check().check_settings(settings)
     about = value.get("about")
     return Connection(

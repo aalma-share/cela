@@ -24,11 +24,11 @@ from base.systems import Outcome
 from systems.azure import cli, session
 from systems.azure.session import NotSignedInError
 from systems.azuresql.run import token_subscription
-from systems.runbook.check import approved, check
-from systems.sql.answer import joined
+from systems.runbook.check import approved, asked
+from systems.sql.answer import MAX_BYTES, beginning
 
 # What the Azure CLI gives a script to sign in with, should it ever print it.
-_TOKEN = re.compile(r"\beyJ[\w-]*\.[\w-]+\.[\w-]+")
+_TOKEN = re.compile(r"eyJ[\w-]*(?:\.[\w-]*)+")
 _STOP_SECONDS = 5
 
 
@@ -37,11 +37,11 @@ def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> O
     del verdict
     ran: list[dict[str, Any]] = []
     try:
-        check(request, settings)
-        runbook = approved(settings)
         # Two at once would write in the same tables.
-        with _alone(Path(request["alone"]), runbook.path):
+        with _alone(Path(request["alone"]), Path(settings["file"])):
             given = _given(settings["uses"], ran)
+            # Last, so that its program has no time to change before it starts.
+            runbook = asked(request, settings)
             where = runbook.copy_to(Path.cwd() / "runbook")
             command = [str(runbook.program), *runbook.words, *request["args"]]
             return _run(command, where, given, ran)
@@ -73,7 +73,7 @@ def _alone(folder: Path, runbook: Path) -> Any:
     Raises:
         HeldError: it runs now.
     """
-    of = hashlib.sha256(os.path.normcase(runbook).encode("utf-8")).hexdigest()
+    of = hashlib.sha256(os.path.normcase(runbook.resolve()).encode("utf-8")).hexdigest()
     return hold(folder / f"{of[:32]}.lock", "it is running now: ask when it ends")
 
 
@@ -125,7 +125,8 @@ def _run(
     with open(said, "rb") as output:
         data = output.read(MAX_ANSWER_BYTES)
     text = data.decode("utf-8", "replace").replace("\r\n", "\n")
-    text = joined([_TOKEN.sub(HIDDEN, text)]).text or None
+    whole = cli.SIGNATURE.sub(rf"\1{HIDDEN}", _TOKEN.sub(HIDDEN, text))
+    text = beginning(whole, MAX_BYTES) or None
     if code is None:
         why = "it did not end in its time, so it was stopped. Look at what it had done"
         return Outcome("may have been applied", why, text, ran)
@@ -136,4 +137,5 @@ def _run(
             " before asking again"
         )
         return Outcome("failed", why, text, ran)
-    return Outcome("done", text=text, ran=ran)
+    why = None if text == (whole or None) else "only the beginning of what it said fits"
+    return Outcome("done", why, text, ran)

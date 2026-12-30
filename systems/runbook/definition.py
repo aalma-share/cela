@@ -1,12 +1,14 @@
 """What a runbook is: its own file, and each file that it names, read once.
 
-The fingerprint is of what was read, and what was read is what runs. So nothing that
-changes on the disk in between has any effect.
+The fingerprint is of what was read, and what was read is what runs. So a file that
+changes on the disk in between has no effect. Only the program runs where it is.
 """
 
 import hashlib
+import json
 import os
 import re
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -84,6 +86,14 @@ def load(file: str) -> Runbook:
         DefinitionError: what is wrong with it.
     """
     path = Path(os.path.normpath(file))
+    try:
+        return _load(path)
+    except (OSError, ValueError, OverflowError, RuntimeError) as exc:
+        # What Python itself says of a path or of a pattern that is out of all measure.
+        raise DefinitionError(f"{path.name}: {type(exc).__name__}") from None
+
+
+def _load(path: Path) -> Runbook:
     data = _read(path)
     try:
         raw = tomllib.loads(data.decode("utf-8-sig"))
@@ -93,8 +103,8 @@ def load(file: str) -> Runbook:
         raise DefinitionError(f"{path.name}: {unknown[0]} is not one of its keys")
     run, named = _texts(raw, "run"), _texts(raw, "files")
     seconds = raw.get("seconds")
-    if type(seconds) is not int or not 1 <= seconds <= 3600:
-        raise DefinitionError("seconds is a number, between 1 and 3600")
+    if type(seconds) is not int or not 30 <= seconds <= 3600:
+        raise DefinitionError("seconds is a number, between 30 and 3600")
     program = _program(path.parent, run[0])
     contents = {path: data}
     for name in named:
@@ -103,12 +113,11 @@ def load(file: str) -> Runbook:
         if secret_file(name):
             raise DefinitionError(f"the name of {name} says that it holds a secret")
         each = Path(os.path.normpath(path.parent / name))
-        contents[each] = _read(each)
+        # Its own is there already: read again, it could be another by now.
+        if each not in contents:
+            contents[each] = _read(each)
     for word in run[1:]:
-        # It would run as it is then, and not as it was when the owner looked at it.
-        each = Path(os.path.normpath(path.parent / word))
-        if each not in contents and each.is_file():
-            raise DefinitionError(f"run names {word}, which is not one of its files")
+        _check_word(word, path.parent, contents)
     try:
         os.path.commonpath(contents)
     except ValueError:
@@ -124,15 +133,34 @@ def load(file: str) -> Runbook:
     )
 
 
+def _check_word(word: str, folder: Path, contents: dict[Path, bytes]) -> None:
+    """Checks what follows the program: it may name a file of the copy, and no other.
+
+    Raises:
+        DefinitionError: it would run a file as it is then, and not as it was approved.
+    """
+    if Path(word).anchor:
+        raise DefinitionError(
+            f"run has {word}, a whole path: what follows the program is written from"
+            " the runbook's folder"
+        )
+    each = Path(os.path.normpath(folder / word))
+    if each not in contents and each.is_file():
+        raise DefinitionError(f"run names {word}, which is not one of its files")
+
+
 def _fingerprint(path: Path, program: Path, contents: dict[Path, bytes]) -> str:
-    each = [("program", _read(program.resolve(), None))]
     # From its own folder, so that the disk it is in does not count.
-    each += [
-        (Path(os.path.relpath(one, path.parent)).as_posix(), data)
+    each = sorted(
+        (Path(os.path.relpath(one, path.parent)).as_posix(), _digest(data))
         for one, data in contents.items()
-    ]
-    lines = (f"{hashlib.sha256(data).hexdigest()} {name}\n" for name, data in each)
-    return hashlib.sha256("".join(sorted(lines)).encode("utf-8")).hexdigest()
+    )
+    whole = json.dumps([_digest(_read(program.resolve(), None)), each])
+    return _digest(whole.encode("ascii"))
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def _program(folder: Path, given: str) -> Path:
@@ -142,9 +170,10 @@ def _program(folder: Path, given: str) -> Path:
             " whole path, or with its path from the runbook's folder"
         )
     program = Path(os.path.normpath(folder / given))
-    # Windows gives one to cmd, which reads what follows again: `&` starts another.
-    if program.suffix.lower() in (".bat", ".cmd"):
-        raise DefinitionError(f"{program.name} is a batch file, which is not run")
+    # Windows gives a batch file to cmd, which reads what follows again: `&` starts
+    # another. And of a name with no .exe it may start the one that has it.
+    if sys.platform == "win32" and program.suffix.lower() != ".exe":
+        raise DefinitionError(f"{program.name} is not an .exe, so it is not run")
     return program
 
 

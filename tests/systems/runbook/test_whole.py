@@ -13,6 +13,7 @@ from base.config import read_connections
 from base.listing import listing
 from base.page.page import Page, PageError
 from base.request import Answer, Request, new_id
+from base.running import settle
 from tests.machine import Machine, now
 from tests.systems.azure import stand_in_az
 from tests.systems.azure.test_run import account
@@ -137,6 +138,14 @@ class ARunbook(Machine):
         self.connect(DW + DW.replace("dw-prod", "dw-uat"), "azuresql")
         self.save(was="rebuild", uses="dw-uat")
         self.assertIn("has not approved it yet", self.shown()["unapproved"])
+        # The same connection, that now goes to another place.
+        self.approve()
+        self.connect(
+            (DW + DW.replace("dw-prod", "dw-uat")).replace('"dw"', '"other"'),
+            "azuresql",
+        )
+        self.assertIn("the database that it works with", self.shown()["unapproved"])
+        self.assertEqual(self.ask().outcome, "refused")
 
     def test_it_stops_with_the_connection_that_it_works_with(self) -> None:
         self.save()
@@ -162,11 +171,11 @@ class ARunbook(Machine):
         self.assertIn("Nothing of it was run", ended["text"])
         self.assertEqual(self.shown()["tested"], "done")
 
-    def test_it_has_its_own_time_and_the_agent_may_only_give_it_less(self) -> None:
+    def test_it_has_its_own_time_and_the_agent_changes_nothing_of_it(self) -> None:
         self.save()
         self.approve()
         done = carry.Outcome("done")
-        for asked, wanted in ((None, 200), (30, 30), (900, 200)):
+        for asked, wanted in ((None, 200), (30, 200), (900, 200)):
             with (
                 self.subTest(asked),
                 mock.patch.object(carry.apart, "run", return_value=done) as run,
@@ -184,17 +193,22 @@ class ARunbook(Machine):
         activity.write("received", cut, connection="rebuild", request={})
         activity.write("started", cut, connection="rebuild", verdict=["RUN"])
         (self.here.running / cut).mkdir(parents=True)
-        other = new_id(now())
-        activity.write("received", other, connection="dw-prod", request={})
-        (self.here.running / other).mkdir(parents=True)
+        # Somebody else settles it first, as the page does, and tells no agent.
+        with self.all_are_old():
+            self.assertIn(cut, "".join(map(str, settle(self.here))))
+            self.assertEqual(settle(self.here), [])
         answer = self.ask()
         self.assertEqual(answer.outcome, "refused")
         self.assertIn(cut, answer.why)
         self.assertIn("this one did not run", answer.why)
+        self.assertEqual(self.steps(cut), ["received", "started", "ended"])
         self.assertEqual(self.lines(cut)[-1]["outcome"], "may have been applied")
+        other = new_id(now())
+        activity.write("received", other, connection="dw-prod", request={})
+        (self.here.running / other).mkdir(parents=True)
+        self.assertEqual(self.ask().outcome, "done")
         # Young, and of another connection: it is for who comes after.
         self.assertEqual(self.steps(other), ["received"])
-        self.assertEqual(self.ask().outcome, "done")
 
     def test_no_other_type_has_anything_to_approve(self) -> None:
         with self.assertRaisesRegex(PageError, "runs nothing that is approved"):

@@ -90,7 +90,7 @@ class System:
         driver: the folder of the type that brings its driver, when it needs one.
         password: what its login's password is called there.
         approves: whether the owner approves in the page what a connection runs, which
-            is what allows its exceptions. Its `check` then has `approved` and `terms`,
+            is what allows its exceptions. Its `check` then has `terms` and `shown`,
             and what was approved is in its settings, as `approved`.
     """
 

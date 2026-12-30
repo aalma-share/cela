@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from systems.runbook.definition import load
+from systems.runbook.check import shown
 
 SCRIPT = """import json, os, sys
 from pathlib import Path
@@ -76,5 +76,5 @@ def make(top: Path, script: str = SCRIPT, **more: Any) -> Path:
 def settings(file: Path, approved: bool = True) -> dict[str, Any]:
     """Returns the settings of a connection that runs it, with its other one's."""
     path = os.fspath(file)
-    fingerprint = load(path).fingerprint if approved else None
-    return {"file": path, "uses": USES, "approved": fingerprint}
+    given = {"file": path, "uses": USES}
+    return given | {"approved": shown(given)["fingerprint"] if approved else None}

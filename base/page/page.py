@@ -157,6 +157,7 @@ class Page:
             "problem": self.monitor.last_problem(types, running_now),
             "connections": [
                 _connection(each, tests.get(each.name), worked.get(each.name))
+                | {"unapproved": _unapproved(each, connections)}
                 for each in connections.found.values()
             ],
         }
@@ -195,8 +196,7 @@ class Page:
 
     def runbook(self, given: dict[str, Any]) -> dict[str, Any]:
         """Returns all that a connection runs, for the owner to read and approve."""
-        connection = self._found(given.get("name"))
-        return self._what_it_runs(connection)
+        return self._what_it_runs(self._found(given.get("name")))
 
     def approve(self, given: dict[str, Any]) -> dict[str, Any]:
         """Lets a connection run what the page showed, and only that."""
@@ -215,7 +215,8 @@ class Page:
         system = systems()[connection.type]
         if not system.approves:
             raise PageError(f"{connection.name} runs nothing that is approved")
-        return system.check().shown(connection.settings)
+        there = read_connections(self.folders).found
+        return system.check().shown(full_settings(connection, there))
 
     def sign_in(self, given: dict[str, Any]) -> dict[str, Any]:
         """Opens a terminal where the owner types a connection's password, once."""
@@ -521,14 +522,13 @@ def _connection(
         "tested": test["outcome"] if tested else None,
         "why": safe(test["why"]) if tested and test["why"] else None,
         "worked": worked,
-        "unapproved": _unapproved(system, connection),
     }
 
 
-def _unapproved(system: System, connection: Connection) -> str | None:
+def _unapproved(connection: Connection, there: Connections) -> str | None:
     """Returns why what a connection runs is not approved, or None when it is."""
     try:
-        system.terms(connection.settings)
+        systems()[connection.type].terms(full_settings(connection, there.found))
     except RefusedError as exc:
         return safe(str(exc))
     return None

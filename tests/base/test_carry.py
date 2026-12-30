@@ -133,6 +133,15 @@ class TheWholeCommand(Machine):
     def ask(self, does: str, *more: str, **settings: object) -> tuple[int, str, str]:
         return self.cela("ask", "web-check", f"{does}.example.com", *more, **settings)
 
+    def nothing_is_left(self) -> None:
+        """Checks that no folder stays, once whoever comes after has looked."""
+        # Windows keeps the folder for as long as a process ends in it.
+        ends = time.monotonic() + 5
+        while self.left() and time.monotonic() < ends:
+            time.sleep(0.05)
+            self.assertEqual(settle(self.here), [])
+        self.assertEqual(self.left(), [])
+
     def test_it_prints_the_answer_and_leaves_nothing_behind(self) -> None:
         status, out, errors = self.ask("host")
         self.assertEqual((status, errors), (0, ""))
@@ -167,7 +176,8 @@ class TheWholeCommand(Machine):
                 self.assertIn("--seconds 60", out)
         other = int((self.here.root / "other").read_text(encoding="utf-8"))
         self.assertTrue(is_gone(other))
-        self.assertEqual(self.left(), [])
+        with self.all_are_old():
+            self.nothing_is_left()
 
     def test_cut_at_any_step_it_leaves_no_process_and_one_ending(self) -> None:
         for after, does, ending in (
@@ -192,11 +202,7 @@ class TheWholeCommand(Machine):
                 with self.all_are_old():
                     said = settle(self.here)
                     self.assertEqual(settle(self.here), [])
-                    # Windows keeps the folder for as long as a process ends in it.
-                    ends = time.monotonic() + 5
-                    while self.left() and time.monotonic() < ends:
-                        time.sleep(0.05)
-                        self.assertEqual(settle(self.here), [])
+                    self.nothing_is_left()
                 self.assertEqual(len(said), 0 if ending is None else 1)
                 self.assertEqual(self.left(), [])
                 endings = [x for x in self.lines(left) if x["step"] == "ended"]

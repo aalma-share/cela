@@ -28,6 +28,7 @@ _LOCK_SECONDS = 5
 # another time.
 _SETTLE_SECONDS = 10
 _LOOK_SECONDS = 0.05
+_MAY_BE = "may have been applied"
 
 
 @dataclass(frozen=True)
@@ -124,7 +125,8 @@ def settle(folders: Folders, of: str | None = None) -> list[Cut]:
         of: a connection, to look only at what was asked of it, however young.
 
     Returns:
-        Each one that had no ending.
+        Each one that had no ending, and with `of` also each one that may have been
+        applied, though somebody else wrote its ending. That is told once.
 
     Raises:
         ActivityError: an ending could not be written.
@@ -148,9 +150,13 @@ def settle(folders: Folders, of: str | None = None) -> list[Cut]:
         with lock:
             if not _is_stopped(run, ends):
                 continue
-            if cut := _end(folders, run.id):
+            cut, is_new = _end(folders, run.id)
+            waits = cut is not None and cut.outcome == _MAY_BE
+            if cut and (is_new or (waits and of is not None)):
                 said.append(cut)
-        _delete(run)
+        # What it changed is for who asks next of the same connection to know.
+        if not waits or of is not None:
+            _delete(run)
     return said
 
 
@@ -171,12 +177,17 @@ def _is_stopped(run: Run, ends: float) -> bool:
         time.sleep(_LOOK_SECONDS)
 
 
-def _end(folders: Folders, request_id: str) -> Cut | None:
-    """Writes the ending of a request that has none, and returns how it was."""
+def _end(folders: Folders, request_id: str) -> tuple[Cut | None, bool]:
+    """Writes the ending of a request, if it has none.
+
+    Returns:
+        How it ended, or None when nothing of it ran, and whether it was written now.
+    """
     record, ending = find_record(folders, request_id)
-    if not record.lines or record.line("ended"):
-        # Nothing of it ran, or it was cut after its end.
-        return None
+    if not record.lines:
+        return None, False
+    if ended := record.line("ended"):
+        return Cut(request_id, ended.get("connection"), ended["outcome"]), False
     answer = _kept(folders, request_id) or _cut(record)
     connection = record.lines[0].get("connection")
     Activity(folders, ending).write(
@@ -186,7 +197,7 @@ def _end(folders: Folders, request_id: str) -> Cut | None:
         outcome=answer.outcome,
         why=answer.why,
     )
-    return Cut(request_id, connection, answer.outcome)
+    return Cut(request_id, connection, answer.outcome), True
 
 
 def _kept(folders: Folders, request_id: str) -> Answer | None:
@@ -204,5 +215,5 @@ def _cut(record: Record) -> Answer:
     started = record.line("started")
     if started and isinstance(started.get("verdict"), list):
         why = "it was cut while it ran: look before asking again"
-        return Answer(record.id, "may have been applied", why)
+        return Answer(record.id, _MAY_BE, why)
     return Answer(record.id, "interrupted", "it was cut: ask again")
