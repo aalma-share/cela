@@ -28,7 +28,9 @@ from systems.runbook.check import approved, asked
 from systems.sql.answer import MAX_BYTES, beginning
 
 # What the Azure CLI gives a script to sign in with, should it ever print it.
-_TOKEN = re.compile(r"eyJ[\w-]*(?:\.[\w-]*)+")
+# The shortest beginning that one has is of 20 letters. A name such as dbo.KeyJoin.id
+# has those three letters too.
+_TOKEN = re.compile(r"eyJ[\w-]{15,}(?:\.[\w-]*){2,}")
 _STOP_SECONDS = 5
 
 
@@ -40,7 +42,7 @@ def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> O
         # Two at once would write in the same tables.
         with _alone(Path(request["alone"]), Path(settings["file"])):
             given = _given(settings["uses"], ran)
-            # Last, so that its program has no time to change before it starts.
+            # Last, since its program runs where it is: it has the least time to change.
             runbook = asked(request, settings)
             where = runbook.copy_to(Path.cwd() / "runbook")
             command = [str(runbook.program), *runbook.words, *request["args"]]
@@ -127,15 +129,21 @@ def _run(
     text = data.decode("utf-8", "replace").replace("\r\n", "\n")
     whole = cli.SIGNATURE.sub(rf"\1{HIDDEN}", _TOKEN.sub(HIDDEN, text))
     text = beginning(whole, MAX_BYTES) or None
+    is_cut = (
+        "" if text == (whole or None) else "only the beginning of what it said fits"
+    )
     if code is None:
         why = "it did not end in its time, so it was stopped. Look at what it had done"
-        return Outcome("may have been applied", why, text, ran)
+        return Outcome("may have been applied", _and(why, is_cut), text, ran)
     line["exit"] = code
     if code:
         why = (
             f"it ended with the code {code}. What it had done until then stays: look"
             " before asking again"
         )
-        return Outcome("failed", why, text, ran)
-    why = None if text == (whole or None) else "only the beginning of what it said fits"
-    return Outcome("done", why, text, ran)
+        return Outcome("failed", _and(why, is_cut), text, ran)
+    return Outcome("done", is_cut or None, text, ran)
+
+
+def _and(why: str, more: str) -> str:
+    return f"{why}. Besides, {more}" if more else why

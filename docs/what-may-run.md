@@ -178,7 +178,7 @@ most = 2   # how many values. One, if it is not said
 name = "--dry-run"   # with no takes, it has no value
 ```
 
-- **What is approved is every file on that list, the list itself and the program that starts it**, to the last byte, with the server and the database that it works with. With any of them changed nothing runs, and the page shows them again to be approved. What is installed with the program, such as the packages of Python, is not looked at.
+- **What is approved is every file on that list, the list itself and the program that starts it**, to the last byte, with the server and the database that it works with. With any of them changed nothing runs, and the page shows them again to be approved. What is installed with the program, such as the packages of Python, is not looked at, nor is a file that the script itself names by its whole path.
 - **It runs from a copy with those files and no other**, made of the same bytes whose fingerprint was looked at. So one that changes in between has no effect, one that is missing from the list is missed at once, and one that somebody leaves beside the script is not found by it. What it writes beside itself goes with the copy: what has
   to stay it writes elsewhere, by a whole path or from the home folder.
 - **The agent gives only the options on the list**, each once, with values that fit. Neither a batch file, nor anything else that is not an `.exe`, nor a script out of its files is run, nor one written by its whole path, which would not be the one of the copy, nor a file whose name says that it holds a secret.

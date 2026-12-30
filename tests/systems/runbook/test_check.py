@@ -145,6 +145,9 @@ class ItsOwnFile(WithOne):
             # Of its files, but not the one of the copy.
             ("run", json.dumps([sys.executable, str(script)]), "a whole path"),
             ("run", json.dumps([sys.executable, str(self.tmp)]), "a whole path"),
+            ("run", json.dumps([sys.executable, f"-f{planted}"]), "a whole path"),
+            ("run", json.dumps([sys.executable, f"--file={planted}"]), "a whole path"),
+            ("run", json.dumps([sys.executable, f"file={planted}"]), "a whole path"),
             ("files", '["not-there.py"]', "cannot be read"),
             ("files", '["sql"]', "cannot be read"),
             ("files", '["../../.env"]', "says that it holds a secret"),

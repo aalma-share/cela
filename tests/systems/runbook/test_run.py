@@ -54,7 +54,7 @@ class ARun(WithAStandIn):
         self.assertEqual((said["input"], letters), ("", "the letters: ñ €"))
 
     def test_what_ran_is_the_whole_line_and_has_no_token(self) -> None:
-        token = "eyJ0.invented.token"
+        token = "eyJ0eXAiOiJKV1QifQ000.invented.token"
         ended = self.says(f"print('it is {token},')")
         self.assertEqual(ended.text, "it is ***,\n")
         for before in ("_", "%20", "\\\\n", "x."):
@@ -62,6 +62,8 @@ class ARun(WithAStandIn):
             self.assertNotIn("invented", said)
             self.assertNotIn("five", said)
         self.assertNotIn(token, str(ended))
+        plain = "surveyJobs.csv dbo.KeyJoin.id SurveyJourney eyJ"
+        self.assertEqual(self.says(f"print('{plain}')").text, f"{plain}\n")
         signed = "https://x.example.com/a?sv=1&sig=aB%2Fc&se=2"
         self.assertNotIn("aB", self.says(f"print('{signed}')").text)
         looked, ran = ended.ran
@@ -75,6 +77,11 @@ class ARun(WithAStandIn):
         self.assertEqual(ended.outcome, "done")
         self.assertIn("only the beginning", ended.why)
         self.assertRegex(ended.text, "^x{40,100}$")
+        with mock.patch.object(run, "MAX_BYTES", 100):
+            ended = self.says("print('x' * 1000); raise SystemExit(3)")
+        self.assertEqual(ended.outcome, "failed")
+        self.assertIn("code 3", ended.why)
+        self.assertIn("only the beginning", ended.why)
 
     def test_one_that_goes_wrong_says_what_it_said_and_that_it_may_be_half_done(
         self,

@@ -24,6 +24,8 @@ _OPTION_KEYS = {"name", "takes", "most"}
 _NAME = re.compile(r"--[a-z][a-z0-9-]*", re.ASCII)
 # The command `cela ask` takes these for itself.
 _OF_CELA = {"--file", "--seconds"}
+# What may go before a path in the same word: `-f/x`, `--file=/x`, `-i:/x`, `file=/x`.
+_FLAG = re.compile(r"-+[\w-]*[=:]?|[\w-]+=")
 
 
 class DefinitionError(Exception):
@@ -139,10 +141,11 @@ def _check_word(word: str, folder: Path, contents: dict[Path, bytes]) -> None:
     Raises:
         DefinitionError: it would run a file as it is then, and not as it was approved.
     """
-    if Path(word).anchor:
+    flag = _FLAG.match(word)
+    if Path(word).anchor or (flag and Path(word[flag.end() :]).anchor):
         raise DefinitionError(
             f"run has {word}, a whole path: what follows the program is written from"
-            " the runbook's folder"
+            " the runbook's folder, and apart from its flag"
         )
     each = Path(os.path.normpath(folder / word))
     if each not in contents and each.is_file():

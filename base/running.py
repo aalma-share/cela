@@ -28,6 +28,8 @@ _LOCK_SECONDS = 5
 # another time.
 _SETTLE_SECONDS = 10
 _LOOK_SECONDS = 0.05
+# An open page takes each lock for an instant, and a change must not be missed by it.
+_CHANGE_SECONDS = 0.5
 _MAY_BE = "may have been applied"
 
 
@@ -57,6 +59,11 @@ class Run:
         return self.folder / "process"
 
     @property
+    def told(self) -> Path:
+        """There when the folder only stays because it could not be deleted."""
+        return self.folder / "told"
+
+    @property
     def files(self) -> Path:
         """Where the process apart works, and leaves what its library does."""
         return self.folder / "files"
@@ -72,7 +79,7 @@ class Cut:
 
     def __str__(self) -> str:
         of = f", on {self.connection}," if self.connection else ""
-        return f"{self.id}{of} was cut before it answered. It ended: {self.outcome}"
+        return f"{self.id}{of} was cut or stopped. It ended: {self.outcome}"
 
 
 @contextlib.contextmanager
@@ -101,8 +108,11 @@ def running(folders: Folders, request_id: str) -> Iterator[Run]:
 
 def _delete(run: Run) -> None:
     # Windows keeps a file that something still looks at: the next one tries again.
-    with contextlib.suppress(OSError):
+    try:
         files.remove_folder(run.folder)
+    except OSError:
+        with contextlib.suppress(OSError):
+            run.told.touch()
 
 
 def alive(folders: Folders) -> set[str]:
@@ -144,14 +154,14 @@ def settle(folders: Folders, of: str | None = None) -> list[Cut]:
         elif datetime.now(UTC) - asked < _YOUNG:
             continue
         try:
-            lock = hold(run.lock, "")
+            lock = hold(run.lock, "", 0 if of is None else _CHANGE_SECONDS)
         except (HeldError, OSError):
             continue
         with lock:
             if not _is_stopped(run, ends):
                 continue
             cut, is_new = _end(folders, run.id)
-            waits = cut is not None and cut.outcome == _MAY_BE
+            waits = cut and cut.outcome == _MAY_BE and not run.told.exists()
             if cut and (is_new or (waits and of is not None)):
                 said.append(cut)
         # What it changed is for who asks next of the same connection to know.

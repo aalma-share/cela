@@ -2,15 +2,17 @@
 
 import json
 import sys
+import threading
 import time
 import unittest
 from typing import Any
 from unittest import mock
 
-from base import apart, carry, drivers
+from base import apart, carry, drivers, files
 from base.activity import Activity
 from base.config import read_connections
 from base.listing import listing
+from base.lock import hold
 from base.page.page import Page, PageError
 from base.request import Answer, Request, new_id
 from base.running import settle
@@ -197,6 +199,11 @@ class ARunbook(Machine):
         with self.all_are_old():
             self.assertIn(cut, "".join(map(str, settle(self.here))))
             self.assertEqual(settle(self.here), [])
+        # An open page looks at it in that same instant.
+        look = hold(self.here.running / cut / "lock", "")
+        timer = threading.Timer(0.2, look.close)
+        timer.start()
+        self.addCleanup(timer.join)
         answer = self.ask()
         self.assertEqual(answer.outcome, "refused")
         self.assertIn(cut, answer.why)
@@ -209,6 +216,20 @@ class ARunbook(Machine):
         self.assertEqual(self.ask().outcome, "done")
         # Young, and of another connection: it is for who comes after.
         self.assertEqual(self.steps(other), ["received"])
+
+    def test_one_whose_folder_cannot_be_deleted_is_told_once_too(self) -> None:
+        self.save()
+        self.approve()
+        activity, cut = Activity(self.here), new_id(now())
+        activity.write("received", cut, connection="rebuild", request={})
+        activity.write("started", cut, connection="rebuild", verdict=["RUN"])
+        (self.here.running / cut).mkdir(parents=True)
+        with mock.patch.object(files, "remove_folder", side_effect=OSError):
+            self.assertEqual(self.ask().outcome, "refused")
+            self.assertEqual(self.ask().outcome, "done")
+            self.assertEqual(self.ask().outcome, "done")
+        self.assertEqual(self.ask().outcome, "done")
+        self.assertFalse((self.here.running / cut).exists())
 
     def test_no_other_type_has_anything_to_approve(self) -> None:
         with self.assertRaisesRegex(PageError, "runs nothing that is approved"):
