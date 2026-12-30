@@ -2,13 +2,15 @@
 
 import json
 import tempfile
+from pathlib import Path
 from typing import Any
 
 from base.systems import Outcome
 from systems.azure import cli, session
 from systems.azure.session import NotSignedInError
-from systems.devops.check import command
+from systems.devops.check import command, images_of
 from systems.devops.commands import AUDIENCE, HOST, NO_PAGE
+from systems.devops.images import images
 
 _SHOWN_PROJECTS = 20
 # Where Microsoft says which organizations an account belongs to.
@@ -22,6 +24,14 @@ def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> O
     ran: list[dict[str, Any]] = []
     try:
         accounts = session.only(settings["signs_in_as"], ran)
+        if number := images_of(request["args"]):
+            return images(
+                number,
+                settings["organization"],
+                Path(request["images"]),
+                lambda asked: _az(asked, ran),
+                ran,
+            )
         read = _az(args, ran)
     except NotSignedInError as exc:
         return Outcome("refused", str(exc), ran=ran)

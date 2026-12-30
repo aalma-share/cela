@@ -17,6 +17,7 @@ from systems.devops.commands import (
     AUDIENCE,
     BRANCHES,
     HOST,
+    IMAGES,
     LISTS,
     NO_PAGE,
     PARAMETERS,
@@ -28,6 +29,7 @@ _LOGIN = re.compile(r"[^\s@]+@[^\s@]+")
 _ORGANIZATION = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?", re.IGNORECASE)
 # What may be before _apis: the project, and the team of it.
 _MOST_BEFORE = 2
+_NUMBER = re.compile(r"[0-9]{1,18}")
 _NOT_IN_A_NAME = re.compile(r"[?#\\\x00-\x1f\x7f]")
 
 
@@ -71,6 +73,8 @@ def command(request: dict[str, Any], settings: dict[str, Any]) -> list[str]:
     name, given = arguments.given(args, LISTS)
     if name == "rest":
         return [*args, *_check_rest(given, own)]
+    if name == IMAGES:
+        _check_images(given)
     for option in BRANCHES & set(given):
         if any(mark in value for value in given[option] for mark in "&#"):
             raise RefusedError(
@@ -78,6 +82,25 @@ def command(request: dict[str, Any], settings: dict[str, Any]) -> list[str]:
                 " them as %26 and %23"
             )
     return [*args, *_organization(given, own)]
+
+
+def images_of(args: list[str]) -> str | None:
+    """Returns the work item whose images a command that passed asks for, if it does."""
+    name, given = arguments.given(args, LISTS)
+    return given["--id"][0] if name == IMAGES else None
+
+
+def _check_images(given: dict[str, list[str]]) -> None:
+    one = given.get("--id", [])
+    if (
+        len(one) != 1
+        or not _NUMBER.fullmatch(one[0])
+        or given.get("--output", ["json"]) != ["json"]
+        or set(given) - {"--id", "--organization", "--output"}
+    ):
+        raise RefusedError(
+            f"{IMAGES} takes --id <the number of one work item>, and nothing else"
+        )
 
 
 def _organization(given: dict[str, list[str]], own: str) -> list[str]:

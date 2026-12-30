@@ -38,7 +38,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `base/launcher.py` | Makes `cela.exe`, by which nothing that is typed after `cela` is read by Windows' `cmd` |
 | `base/page/` | The page: its server on 127.0.0.1 (`server.py`), what the owner does in it (`page.py`), the activity as it shows it (`monitor.py`), and its HTML, styles and scripts (`static/`) |
 | `systems/azure/` | Azure: the list of commands with the options of each, the check and the run. `factory.py` finds out why a run of Data Factory failed, and `kql.py` keeps a query of the logs inside them. Azure DevOps uses three of its modules too: how a command is read (`arguments.py`), how the Azure CLI is started (`cli.py`) and who is signed in (`session.py`) |
-| `systems/devops/` | Azure DevOps: its commands, the addresses and the parameters of `az rest`, the check, and the run with nothing that the owner saved |
+| `systems/devops/` | Azure DevOps: its commands, the addresses and the parameters of `az rest`, the check, and the run with nothing that the owner saved. `images.py` brings the images of a work item |
 | `systems/sql/` | What every database shares, and no type of its own: how a statement is read as text (`text.py`), the check that it is one read (`guard.py`), with the words of each engine in its type, the address and the password of a login (`connect.py`), and the rows as text (`answer.py`) |
 | `systems/sqlserver/` | SQL Server: its words, the procedures that only read, the linked servers, the sign-in and the run |
 | `systems/azuresql/` | Azure SQL: its settings, the token of the owner's `az login` and what there is to add. The check and the run are SQL Server's, and who is signed in is Azure's (`systems/azure/session.py`) |
@@ -84,7 +84,7 @@ What could not be followed that far stays out, with its reason in `left-out.toml
 - `az rest` only asks with a GET, to Microsoft's own addresses, with parameters that are on a list: others add a credential to an answer that has none.
 
 **Azure DevOps.** All the commands of Microsoft's extension that read and bring no credential, each run with each of its options in the extension's own code, with the network cut, in the versions of the CLI and of the extension that go together. Left out: `--open`, which opens a browser; `--detect`; and what brings the environment of an
-agent's machine. Of its REST interface, no signed links, service connections, secure files nor attachments, and a file is never asked for by git's id, which has no name to look at.
+agent's machine. Of its REST interface, no signed links, service connections, secure files nor attachments, but for the images of a work item, and a file is never asked for by git's id, which has no name to look at.
 
 **Data Factory.** Every read of the extension `datafactory`, 1.0.4, but for those whose answer is a key or a token, or that only wait.
 

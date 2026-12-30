@@ -41,6 +41,7 @@ What a test machine with invented data cannot show. Each one is answered before 
 - **MongoDB**: a cluster of Atlas, its address `mongodb+srv://` and what only Atlas has.
 - **Jira**: that it has personal tokens, and answers as its documentation says.
 - **Azure SQL**: which of SQL Server's `sp_…` procedures it has.
+- **Azure DevOps**: that the images of a work item come, those pasted in a text, those of a comment and those attached, and that the harness opens them.
 - **Azure DevOps**: that a variable marked as secret comes empty in a pipeline and in a release too. Microsoft says it only of a group of variables.
 - **Linux**: that its Airflow is found, by its services and in a folder of the user. One that `pip` put in a path with a space is not found.
 - **Snowflake**: that its sign-in, kept by one request, serves the next one.

@@ -126,6 +126,8 @@ cela/
   temp/run/<id>/           a request that is running
 ```
 
+Out of it there is only `AppData\Local\Temp\cela-images\<id>`, with the images that a request of Azure DevOps left for the agent to open, since the agent is told not to read `cela`. Each request, once answered, deletes those of over a day ago.
+
 - Installing, updating and going back never write in `config` or `logs`.
 - Only the page writes `config`, and only if nobody changed the file since it read it. A file with a mistake refuses its own connections and the rest go on.
 - Nothing in `logs` is deleted. Each request, once answered, moves what is over 30 days old to `history`.

@@ -4,6 +4,7 @@ What each published version brings, the newest first. The page shows it before a
 
 ## Next
 
+- **The agent sees the images of a work item of Azure DevOps**: those pasted in its texts and its comments, and those attached. It asks with `boards work-item images --id <id>`, and Cela leaves each one in a file for it to open, out of the folder `cela`, and deletes it once a day has passed. Only PNG, JPEG, GIF and WebP, by what each file has inside: up to 20, of up to 10 MB each. Any other file that somebody attached still does not come. The permissions of the README have a new line, so that the agent opens them without a question.
 - **Cela looks that its own files are the ones that were published**: once an hour when it is used, and each time the page opens. If one was edited, damaged, added or lost, it runs nothing and says so, in the page too. The install line puts them back, with the page open or not. Your connections, exceptions, passwords and activity do not count, and stay.
 - **Username** is what every form calls it now: it was Login, SQL login or User. Only the words change: the connections stay as they are.
 

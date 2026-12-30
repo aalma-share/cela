@@ -21,6 +21,8 @@ LISTS = read_lists(
     Path(__file__).parent,
     lambda name: "" if name == "rest" else "--org/--organization",
 )
+# Not of the CLI but of Cela, in images.py.
+IMAGES = "boards work-item images"
 # The extension puts these in an address with no code for what ends it.
 BRANCHES = {"--source-branch", "--target-branch"}
 
@@ -28,9 +30,9 @@ _REPOSITORY = "git/repositories/*"
 _PULL_REQUEST = f"{_REPOSITORY}/pullrequests/*"
 # What `az rest` may read: what follows _apis/ in an address, in small letters, with an
 # * for a name or an id. Left out, with whatever else is not here: a file by git's id
-# (blobs, trees), which has no name to look at; what people attached; the artifacts of a
-# run, with the link that downloads them; service connections, groups of variables,
-# secure files and hooks.
+# (blobs, trees), which has no name to look at; what people attached, of which only
+# the images come, by a request of Cela's own; the artifacts of a run, with the link
+# that downloads them; service connections, groups of variables, secure files and hooks.
 ADDRESSES = {
     *("projects", "projects/*", "projects/*/teams", "projects/*/teams/*"),
     *("projects/*/teams/*/members", "teams"),

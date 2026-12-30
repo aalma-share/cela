@@ -4,7 +4,7 @@ group = "Work"
 about = "Work items, pull requests, files and pipelines of one organization"
 environment = false
 adds = "--organization"
-usage = "<a command of the Azure CLI, without az: boards, repos, pipelines, devops or rest>"
+usage = "<a command of the Azure CLI, without az: boards, repos, pipelines, devops or rest>. The images of a work item, in its texts, its comments and attached: boards work-item images --id <id>, which leaves each one in a file and says where, for you to open"
 seconds = 300
 file = "words"
 finds = "The organizations of this machine's az login. One given since then shows when you look again"
@@ -12,6 +12,7 @@ never = [
   "Read another organization",
   "Use a personal token saved on this machine",
   "Bring a file whose name says that it holds a secret",
+  "Bring what is attached to a work item, unless it is an image",
 ]
 
 [[field]]

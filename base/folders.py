@@ -49,6 +49,16 @@ class Folders:
         return self.temp / "run"
 
     @property
+    def images(self) -> Path:
+        """The images that a request left for the agent, in a folder named by its id.
+
+        It is out of `cela`, which the agent is told not to read, and always the same,
+        so that the owner can let the agent read this one.
+        """
+        temp = self.root.parent / "AppData" / "Local" / "Temp"
+        return temp / "cela-images"
+
+    @property
     def looked(self) -> Path:
         """When the files of the version in use were last as they were published."""
         return self.temp / "looked"

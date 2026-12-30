@@ -58,6 +58,16 @@ class ARequest(Machine):
                 self.assertEqual(self.steps(asked.id), ["received", "ended"])
         run.assert_not_called()
 
+    def test_a_request_has_where_to_leave_images_out_of_cela(self) -> None:
+        self.connect()
+        asked = Request(new_id(now()), "ask", ("a.example.com",), "web-check")
+        done = carry.Outcome("done")
+        with mock.patch.object(carry.apart, "run", return_value=done) as run:
+            self.carry(asked)
+        given = run.call_args.args[1]["with"][0]
+        self.assertEqual(given["images"], str(self.here.images / asked.id))
+        self.assertFalse(self.here.images.is_relative_to(self.here.root))
+
     def test_a_failure_nothing_foresaw_is_an_answer_that_quotes_nothing(self) -> None:
         with mock.patch.object(carry, "listing", side_effect=KeyError("a secret")):
             answer = self.carry(a_list())

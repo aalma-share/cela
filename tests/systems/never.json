@@ -56,6 +56,10 @@
   ],
   "Bring a file whose name says that it holds a secret": [
    ["rest --method GET --url https://dev.azure.com/contoso/P/_apis/git/repositories/app/items?path=/.env", "holds a secret"]
+  ],
+  "Bring what is attached to a work item, unless it is an image": [
+   ["rest --method GET --url https://dev.azure.com/contoso/_apis/wit/attachments/1", "is not one of the addresses"],
+   "tests.systems.devops.test_images.WhatIsLeftOut.test_what_is_no_image_never_comes"
   ]
  },
  "ibmi": {

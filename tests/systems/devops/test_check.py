@@ -43,7 +43,7 @@ class EachCase(WithCases):
 
     def test_every_command_is_let_through_with_each_option(self) -> None:
         for name, known in commands.LISTS.commands.items():
-            if name == "rest":
+            if name in ("rest", commands.IMAGES):
                 continue
             only = commands.LISTS.only_with.get(name)
             for option, one in known.items():

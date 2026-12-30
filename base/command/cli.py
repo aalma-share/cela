@@ -17,7 +17,7 @@ from base.carry import SECONDS, carry
 from base.config import read_app, read_connections
 from base.errors import CelaError, unforeseen
 from base.folders import Folders
-from base.history import move_what_is_old
+from base.history import delete_old_images, move_what_is_old
 from base.names import SECRET_HERE, secret_file
 from base.page.page import Page
 from base.page.server import PageServer, serve
@@ -175,6 +175,7 @@ def _ask(here: Folders, request: Request, began: float) -> int:
     except CelaError as exc:
         _warn(f"cela: {exc}")
     move_what_is_old(here)
+    delete_old_images(here)
     return 0 if is_given and answer.outcome == "done" else 1
 
 

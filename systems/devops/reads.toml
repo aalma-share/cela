@@ -12,6 +12,8 @@
 # up: boards query, and devops security group membership list. left-out.toml has the
 # others that read.
 #
+# One is not of the CLI but of Cela, in images.py: boards work-item images.
+#
 # Left out on purpose, of options of these commands:
 #   --open: it opens a browser on this machine.
 #   --detect: it runs git to find out the organization, which Cela gives.
@@ -30,6 +32,7 @@
 "boards iteration team show-backlog-iteration" = "--team -p/--project"
 "boards iteration team show-default-iteration" = "--team -p/--project"
 "boards query" = "--wiql --id --path -p/--project"
+"boards work-item images" = "--id"
 "boards work-item relation list-type" = ""
 "boards work-item relation show" = "--id"
 "boards work-item show" = "--id --as-of --expand -f/--fields"

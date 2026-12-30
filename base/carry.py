@@ -127,7 +127,8 @@ class _Carrying:
                     f" {action} is not one of them"
                 )
         task = {"type": system.id, "do": "run"}
-        task["with"] = [asked, connection.settings, verdict]
+        images = {"images": str(self.folders.images / self.request.id)}
+        task["with"] = [asked | images, connection.settings, verdict]
         driver = system.library()
         seconds = min(self.request.seconds or SECONDS, system.seconds)
         try:

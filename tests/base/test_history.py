@@ -10,9 +10,23 @@ from unittest import mock
 
 from base import files
 from base.folders import Folders
-from base.history import move_what_is_old
+from base.history import delete_old_images, move_what_is_old
 
 NOW = datetime(2026, 12, 16, 12, tzinfo=UTC)
+
+
+class DeletingOldImages(unittest.TestCase):
+    def test_only_the_ones_of_requests_of_over_a_day_ago_go(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            here = Folders(Path(tmp) / "cela")
+            delete_old_images(here, NOW)
+            old, new = "r-20261215T115959-0000000a", "r-20261215T120001-0000000b"
+            for name in (old, new, "holidays"):
+                (here.images / name).mkdir(parents=True)
+                (here.images / name / "1.png").write_bytes(b"1")
+            delete_old_images(here, NOW)
+            left = {path.name for path in here.images.iterdir()}
+            self.assertEqual(left, {new, "holidays"})
 
 
 class MovingWhatIsOld(unittest.TestCase):

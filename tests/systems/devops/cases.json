@@ -1,6 +1,10 @@
 {
   "let_through": [
     [
+      "the images of a work item",
+      "boards work-item images --id 123 -o json"
+    ],
+    [
       "a repository through rest, with its headers",
       "rest --method get --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/commits --resource 499b84ac-1321-427f-aa17-267ca6975798 --headers X-TFS-FedAuthRedirect=Suppress --uri-parameters api-version=7.1 searchCriteria.itemVersion.version=main --query value[].commitId -o json"
     ],
@@ -417,6 +421,30 @@
     [
       "a folder by git's id",
       "rest --method GET --url https://dev.azure.com/contoso/Example%20Project/_apis/git/repositories/app/trees/0123abc"
+    ],
+    [
+      "the images of two work items",
+      "boards work-item images --id 123 124"
+    ],
+    [
+      "the images of what is not a number",
+      "boards work-item images --id 1/../2"
+    ],
+    [
+      "the images of no work item",
+      "boards work-item images"
+    ],
+    [
+      "the images, somewhere else",
+      "boards work-item images --id 123 --output-file image.png"
+    ],
+    [
+      "the images, with a query",
+      "boards work-item images --id 123 --query [].file"
+    ],
+    [
+      "the images of another organization",
+      "boards work-item images --id 123 --organization https://dev.azure.com/other"
     ],
     [
       "what somebody attached to a work item",
