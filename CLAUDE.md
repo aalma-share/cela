@@ -17,7 +17,7 @@ What each document is for:
 Two things are only of the machine where Cela is developed, and git ignores them: `CLAUDE.local.md`, with what an agent has to know of that machine, and the folder `private/`. If one is missing, ask; never search the disk for it. `private/` has:
 
 - `names.txt`: the names that must never be published, one regular expression on each line, for step 4 of publishing.
-- `test-machine.toml`: how the Windows test machine is reached. `options` are those of `ssh`; `[tests]` has `at`, its account, `run`, what runs a command in the desktop of that account, and `pythons`, the path of each one;
+- `test-machine.toml`: how the Windows test machine is reached. `options` are those of `ssh`; `[tests]` has `at`, its account, `run`, what runs a command in the desktop of that account, and `pythons`, the whole path of each one;
   `[install]` has `at`, another account, which has the file `only-for-trials` in its folder, and its `python`. Never a password.
 
 ## What must never happen
