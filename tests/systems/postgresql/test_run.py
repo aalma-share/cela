@@ -51,6 +51,7 @@ class Reads(unittest.TestCase):
         self.assertTrue(first.startswith("psycopg.connect(host="), first)
         self.assertIn("password=***, ", first)
         self.assertNotIn("pass word", first)
+        self.assertEqual(rest.pop(0), "session.read_only = True")
         self.assertEqual(rest, [x.strip() for x in self.session.asked])
 
     def test_a_read_comes_with_its_columns_and_takes_back_what_it_did(self) -> None:

@@ -165,12 +165,15 @@ class WhatIsNotWhole(WithAStandIn):
                     self.assertEqual(ended.text, "a\n")
                     self.assertIn("did not end in 285 seconds", ended.why)
                     self.assertNotIn("connection was lost", ended.why)
+                    # It is how ssh ended, and not a command of the server.
+                    self.assertEqual(ended.ran[0]["exit"], status)
 
     def test_a_connection_lost_halfway(self) -> None:
         self.says("a\n", "{token} ended 0 0\nTimeout, server not responding.\n", 255)
         ended = self.ask("ls /x; ls /y")
         self.assertEqual(ended.text, "a\n")
         self.assertIn("the connection was lost before it ended", ended.why)
+        self.assertEqual(ended.ran[0]["exit"], 255)
 
     def test_a_connection_lost_in_the_first_command(self) -> None:
         self.says("a\n", "{token} began\nTimeout, server not responding.\n", 255)
@@ -291,6 +294,7 @@ class TheTest(WithAStandIn):
         ended = run.test(self.settings)
         self.assertEqual((ended.outcome, ended.text), ("failed", None))
         self.assertIn("connection was lost", ended.why)
+        self.assertEqual(ended.ran[0]["exit"], 255)
 
     def test_one_that_is_not_reached_failed(self) -> None:
         self.says("", "No ED25519 host key is known for 192.0.2.1", 255)

@@ -108,7 +108,8 @@ def connected(settings: dict[str, Any]) -> Iterator[Any]:
     try:
         with noted(call("AS400JDBCDriver.connect", address, shown)):
             session = driver.connect(address, given)
-        session.setAutoCommit(False)
+        with noted("session.setAutoCommit(False)"):
+            session.setAutoCommit(False)
     except jpype.JException as exc:
         raise NotReachedError(_not_let_in(said(exc))) from None
     try:

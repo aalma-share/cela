@@ -83,21 +83,19 @@ class Ran:
         said: what the commands said of their errors.
         whole: whether all of it was gone through.
         timed_out: whether it was stopped for its time.
-        seconds: how long it took.
         had: how long the server let it run.
-        command: what this machine ran, whole.
+        written: what this machine ran and how that ended, for the activity.
     """
 
     text: str
     cut: bool
-    command: str
     ended: dict[int, list[int]] = field(default_factory=dict)
     refused: tuple[str, str] | None = None
     said: str = ""
     whole: bool = False
     timed_out: bool = False
-    seconds: float = 0
     had: int = 0
+    written: list[dict[str, Any]] = field(default_factory=list)
 
 
 def program() -> str:
@@ -151,20 +149,20 @@ def run(pipelines: list[Pipeline], settings: dict[str, Any]) -> Ran:
     seconds = round(time.monotonic() - began, 3)
     # As Windows is given it, with what goes by its standard input after it.
     line = f"{subprocess.list2cmdline(command)} <<'EOF'\n{sent(pipelines)}\nEOF"
+    written = [{"command": line, "exit": ended.returncode, "seconds": seconds}]
     if token not in errors and not timed_out:
-        ran = [{"command": line, "exit": ended.returncode, "seconds": seconds}]
-        raise NotReachedError(_why_not(ended.returncode, errors, settings), ran)
-    ran = _read(ended.stdout, errors, token, line)
-    ran.timed_out, ran.had, ran.seconds = timed_out, had, seconds
+        raise NotReachedError(_why_not(ended.returncode, errors, settings), written)
+    ran = _read(ended.stdout, errors, token)
+    ran.written, ran.timed_out, ran.had = written, timed_out, had
     return ran
 
 
-def _read(output: bytes, errors: str, token: str, command: str) -> Ran:
+def _read(output: bytes, errors: str, token: str) -> Ran:
     """Returns what came, with what the script itself said apart from the rest."""
     # What there was before is of the account's own settings.
     output = output.partition(f"{token} began\n".encode())[2]
     text = output[:MOST_BYTES].decode("utf-8", "replace")
-    ran = Ran(text, len(output) > MOST_BYTES, command)
+    ran = Ran(text, len(output) > MOST_BYTES)
     said = []
     for line in errors.splitlines():
         before, found, told = line.partition(f"{token} ")

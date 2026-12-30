@@ -174,7 +174,9 @@ def connected(settings: dict[str, Any]) -> Iterator[Any]:
         text = " ".join(str(exc).split()).partition(_EACH_ADDRESS)[0]
         raise NotReachedError(_not_let_in(text)) from None
     try:
-        session.read_only = True
+        # The driver begins each transaction by it.
+        with noted("session.read_only = True"):
+            session.read_only = True
         _make_it_read(session)
         yield session
     finally:

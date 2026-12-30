@@ -1,8 +1,8 @@
 """What the process of a request has run, for the activity: each thing as it was run.
 
 The page shows it as "Ran here", and there the owner looks for the real command: the one
-that this machine ran, and never what the agent asked for said again. Nothing of it is
-left out but a password or a token, in whose place there is HIDDEN.
+that this machine ran, and never what the agent asked for said again. No password nor
+token is in it: in its place there is HIDDEN.
 
 A type that starts a program writes down its whole line in the `ran` of its Outcome. One
 that goes by a driver says each call here, and the process apart adds them.
@@ -27,7 +27,7 @@ def noted(command: str) -> Iterator[None]:
     began = time.monotonic()
     try:
         yield
-        # Only of what went well: of the rest, how the request ended says it.
+        # Only of what went well: a call that failed has no code to say.
         line["exit"] = 0
     finally:
         line["seconds"] = round(time.monotonic() - began, 3)

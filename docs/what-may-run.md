@@ -47,7 +47,7 @@ never takes one click: the page names each one with what it has and what it will
 production today, and lets the change be undone.
 
 **What ran is written down as it ran**, in every type, and the page shows it as "Ran here": the whole line of the program, as Windows is given it, or each call to the driver and each statement sent. It is never what the agent asked for said again, which is in "Asked". Only a password or a token is
-hidden, as `***`, and what the shell of a Linux server is given is said without the lines that are the same each time. What a program is given by its environment is not there, nor is what ends a session. A new type writes it with `base/ran.py` and has a test that it is what ran and that no password is in it.
+hidden, as `***`, and what the shell of a Linux server is given is said without the lines that are the same each time. What a program is given by its environment is not there, nor are the time that a driver is told to wait and what ends a session. Of a request that Cela itself had to stop for its time, nothing is: the process that knew it was stopped. A new type writes it with `base/ran.py` and has a test that it is what ran and that no password is in it.
 
 **Databases.** Whatever only reads, or does no harm, goes through with nothing to tick. The read check lets through one SELECT per
 request, no second statement, and what cannot be read for sure is refused. Every database of the server is read, and so are the catalogue, the
@@ -143,8 +143,6 @@ another name, such as a log.
 what the owner does. It reads no settings of SSH and offers no other key.
 
 **What a command says besides its answer** comes with it, also when it went well: that some files could not be read, or that a log is not shown whole, is what tells half an answer from a whole one.
-
-**What is written down of it** is the whole `ssh` that this machine ran, and after it the commands as the server was given them. The lines of Cela's own that go before them are only named, since they are the same each time.
 
 **What it costs the server** has a limit there, and not only here: each request gives way to the rest, ends there with all that it started 15 seconds before the time of the request is over, and brings 50 KB of answer at most.
 

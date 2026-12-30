@@ -183,8 +183,11 @@ class Reads(unittest.TestCase):
     def test_a_name_that_is_no_service_is_tried_as_a_sid(self) -> None:
         no_service = driver.Error('DPY-6001: Service "X" is not registered')
         self.session.refuses = {"service_name": no_service}
+        ran.taken()
         self.assertEqual(self.ask("SELECT 1 FROM DUAL").outcome, "done")
         self.assertIn("sid", self.session.given[-1])
+        service, sid, *_ = ran.taken()
+        self.assertEqual(("exit" in service, sid["exit"]), (False, 0))
         self.session.refuses["sid"] = driver.Error("DPY-6003: SID")
         self.assertIn("DPY-6001", self.ask("SELECT 1 FROM DUAL").why)
         # With a wrong password it is not tried again, which could close the login.

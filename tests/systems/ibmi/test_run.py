@@ -38,6 +38,7 @@ class Reads(unittest.TestCase):
         shown = self.session.given | {"password": "***"}
         address = self.session.address
         self.assertEqual(first, f"AS400JDBCDriver.connect({address!r}, {shown!r})")
+        self.assertEqual(rest.pop(0), "session.setAutoCommit(False)")
         self.assertEqual(rest, self.session.asked)
 
     def test_a_read_comes_with_its_columns_and_takes_back_what_it_did(self) -> None:
