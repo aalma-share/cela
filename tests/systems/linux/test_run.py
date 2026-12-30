@@ -245,49 +245,26 @@ class TheTest(WithAStandIn):
     ENDED = "".join(f"{{token}} ended {x} 0\n" for x in range(4))
 
     def test_it_says_who_signs_in_and_where(self) -> None:
-        self.says(self.FOUND + "3.1.0\n", self.ENDED + "{token} ended 4 0\n" + ALL)
+        self.says(self.FOUND, self.ENDED + ALL)
         self.assertEqual(
             run.test(self.settings).text.splitlines(),
             [
                 "Signed in as reader",
                 "server, with Debian GNU/Linux 12 (bookworm), up 3 days",
-                "Airflow 3.1.0",
             ],
         )
 
     def test_a_server_that_lacks_some_of_it_is_as_good(self) -> None:
         ended = "{token} ended 0 0\n{token} ended 1 127\n{token} ended 2 2\n"
-        ended += "{token} ended 3 0\n"
-        for airflow, last in (
-            ("", "No Airflow was found in it"),
-            ("3.1.0\n", "Airflow 3.1.0"),
-        ):
-            how = "{token} ended 4 " + ("0\n" if airflow else "127\n")
-            self.says("reader\nup 3 days\n" + airflow, ended + how + ALL)
-            with self.subTest(last):
-                said = run.test(self.settings)
-                self.assertEqual(said.outcome, "done")
-                self.assertEqual(
-                    said.text.splitlines(), ["Signed in as reader", "up 3 days", last]
-                )
+        self.says("reader\nup 3 days\n", ended + "{token} ended 3 0\n" + ALL)
+        said = run.test(self.settings)
+        self.assertEqual(said.outcome, "done")
+        self.assertEqual(said.text.splitlines(), ["Signed in as reader", "up 3 days"])
 
     def test_what_a_server_does_not_say_is_not_left_open(self) -> None:
-        ended = "".join(f"{{token}} ended {at} 1\n" for at in range(5))
+        ended = "".join(f"{{token}} ended {at} 1\n" for at in range(4))
         self.says("", ended + ALL)
-        self.assertEqual(
-            run.test(self.settings).text.splitlines(),
-            ["Signed in", "Its Airflow cannot be read, and it ended with 1"],
-        )
-
-    def test_a_server_with_no_airflow_is_as_good(self) -> None:
-        self.says(self.FOUND, self.ENDED + "{token} ended 4 127\n" + ALL)
-        ended = run.test(self.settings)
-        self.assertEqual(ended.outcome, "done")
-        self.assertIn("No Airflow was found in it", ended.text)
-
-    def test_an_airflow_that_cannot_be_read_says_why(self) -> None:
-        self.says(self.FOUND, "no home\n" + self.ENDED + "{token} ended 4 1\n" + ALL)
-        self.assertIn("cannot be read: no home", run.test(self.settings).text)
+        self.assertEqual(run.test(self.settings).text, "Signed in")
 
     def test_one_whose_connection_is_lost_failed(self) -> None:
         self.says("reader\n", "{token} ended 0 0\n", 255)

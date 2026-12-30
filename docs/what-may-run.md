@@ -117,7 +117,7 @@ have no environment.
 **Jira** is asked by its REST interface, with a search in JQL or with the address of what is wanted. Every request is a GET with no body, and no other way to ask is in the code. That alone is not enough, since some of Jira's addresses change
 something with a GET, so only the interfaces whose GETs read are let through, by a list, and the few parameters of theirs that write something down are refused. Its token is the owner's, kept as a password is.
 
-## Linux servers, and the Airflow in them
+## Linux servers
 
 A connection is one server, reached by SSH with the owner's user and key. SSH has no session that only reads, so what may run is a list, and the list is
 the only barrier.
@@ -143,7 +143,7 @@ what the owner does. It reads no settings of SSH and offers no other key.
 
 **What it costs the server** has a limit there, and not only here: each request gives way to the rest, ends there with all that it started 15 seconds before the time of the request is over, and brings 50 KB of answer at most.
 
-**Airflow** is read by a program of Cela's own, which goes with the request and is not left on the server. It runs with the Python and the settings of Airflow's services, with every session of its database held to only reading by the
+**Airflow**, in a server that has it, is read by a program of Cela's own, which goes with the request and is not left on the server. It runs with the Python and the settings of Airflow's services, with every session of its database held to only reading by the
 database itself. Through it go the reads of Airflow's own command line, which by itself writes a line in Airflow's audit log each time, and three that it does not have: which DAGs there are with how their last run went, the log of a task, and why a run failed. Nothing
 that loads the code of the DAGs is on the list, and neither are the variables, the connections and the settings, which have passwords.
 

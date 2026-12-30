@@ -117,7 +117,7 @@
    ["systemctl stop x", "changes the machine"],
    ["systemctl restart x", "changes the machine"]
   ],
-  "Start, clear or pause a DAG, or read its variables or its connections": [
+  "In a server with Airflow, start, clear or pause a DAG, or read its variables or its connections": [
    ["airflow dags trigger load_sales", "changes Airflow"],
    ["airflow tasks clear load_sales", "changes Airflow"],
    ["airflow dags pause load_sales", "changes Airflow"],

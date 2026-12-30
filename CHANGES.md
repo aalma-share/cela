@@ -2,6 +2,10 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## Next
+
+- **A Linux server is any Linux server**: its **Test** no longer looks for an Airflow, and its form no longer speaks of it. Where there is one, the agent reads it as before.
+
 ## 0.15.0
 
 It is newer than 1.0.2: the number went back because Cela is still at its beginning. A machine with 1.0.2 is not told of it by its page, and the install line brings it as ever.

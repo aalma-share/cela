@@ -1,7 +1,7 @@
 # What the page shows of this type, and what `cela list` says of it. check.py decides.
 name = "Linux server"
 group = "Servers"
-about = "The files, the logs and the services of one server, by SSH, and the Airflow in it"
+about = "The files, the logs, the services and the processes of one server, by SSH"
 environment = true
 usage = "'<a command of the shell that only reads>', between quotes, as in 'grep -n ERROR ~/app/logs/app.log | tail -n 50'. It takes | && || ; and 2>/dev/null. In a server with Airflow, also: airflow dags overview, airflow dags why <dag> [<run id>], which says why its last failed run failed, airflow tasks log <dag> <run id> <task>, and the reads of its own command line"
 seconds = 180
@@ -11,7 +11,7 @@ never = [
   "Write, move or delete a file",
   "Run a script, or anything as another user",
   "Start, stop or restart a service",
-  "Start, clear or pause a DAG, or read its variables or its connections",
+  "In a server with Airflow, start, clear or pause a DAG, or read its variables or its connections",
   "Read a file whose name says that it holds a secret",
 ]
 

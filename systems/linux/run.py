@@ -123,7 +123,7 @@ def _line(pipelines: list[Pipeline], ran: ssh.Ran) -> list[dict[str, Any]]:
 
 
 def test(settings: dict[str, Any]) -> Outcome:
-    """Says who it signs in as, which server it is, and whether it has Airflow."""
+    """Says who it signs in as, and which server it is."""
     pipelines = check.pipelines({"args": [_TEST], "file": None})
     try:
         ran = ssh.run(pipelines, settings)
@@ -140,20 +140,10 @@ def test(settings: dict[str, Any]) -> Outcome:
     which = (name, f"with {system}" if system else "", up)
     said = [f"Signed in as {user}" if user else "Signed in"]
     said.append(", ".join(x for x in which if x))
-    how = ran.ended[len(pipelines) - 1]
-    if how == [0] and lines:
-        said.append(f"Airflow {lines[-1]}")
-    elif how == [_NOT_THERE]:
-        said.append("No Airflow was found in it")
-    else:
-        why = f": {ran.said}" if ran.said else f", and it ended with {how[0]}"
-        said.append(f"Its Airflow cannot be read{why}")
     return Outcome(
         "done", text="\n".join(x for x in said if x), ran=_line(pipelines, ran)
     )
 
 
-# Each one brings a line, and the last one is of Airflow.
-_TEST = (
-    "id -un; hostname; grep ^PRETTY_NAME= /etc/os-release; uptime -p; airflow version"
-)
+# Each one brings a line.
+_TEST = "id -un; hostname; grep ^PRETTY_NAME= /etc/os-release; uptime -p"
