@@ -239,6 +239,7 @@ function one() {
         el('button', { class: 'main', id: 'test', disabled: connection.paused || testing !== null || Boolean(lacks(type)), click: () => test(connection) }, testing === connection.name ? 'Testing…' : 'Test'),
         connection.password && el('button', { click: () => signIn(connection) }, connection.password === 'token' ? 'Token…' : 'Password…'),
         el('button', { click: () => go('form', { type: type.id, name: connection.name }) }, 'Edit'),
+        el('button', { click: () => duplicate(connection) }, 'Duplicate'),
         el('button', { click: () => { monitor.onlyOn(connection.name); go('activity'); } }, 'Activity'),
         el('button', { click: () => pause(connection) }, connection.paused ? 'Resume' : 'Pause'))),
     message(says), mistakes(),
@@ -408,6 +409,11 @@ function free(name) {
   return one;
 }
 
+// A new one that begins as another. Its environment is left to choose, so that one of prod
+// is not saved as dev, and what the other may change is not this one's.
+const duplicate = ({ name, type, about, settings }) =>
+  go('form', { type, given: { of: name, label: `It begins as ${name}`, name: free(name), about, settings } });
+
 function choices(type) {
   const { there } = at;
   const same = (one, other) => String(one).toLowerCase() === String(other).toLowerCase();
@@ -443,19 +449,19 @@ function form() {
   const type = state.types.find((each) => each.id === at.type);
   const before = at.name ? found(at.name) : null;
   if (!before && !at.given) return choices(type);
-  const { name, settings } = before ?? at.given;
+  const { name, about, settings } = before ?? at.given;
   const field = (key, label, value, example, help) => el('label', {}, label,
     el('input', { type: 'text', name: key, value: value ?? '', placeholder: example, autocomplete: 'off', spellcheck: 'false' }), help && el('small', {}, help));
   const choice = (key, label, value, options, help) => el('label', {}, label,
     el('select', { name: key }, options.map(([given, text]) => el('option', { value: given, selected: given === (value ?? '') }, text))), help && el('small', {}, help));
   // What was found leaves out what it does not need: an empty box only raises a doubt.
-  const asks = type.fields.filter((each) => !each.optional || !at.given?.settings || at.given.settings[each.key]);
+  const asks = type.fields.filter((each) => !each.optional || !at.given?.settings || at.given.of || at.given.settings[each.key]);
   // The file's mark as it is now: a change by hand while the form is open is not lost.
   const mark = state.marks[type.id];
   const fields = el('div', { class: 'form' },
     field('name', 'Name', name, `${type.id}-check`, 'What the agent calls it.'),
     type.environment && choice('environment', 'Environment', before?.environment, [['', 'Choose one'], ...state.environments.map((name) => [name, name.toUpperCase()])], 'Left empty, the agent cannot use it.'),
-    field('about', 'What is in it', before?.about, 'Orders, invoices and the load log', 'The agent reads it to choose the right one.'),
+    field('about', 'What is in it', about, 'Orders, invoices and the load log', 'The agent reads it to choose the right one.'),
     asks.map((each) => (each.choices.length
       ? choice(each.key, each.label, settings?.[each.key], each.choices.map((one, place) => [place ? one : '', one]), each.help)
       : field(each.key, each.label, [settings?.[each.key]].flat().join(', '), each.example, each.help))));
@@ -471,7 +477,7 @@ function form() {
     go('one', { name: made.name }, { text: `Saved in ${type.id}.toml.${it?.allow.length ? '' : ' It only reads.'} Now test it.` });
   });
   fields.append(el('div', { class: 'acts' },
-    el('button', { click: () => (before ? go('one', { name: before.name }) : go('form')) }, 'Cancel'),
+    el('button', { click: () => (before || at.given.of ? go('one', { name: before?.name ?? at.given.of }) : go('form')) }, 'Cancel'),
     el('button', { class: 'main', click: save }, 'Save')));
   fields.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.target.tagName === 'INPUT') save(); });
   return [
