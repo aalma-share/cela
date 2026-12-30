@@ -2,9 +2,9 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 0.16.3
 
-- **Ran here is whole and word for word**: of a Linux server it said in short what goes with the commands, with two notes of Cela's among them. Now it is all that the server was given, and there is no note in any type of connection.
+- **Ran here is whole and word for word, with no note of Cela's in it**, in every type of connection. Of a Linux server it said in short what goes with the commands, with two notes among them that were never sent; now it is all that the server was given. Jira's GET has all of its headers, and the look at whether a database answers with encryption is each call as it was made.
 
 ## 0.16.2
 
