@@ -32,9 +32,11 @@ _ATTACHED = re.compile(
     r"(\?[^\s\"'<>()#]{0,1000})?",
     re.IGNORECASE,
 )
-# An image that a text shows, in HTML or in Markdown. What it only links to is not one.
+_LINK = re.compile(r"\bhref\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)", re.IGNORECASE)
+# An image as a text usually shows it, in HTML and in Markdown: only to count those that
+# are kept elsewhere, since one written in any other way has its address all the same.
 _SHOWN = re.compile(
-    r"<img\b[^>]*|!\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\]\([^)\s]*", re.IGNORECASE
+    r"<img\b(?:\"[^\"]*\"|'[^']*'|[^>\"'])*|!\[[^\[\]\n]*\]\([^)\s]*", re.IGNORECASE
 )
 _ENDINGS = {".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".webp"}
 # What follows the dot of a name such as "error v1.2" may say nothing of what it is.
@@ -235,10 +237,11 @@ class _Look:
         return found
 
     def _shown_in(self, text: str, where: str) -> list[_Attached]:
-        """Returns the images that a text shows, and counts those kept elsewhere."""
-        shown = [list(self._in(one, where)) for one in _SHOWN.findall(text)]
-        self.elsewhere += shown.count([])
-        return [one for each in shown for one in each]
+        """Returns what a text may show, and counts the images kept elsewhere."""
+        shown = _SHOWN.findall(text)
+        self.elsewhere += sum(not any(self._in(one, where)) for one in shown)
+        # What it links to may be any file, and an image inside a link has its own tag.
+        return list(self._in(_LINK.sub("", text), where))
 
     def _in(self, text: str, where: str, name: str = "") -> Iterator[_Attached]:
         """Gives what a text points to that is attached in this organization."""

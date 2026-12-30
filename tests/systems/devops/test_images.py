@@ -162,6 +162,25 @@ class WhatComes(WithAWorkItem):
         self.assertIsNone(ended.why)
         self.assertEqual(len(self.came(ended)), 6)
 
+    def test_however_a_text_shows_it(self) -> None:
+        self.holds(PNG)
+        one = address(1)
+        for text in (
+            f"![one\ntwo]({one})",
+            f"![Capture \\[1.png]({one})",
+            f"![a[b[c]]]({one})",
+            f"![x][one]\n\n[one]: {one}",
+            f"![x]( {one} )",
+            f'<img alt="load > 5 s" src="{one}">',
+            f"x <a and ![y]({one})",
+            f"<IMG\nsrc={one}>",
+            f"<a href='{one}'><img src='{one}'/></a>",
+        ):
+            with self.subTest(text):
+                self.folder = self.folder.with_name(f"r-{abs(hash(text))}")
+                self.there_is({"System.Description": text})
+                self.assertEqual(len(self.came(self.bring())), 1)
+
 
 class WhatIsLeftOut(WithAWorkItem):
     def test_what_a_text_shows_from_elsewhere_is_said_and_a_link_is_not(self) -> None:
@@ -292,6 +311,7 @@ class WhatIsLeftOut(WithAWorkItem):
         for text in (
             *("https://" * 100_000, "https://a/" + "_apis/wit/" * 90_000),
             *("<img " * 200_000, "![" * 400_000, "![a](" * 200_000, "![a[b]" * 200_000),
+            *("<img \"'" * 200_000, "<img '" * 200_000 + '"', "href='" * 200_000 + '"'),
         ):
             self.assertEqual(list(look._shown_in(text, "x")), [])
         self.assertLess(time.monotonic() - began, 10)
