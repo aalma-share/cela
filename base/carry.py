@@ -170,7 +170,7 @@ class _Carrying:
         Raises:
             RefusedError: there was one, which may have been applied.
         """
-        for cut in settle(self.folders, connection.name):
+        for cut in settle(self.folders, connection.name, self.request.id):
             if cut.outcome == "may have been applied":
                 raise RefusedError(
                     f"{cut}. So this one did not run: look at what that one had done,"

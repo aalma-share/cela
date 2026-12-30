@@ -148,6 +148,7 @@ class ItsOwnFile(WithOne):
             ("run", json.dumps([sys.executable, f"-f{planted}"]), "a whole path"),
             ("run", json.dumps([sys.executable, f"--file={planted}"]), "a whole path"),
             ("run", json.dumps([sys.executable, f"file={planted}"]), "a whole path"),
+            ("run", json.dumps([sys.executable, f"-Da.b={planted}"]), "a whole path"),
             ("files", '["not-there.py"]', "cannot be read"),
             ("files", '["sql"]', "cannot be read"),
             ("files", '["../../.env"]', "says that it holds a secret"),

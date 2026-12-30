@@ -25,7 +25,7 @@ _NAME = re.compile(r"--[a-z][a-z0-9-]*", re.ASCII)
 # The command `cela ask` takes these for itself.
 _OF_CELA = {"--file", "--seconds"}
 # What may go before a path in the same word: `-f/x`, `--file=/x`, `-i:/x`, `file=/x`.
-_FLAG = re.compile(r"-+[\w-]*[=:]?|[\w-]+=")
+_FLAG = re.compile(r"-+[\w.-]+[=:]|-\w|[\w.-]+=")
 
 
 class DefinitionError(Exception):

@@ -87,7 +87,7 @@ the command which shell it is of, and it ends with it. A harness that is itself 
 2. Having taken the lock of a dead one, which only one process can, it makes sure the process apart has ended, by the lock and the number that this one keeps, and stops it if not.
 3. If the activity has no `ended` for it, it writes it: as the kept answer says, if there is one; `interrupted` if nothing had started or it was a read; and `may have been
    applied` if it was a change. Nothing is ever run again by itself.
-4. It deletes the folder, and a command says on its error output which request it settled and how it ended, so the agent knows of its own that was cut. The folder of a change that may have been applied waits, though its ending is written, for whoever asks next for a change on that connection.
+4. It deletes the folder, and a command says on its error output which request it settled and how it ended, so the agent knows of its own that was cut. The folder of a change that may have been applied waits, though its ending is written, for whoever asks next for a change on that connection. One that cannot be deleted is marked as `told`, so that it is not said twice.
 
 **A change is not repeated by accident.** A request that is a change first settles the dead ones of its own connection, those under a minute old among them if they have `received`. If one of them was a change that
 may have been applied, the new one does not run: it says so, and the agent looks before it asks again.

@@ -79,6 +79,7 @@ Replaced by 13.
 
 ## 14. What takes several steps and writes is a script that the owner approved, by its fingerprint
 
+- **What is approved**: its files, its program, and the server and the database that it works with. A script that was read for a test database is not to run on production because its connection was edited.
 - **Why**: the owner can read a script once, and Cela can prove that it is still the same. To read SQL of many statements and tell what each one writes would be large, and in doubt it would refuse.
 - **Accepted**: it runs with the owner's permissions, and Cela does not see what it does inside.
 - **Rejected**: temporary tables and several statements in the read check; a procedure in the database for each one, which has to be deployed to production.

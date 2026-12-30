@@ -127,12 +127,15 @@ def _there(folders: Folders) -> list[Run]:
         return []
 
 
-def settle(folders: Folders, of: str | None = None) -> list[Cut]:
+def settle(
+    folders: Folders, of: str | None = None, but: str | None = None
+) -> list[Cut]:
     """Ends what was cut: stops what it left running, and writes how it ended.
 
     Args:
         folders: this machine's `cela` folder.
         of: a connection, to look only at what was asked of it, however young.
+        but: the request that looks, whose lock is its own.
 
     Returns:
         Each one that had no ending, and with `of` also each one that may have been
@@ -144,7 +147,7 @@ def settle(folders: Folders, of: str | None = None) -> list[Cut]:
     said, ends = [], time.monotonic() + _SETTLE_SECONDS
     for run in _there(folders):
         asked = id_time(run.id)
-        if asked is None:
+        if asked is None or run.id == but:
             continue
         if of is not None:
             # One with a line of its own was made whole, so it is not one being made.
