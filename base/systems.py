@@ -51,6 +51,7 @@ class Field:
         optional: whether it may be left out.
         choices: the only values it takes, when they are few. The first is what one left
             out is.
+        of: in one that names another connection, the type that this one has to be.
     """
 
     key: str
@@ -61,6 +62,7 @@ class Field:
     listed: bool = False
     optional: bool = False
     choices: tuple[str, ...] = ()
+    of: str = ""
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,9 @@ class System:
         takes: how to read in the page what is written after each command.
         driver: the folder of the type that brings its driver, when it needs one.
         password: what its login's password is called there.
+        approves: whether the owner approves in the page what a connection runs, which
+            is what allows its exceptions. Its `check` then has `approved` and `terms`,
+            and what was approved is in its settings, as `approved`.
     """
 
     id: str
@@ -107,6 +112,7 @@ class System:
     driver: str = ""
     password: str = "password"
     file: str = "text"
+    approves: bool = False
 
     def check(self) -> ModuleType:
         """Returns the code that decides for this type."""
@@ -120,6 +126,16 @@ class System:
         """Returns whose password a connection needs, and its user, or None."""
         login = getattr(self.check(), "login", None)
         return login(settings) if login else None
+
+    def terms(self, settings: dict[str, Any]) -> tuple[str, int]:
+        """Returns how a connection is asked, and the most seconds a request may take.
+
+        Raises:
+            RefusedError: what it runs is not what the owner approved.
+        """
+        if self.approves:
+            return self.check().terms(settings)
+        return self.usage, self.seconds
 
     def icon(self) -> Path:
         return FOLDER / self.id / "icon.svg"

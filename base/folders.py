@@ -64,6 +64,11 @@ class Folders:
         return self.temp / "looked"
 
     @property
+    def alone(self) -> Path:
+        """The lock of each thing that runs once at a time, such as a runbook."""
+        return self.temp / "alone"
+
+    @property
     def logs(self) -> Path:
         return self.root / "logs"
 

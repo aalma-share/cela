@@ -2,6 +2,10 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## Next
+
+- **Runbook, a new type of connection**: a script of yours that the agent may start, for what takes several steps or writes, which no read can do. A small file beside the script says what it runs, its files, its options and its time. You read all of it in the page and press **Approve**, and it runs only while every one of those files is as you approved it. The agent gives only the options that it has, with values that fit. It works with one of your Azure SQL connections, which goes on only reading for all the rest, and signs in with your own `az login`. The activity has the exact command, what it printed and how it ended, but not what it did inside.
+
 ## 0.18.0
 
 - **Charts, in Activity**: how many requests there were each day and how they ended, why Cela refused and why something failed, which types and which connections are asked the most, and how long each one takes, against the days before. A click on a type, a connection or a reason shows its requests. They are drawn from what was already written, so those of before are in them too. They count what the agent asked of a system, and neither your tests nor `cela list`.

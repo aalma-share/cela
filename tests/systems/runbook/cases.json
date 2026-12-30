@@ -1,0 +1,23 @@
+{
+ "let through": {
+  "nothing: the script says what it needs": [],
+  "one value": ["--feeds", "orders"],
+  "as many as it takes": ["--feeds", "orders", "returns", "--from-date", "2026-01-31"],
+  "one with no value": ["--dry-run", "--feeds", "returns"]
+ },
+ "refused": {
+  "an option of nobody": [["--output-dir", "x"], "--output-dir is not one of its options"],
+  "a value with its option": [["--feeds=orders"], "--feeds=orders is not one of its options"],
+  "a word before any option": [["orders"], "orders is of no option"],
+  "a value that only begins well": [["--feeds", "orders;DROP"], "is not what --feeds takes"],
+  "a value with another line": [["--from-date", "2026-01-31\n"], "is not what --from-date takes"],
+  "digits of another alphabet": [["--from-date", "٢٠٢٦-01-31"], "is not what --from-date takes"],
+  "an empty value": [["--feeds", ""], "is not what --feeds takes"],
+  "a short option": [["--feeds", "-x"], "is not what --feeds takes"],
+  "one value too many": [["--feeds", "orders", "returns", "orders"], "takes 2 at most"],
+  "two where it takes one": [["--from-date", "2026-01-31", "2026-02-01"], "takes 1 at most"],
+  "an option twice": [["--feeds", "orders", "--feeds", "returns"], "--feeds is there twice"],
+  "an option without its value": [["--feeds"], "--feeds has no value"],
+  "a value for one that takes none": [["--dry-run", "yes"], "--dry-run takes no value"]
+ }
+}

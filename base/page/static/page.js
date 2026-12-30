@@ -28,6 +28,8 @@ const closed = new Set();
 // of them that the owner opened, and what they look for among them.
 const commands = {};
 const fetched = new Set();
+// What each runbook is, as its files were when they were last asked for.
+const runbooks = {};
 const opened = new Set();
 let looked = '';
 let notice = '';
@@ -38,7 +40,7 @@ const found = (name) => state.connections.find((each) => each.name === name);
 const lost = (connection) => typeOf(connection).environment && !connection.environment;
 // The driver that a connection's type is reached with, when it is not installed here.
 const lacks = (type) => state.drivers.find((each) => each.id === type.driver && !each.installed);
-const toLookAt = (connection) => lost(connection) || Boolean(lacks(typeOf(connection))) || (connection.tested !== null && connection.tested !== 'done');
+const toLookAt = (connection) => lost(connection) || Boolean(connection.unapproved) || Boolean(lacks(typeOf(connection))) || (connection.tested !== null && connection.tested !== 'done');
 
 function go(view, more = {}, message = null) {
   // Who leaves a look does not want it any more. The next one waits until it has ended.
@@ -177,7 +179,7 @@ function group(type, own) {
   return [
     el('div', { class: `r gr ${open ? 'open' : ''}` },
       el('button', { class: 'nm', 'aria-expanded': String(Boolean(open)), click: turn }, sign('open', 'ch'), picture(type.id), el('b', {}, type.name), el('small', {}, own.length)),
-      el('span'), el('span'), changing ? chip('warn', 'chg', `${changing} with exceptions`) : el('span', { class: 'off' }, 'Only reads'),
+      el('span'), el('span'), changing ? chip('warn', 'chg', `${changing} with exceptions`) : el('span', { class: 'off' }, type.approves ? 'Nothing yet' : 'Only reads'),
       el('span', {}, look ? chip('bad', 'bad', `${look} to look at`) : el('small', {}, `${tested} of ${own.length} tested`))),
     ...(open ? own.map(row) : []),
   ];
@@ -194,12 +196,13 @@ function badge(connection) {
 
 const changes = (connection) => (connection.allow.length
   ? chip('warn', 'chg', connection.allow.join(', '))
-  : el('span', { class: 'off' }, 'Only reads'));
+  : el('span', { class: 'off' }, typeOf(connection).approves ? 'Nothing yet' : 'Only reads'));
 
 function condition(connection) {
   if (connection.paused) return chip('off', 'off', 'Paused');
   if (lost(connection)) return chip('bad', 'bad', 'No environment');
   if (lacks(typeOf(connection))) return chip('bad', 'bad', 'No driver');
+  if (connection.unapproved) return chip('bad', 'bad', 'Not approved');
   if (connection.tested === null) return chip('off', 'off', 'Not tested');
   return connection.tested === 'done' ? chip('OK', 'ok', 'OK') : chip('bad', 'bad', 'Failed');
 }
@@ -238,7 +241,7 @@ function one() {
     el('div', { class: 'head' },
       el('div', { class: 'who' }, picture(type.id, 'big'), el('div', {}, el('h1', {}, connection.name), el('p', {}, badge(connection), ' ', type.name))),
       el('div', { class: 'acts' },
-        el('button', { class: 'main', id: 'test', disabled: connection.paused || testing !== null || Boolean(lacks(type)), click: () => test(connection) }, testing === connection.name ? 'Testing…' : 'Test'),
+        el('button', { class: 'main', id: 'test', disabled: connection.paused || Boolean(connection.unapproved) || testing !== null || Boolean(lacks(type)), click: () => test(connection) }, testing === connection.name ? 'Testing…' : 'Test'),
         connection.password && el('button', { click: () => signIn(connection) }, connection.password === 'token' ? 'Token…' : 'Password…'),
         el('button', { click: () => go('form', { type: type.id, name: connection.name }) }, 'Edit'),
         el('button', { click: () => duplicate(connection) }, 'Duplicate'),
@@ -247,16 +250,17 @@ function one() {
     message(says), mistakes(),
     lost(connection) && el('div', { class: 'msg w', role: 'status' }, el('b', {}, 'It has no environment, so it cannot be used.'), 'Every request to it is refused until you give it one in Edit.'),
     lacks(type) && missing(lacks(type)),
+    type.approves && approval(connection),
     el('div', { class: 'strip' },
       el('div', {}, el('small', {}, 'State'), condition(connection)),
       el('div', {}, el('small', {}, 'Last worked'), when(connection.worked)),
       connection.why && el('div', {}, el('small', {}, 'Last test'), capital(connection.why))),
     el('div', { class: 'two' },
       el('div', {}, el('h2', {}, 'What the agent can do here'), el('div', { class: 'secs' },
-        part('may', 'ok', 'Reads', 'Always on', reads(type)),
+        part('may', 'ok', type.approves ? 'Brings' : 'Reads', 'Always on', reads(type)),
         part('chg', 'chg', 'Exceptions', 'What it may change', connection.allow.length
           ? el('div', { class: 'chips' }, connection.allow.map((name) => el('span', {}, el('b', {}, name), `: ${type.exceptions[name]}`)))
-          : el('span', {}, Object.keys(type.exceptions).length ? 'None: it cannot change anything.' : 'There is nothing to change here.')),
+          : el('span', {}, type.approves ? 'None: it runs nothing until you approve it.' : Object.keys(type.exceptions).length ? 'None: it cannot change anything.' : 'There is nothing to change here.')),
         part('no', 'no', 'Never', 'With any exception', el('ul', {}, [...NEVER, ...type.never].map((text) => el('li', {}, text)))))),
       el('div', {},
         el('section', { class: 'pan' }, el('h2', {}, 'Details'), facts([
@@ -268,6 +272,60 @@ function one() {
         el('section', { class: 'pan file' }, el('h2', {}, `${type.id}.toml `, el('small', {}, 'How it is saved. Never a password')), el('pre', {}, coloured(connection.file))))),
   ];
 }
+
+// What a runbook is, for the owner to read it whole and approve it.
+function approval(connection) {
+  const { name } = connection;
+  const runs = runbooks[name];
+  // Asked for each time that the connection is opened or changed.
+  if (at.runs !== connection.file) {
+    at.runs = connection.file;
+    askRunbook(name);
+  }
+  if (!runs) return el('p', { class: 'hint', role: 'status' }, 'Reading its files…');
+  if (runs.why) return el('div', { class: 'msg b', role: 'status' }, el('b', {}, `${capital(runs.why)}.`), 'It cannot run until that is put right.');
+  return [
+    !runs.approved && el('div', { class: 'msg w', role: 'status' },
+      el('div', { class: 'head' }, el('b', {}, connection.settings.approved ? 'It is not as you approved it, so it does not run.' : 'You have not approved it yet, so it does not run.'),
+        el('button', { class: 'main', click: () => approve(connection, runs) }, 'Approve')),
+      'Read what it runs first. It runs with your own permissions, and may change whatever they let it. Once approved, it runs only while each of these files is as it is now. The program that starts it is looked at too, but not what is installed with it, such as the packages of Python.'),
+    el('section', { class: 'pan', id: 'runbook' }, el('h2', {}, 'What it runs ', el('small', {}, runs.approved ? 'As you approved it' : 'Not approved')),
+      facts([
+        ['Command', el('code', {}, runs.command)],
+        ['In', el('code', {}, runs.folder)],
+        ['Options', runs.options.length ? runs.options.map((option) => el('div', {}, el('code', {}, option))) : 'None'],
+        ['May take', `${runs.seconds} seconds`],
+      ]),
+      runs.files.map((file) => el('details', { open: opened.has(`${name} ${file.name}`), toggle: (event) => (event.target.open ? opened.add(`${name} ${file.name}`) : opened.delete(`${name} ${file.name}`)) },
+        el('summary', {}, el('code', {}, file.name), ' ', el('small', {}, `${file.text.trimEnd().split('\n').length} lines`)), el('pre', {}, file.text)))),
+  ];
+}
+
+async function askRunbook(name) {
+  try {
+    runbooks[name] = await get(`runbook?name=${encodeURIComponent(name)}`);
+    // Nothing tells the page that a file out of Cela changed.
+    state = await get('state');
+  } catch (failure) {
+    runbooks[name] = { why: failure.message };
+  }
+  if (at.view === 'one' && at.name === name) draw();
+}
+
+const approve = (connection, { fingerprint }) => act(async () => {
+  const again = async () => {
+    state = await get('state');
+    await askRunbook(connection.name);
+  };
+  try {
+    await post('approve', { was: connection.name, fingerprint, mark: state.marks[connection.type] });
+  } catch (failure) {
+    await again();
+    throw failure;
+  }
+  await again();
+  go('one', { name: connection.name }, { text: 'Approved: it runs from the next request, while its files are as they are now. Now test it, which runs nothing of it.' });
+});
 
 // What every connection of a type reads. With commands, each line opens to its own.
 function reads(type) {
@@ -464,19 +522,21 @@ function form() {
     field('name', 'Name', name, `${type.id}-check`, 'What the agent calls it.'),
     type.environment && choice('environment', 'Environment', before?.environment, [['', 'Choose one'], ...state.environments.map((name) => [name, name.toUpperCase()])], 'Left empty, the agent cannot use it.'),
     field('about', 'What is in it', about, 'Orders, invoices and the load log', 'The agent reads it to choose the right one.'),
-    asks.map((each) => (each.choices.length
+    asks.map((each) => (each.of
+      ? choice(each.key, each.label, settings?.[each.key], [['', 'Choose one'], ...state.connections.filter((one) => one.type === each.of).map((one) => [one.name, one.name])], each.help)
+      : each.choices.length
       ? choice(each.key, each.label, settings?.[each.key], each.choices.map((one, place) => [place ? one : '', one]), each.help)
       : field(each.key, each.label, [settings?.[each.key]].flat().join(', '), each.example, each.help))));
   const ticks = Object.entries(type.exceptions).map(([name, does]) =>
     el('label', { class: 'may' }, el('input', { type: 'checkbox', value: name, checked: (before?.allow ?? []).includes(name) }), el('span', {}, el('b', {}, name), `: ${does}`)));
-  if (ticks.length) fields.append(el('fieldset', {}, el('legend', {}, 'What it may change'), ticks));
+  if (ticks.length && !type.approves) fields.append(el('fieldset', {}, el('legend', {}, 'What it may change'), ticks));
   const save = () => act(async () => {
     const given = Object.fromEntries([...fields.querySelectorAll('[name]')].map((input) => [input.name, input.value]));
     const allow = [...fields.querySelectorAll('.may input:checked')].map((input) => input.value);
     const made = await post('save', { ...given, allow, type: type.id, was: before?.name ?? null, mark });
     state = await get('state');
     const it = found(made.name);
-    go('one', { name: made.name }, { text: `Saved in ${type.id}.toml.${it?.allow.length ? '' : ' It only reads.'} Now test it.` });
+    go('one', { name: made.name }, { text: `Saved in ${type.id}.toml.${it?.allow.length || type.approves ? '' : ' It only reads.'} ${it?.unapproved ? 'Now read what it runs, and approve it.' : 'Now test it.'}` });
   });
   fields.append(el('div', { class: 'acts' },
     el('button', { click: () => (before || at.given.of ? go('one', { name: before?.name ?? at.given.of }) : go('form')) }, 'Cancel'),

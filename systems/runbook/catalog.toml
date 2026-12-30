@@ -1,0 +1,32 @@
+# What the page shows of this type, and what `cela list` says of it. check.py decides.
+name = "Runbook"
+group = "Work"
+about = "A script that you looked at and approved, with a connection of Azure SQL"
+environment = false
+usage = "<its options>"
+seconds = 3600
+file = "words"
+approves = true
+reads = ["What the script prints, which is its answer"]
+never = [
+  "Run a script that is not, to the last letter, the one that you approved",
+  "Take an option that the runbook does not have, or a value that does not fit it",
+  "Run the same runbook twice at the same time",
+]
+
+[exceptions]
+RUN = "the script that you approved, with your own permissions. Cela sees what it prints, and not what it does inside"
+
+[[field]]
+key = "file"
+label = "Its file"
+example = 'C:\repos\etl\rebuild-feed\runbook.toml'
+help = "The whole path of its .toml, which says what it runs, its files, its options and how long it may take. Cela runs nothing of it until you approve it."
+
+[[field]]
+key = "uses"
+label = "Works with"
+of = "azuresql"
+listed = true
+example = "dw-prod"
+help = "The connection whose server and database the script is given. That connection goes on only reading for all the rest."

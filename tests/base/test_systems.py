@@ -55,7 +55,7 @@ class EveryType(unittest.TestCase):
             list(REAL),
             [
                 *("azure", "azuresql", "db2", "devops", "ibmi", "jira", "linux"),
-                *("mongodb", "oracle", "postgresql", "sqlserver"),
+                *("mongodb", "oracle", "postgresql", "runbook", "sqlserver"),
             ],
         )
         for kind, system in REAL.items():

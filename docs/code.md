@@ -49,6 +49,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `systems/postgresql/` | PostgreSQL: how its texts are written, its words, the sign-in and the run |
 | `systems/ibmi/` | IBM i: its words, its driver of Java with the Java that it runs on, the sign-in and the run |
 | `systems/mongodb/` | MongoDB: the commands with what each takes and the stages of an aggregate (`reads.toml`, `left-out.toml`), the check of a command in JSON, the sign-in and the run. It takes from `systems/sql/` what is not of SQL: how a request is read, the address, the password, and how much fits in an answer |
+| `systems/runbook/` | A runbook: what its file says and its fingerprint (`definition.py`), whether it is the one approved and what it is asked with (`check.py`), and the run of its copy (`run.py`) |
 | `systems/jira/` | Jira: what may be asked (`check.py`), the interfaces that only read (`addresses.py`), and the request, always a GET (`run.py`) |
 | `systems/linux/` | A Linux server by SSH: how the agent's line is read (`line.py`), the commands and what each takes (`commands.py`, `reads.toml`), the names of the files that are not read (`secret_names.py`), the check, what the server's shell is given (`script.py`), the connection (`ssh.py`) and the run. `on_the_server/` is what finds and reads the Airflow there: Cela never imports it |
 

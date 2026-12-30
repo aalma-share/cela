@@ -212,7 +212,7 @@ class TheWholeCommand(Machine):
         (self.here.running / number).mkdir(parents=True)
         with self.all_are_old():
             [said] = settle(self.here)
-        self.assertIn("may have been applied", said)
+        self.assertIn("may have been applied", str(said))
 
     def test_one_alive_is_left_alone(self) -> None:
         process = self.start("ask", "web-check", "slow.example.com")

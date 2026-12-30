@@ -17,7 +17,7 @@ The **owner** is the person who works on that machine: they install Cela, add th
   - The agent asks with one command, on the same machine, and the answer is what the command prints. It works from any harness that can run a
     command (Claude Code, the agents of VS Code, others later) and from a script.
   - The agent asks which connections there are. One the owner adds needs no other change.
-  - Every connection only reads. What changes something is an exception the owner adds to that one connection. In doubt, refuse. A password, a
+  - Every connection only reads. What changes something is an exception the owner adds to that one connection, or a script that they read and approved, a runbook. In doubt, refuse. A password, a
     token or a key is never handed over, exception or not.
   - A read of a database brings up to 5,000 rows.
   - A local page adds, changes, tests and pauses the connections, and is the monitor of what is asked.
@@ -25,7 +25,7 @@ The **owner** is the person who works on that machine: they install Cela, add th
   - No agent's or model's name is sent to a system.
   - One line in a terminal installs it from a public repository, with no key and no account.
 - **Timing**: several requests at the same time. A request ends within 100
-  seconds unless it asks for longer, up to 5 minutes.
+  seconds unless it asks for longer, up to 5 minutes. A runbook has the time that the owner approved, up to an hour.
 - **Where it runs**: Windows, with no administrator, and Python 3.12 to 3.14.
 - **Constraints**: one maintainer, who has to be able to read and fix all of it. Plain Python, no framework.
 - **Blocking harms**: (1) Cela runs a change that no exception allows; (2) Cela gives a password, a token or a key to the agent; (3) something
@@ -76,7 +76,7 @@ rows were asked for, which the answer says.
 lock, in a file of its own, is held for each line written there and waited for up to 10 seconds. A step that cannot be written down stops the request before the next one: nothing runs.
 
 **When it takes long.** Harnesses cut a command: Claude Code after 2 minutes, if it is not told otherwise. So Cela ends a request by itself 100 seconds after the command began, all included, and says so:
-"ask again with `--seconds 300`, and give the command that long in your terminal". `--seconds` never goes over the type's own limit, 300 at most. A standard input that nobody closes is waited for 30 seconds. The process apart is stopped 2 seconds before the time is over, and
+"ask again with `--seconds 300`, and give the command that long in your terminal". `--seconds` never goes over the type's own limit, 300 at most, but for a runbook, which has the time that was approved with it and takes all of it if it is not told less. A standard input that nobody closes is waited for 30 seconds. The process apart is stopped 2 seconds before the time is over, and
 each type sets on the server a little less still, so it is the server that stops and says so.
 
 **When it is cut halfway.** Between the command and the process apart there is a small one that does only this: when the command is gone, its input closes and it stops the process apart with all that it started, the Azure CLI
@@ -89,7 +89,7 @@ the command which shell it is of, and it ends with it. A harness that is itself 
    applied` if it was a change. Nothing is ever run again by itself.
 4. It deletes the folder, and a command says on its error output which request it settled and how it ended, so the agent knows of its own that was cut.
 
-**A change is not repeated by accident** (from milestone 3). A request that is a change settles the dead ones first, those under a minute old among them if they have `received`. If one of them was a change on the same connection that
+**A change is not repeated by accident.** A request that is a change settles the dead ones first, those under a minute old among them if they have `received`. If one of them was a change on the same connection that
 may have been applied, the new one does not run: it says so, and the agent looks before it asks again.
 
 ### How much an answer has
@@ -181,7 +181,8 @@ Each one is used before the next. What is built is proven first on a test machin
 | 1 | **Every type reads**, with one command, the page, the drivers and the install line | On the test machine, from PowerShell 5.1 and 7, from Git Bash and from an agent: a read comes back and what writes is refused; what is asked arrives exactly as written; 20 at once give 20 answers, each with one ending; one that is cut leaves no process and one ending; one line installs it on a clean account and updates it, and one that fails leaves the version in use; `config` and `logs` stay as they were | done |
 | 2 | **Published, and proven for real**, one type at a time | The line installs it on a real machine; each type has a real week, with its reads and one refusal; the week adds up; and what [backlog.md](backlog.md#to-be-proven-on-a-real-system) leaves to be proven of it is answered | todo |
 | 3 | **The first exceptions**, on SQL Server and Azure SQL in dev: INSERT, UPDATE, DELETE, a named EXEC | One allowed changes exactly its rows, and on another connection it is refused; every case of the four shapes holds; one that was cut is not run again before the agent is told; the command cut at each point, from each harness, leaves the change whole or undone and says which, or says `may have been applied` | todo |
-| 4 | **Snowflake** | Its reads and one refusal on the real system | todo |
+| 4 | **Runbooks**: a script that the owner approved, with a connection of Azure SQL | One runs to its end on the test machine and its answer comes back; with any file changed, or an option that it does not have, nothing runs; one that is stopped or cut leaves no process and is not run again before the agent is told; the owner's own one leaves the same file by Cela as without it | awaiting OK |
+| 5 | **Snowflake** | Its reads and one refusal on the real system | todo |
 
 ## Risks and open questions
 

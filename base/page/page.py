@@ -23,10 +23,11 @@ from base.config import (
     ConfigError,
     Connection,
     Connections,
+    full_settings,
     read_app,
     read_connections,
 )
-from base.errors import CelaError
+from base.errors import CelaError, RefusedError
 from base.folders import Folders
 from base.listing import searched, unusable
 from base.lock import hold
@@ -40,6 +41,8 @@ from base.text import safe
 DAYS = ("1", "7", "30", "0")
 # How long what is told to stop may take, before the owner is told what runs.
 _STOP_SECONDS = 15
+# How long a test may take, whatever a request of its type may.
+_TEST_SECONDS = 300
 
 
 class PageError(CelaError):
@@ -79,10 +82,12 @@ class Page:
             "charts": self.charts,
             "request": self.request,
             "commands": self.commands,
+            "runbook": self.runbook,
         }
         self.does = {
             "save": self.save,
             "pause": self.pause,
+            "approve": self.approve,
             "test": self.test,
             "find": self.find,
             "stop": self.stop,
@@ -188,6 +193,30 @@ class Page:
             raise PageError("there is no type of system with that name")
         return system.commands
 
+    def runbook(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Returns all that a connection runs, for the owner to read and approve."""
+        connection = self._found(given.get("name"))
+        return self._what_it_runs(connection)
+
+    def approve(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Lets a connection run what the page showed, and only that."""
+        before = self._found(given.get("was"))
+        runs = self._what_it_runs(before)["fingerprint"]
+        if runs is None or runs != given.get("fingerprint"):
+            raise PageError(
+                "one of its files changed since the page showed them, so nothing was"
+                " approved: look at them as they are now"
+            )
+        allows = {"allow": list(systems()[before.type].exceptions), "approved": runs}
+        value = config_edit.written(before) | allows
+        return self._saved(before.type, before.name, value, given)
+
+    def _what_it_runs(self, connection: Connection) -> dict[str, Any]:
+        system = systems()[connection.type]
+        if not system.approves:
+            raise PageError(f"{connection.name} runs nothing that is approved")
+        return system.check().shown(connection.settings)
+
     def sign_in(self, given: dict[str, Any]) -> dict[str, Any]:
         """Opens a terminal where the owner types a connection's password, once."""
         return self._in_a_terminal("sign-in", self._found(given.get("was")).name)
@@ -228,7 +257,15 @@ class Page:
         before = self._found(was) if was is not None else None
         if before is not None:
             value["paused"] = before.paused
-        if system.exceptions:
+        if system.approves:
+            # What was approved is of these settings, and of no others.
+            same = before and all(
+                before.settings[x.key] == value[x.key] for x in system.fields
+            )
+            if same:
+                value["allow"] = list(before.allow)
+                value["approved"] = before.settings["approved"] or ""
+        elif system.exceptions:
             ticked = given.get("allow")
             if not isinstance(ticked, list):
                 raise PageError("it does not say its exceptions")
@@ -252,23 +289,25 @@ class Page:
             made = config_edit.save(self.folders, kind, was, value, mark)
         return {"name": made.name}
 
-    def _found(self, name: object) -> Connection:
-        connection = read_connections(self.folders).found.get(str(name))
+    def _found(self, name: object, there: Connections | None = None) -> Connection:
+        connection = (there or read_connections(self.folders)).found.get(str(name))
         if connection is None:
             raise PageError("that connection is not in its file any more: look again")
         return connection
 
     def test(self, given: dict[str, Any]) -> dict[str, Any]:
         """Runs the one fixed read of a connection's type, written down first."""
-        connection = self._found(given.get("was"))
-        if why := unusable(self.folders, connection):
+        connections = read_connections(self.folders)
+        connection = self._found(given.get("was"), connections)
+        if why := unusable(self.folders, connection, connections):
             raise PageError(f"{connection.name} cannot be tested: {why}")
         # What was tested goes with it: changed since, it counts as not tested.
         settings = connection.settings
         of = {"connection": connection.name}
         system = systems()[connection.type]
+        whole = full_settings(connection, connections.found)
         with self._alone():
-            outcome = self._run(system, "test", [settings], of, settings=settings)
+            outcome = self._run(system, "test", [whole], of, settings=settings)
         return {
             "outcome": outcome.outcome,
             "why": safe(outcome.why) if outcome.why else outcome.why,
@@ -373,16 +412,18 @@ class Page:
         driver = system.library() if do != "find" else None
         python = driver.python(self.folders) if driver else None
 
+        seconds = min(system.seconds, _TEST_SECONDS)
+
         def read(run: Run, started: Callable[[], None]) -> Outcome:
             try:
-                ends = time.monotonic() + system.seconds
+                ends = time.monotonic() + seconds
                 outcome = apart.run(run, task, ends, started, python, self._stop)
             except (apart.CrashedError, OSError) as exc:
                 return Outcome("failed", str(exc))
             if outcome is None and self._stop.is_set():
                 return Outcome("interrupted", "the owner stopped it")
             if outcome is None:
-                why = f"it did not end in {system.seconds} seconds, so it was stopped"
+                why = f"it did not end in {seconds} seconds, so it was stopped"
                 return Outcome("failed", why)
             return outcome
 
@@ -455,6 +496,7 @@ def _type(system: System) -> dict[str, Any]:
         "adds": system.adds,
         "takes": system.takes,
         "driver": system.driver or None,
+        "approves": system.approves,
         "fields": [vars(field) for field in system.fields],
     }
 
@@ -479,7 +521,17 @@ def _connection(
         "tested": test["outcome"] if tested else None,
         "why": safe(test["why"]) if tested and test["why"] else None,
         "worked": worked,
+        "unapproved": _unapproved(system, connection),
     }
+
+
+def _unapproved(system: System, connection: Connection) -> str | None:
+    """Returns why what a connection runs is not approved, or None when it is."""
+    try:
+        system.terms(connection.settings)
+    except RefusedError as exc:
+        return safe(str(exc))
+    return None
 
 
 def _stamps(folder: Path, *patterns: str) -> tuple:

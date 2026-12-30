@@ -8,13 +8,18 @@ from typing import Any
 
 from base import apart, files, integrity
 from base.activity import Activity, ActivityError, answer_file
-from base.config import Connection, Connections, read_connections
+from base.config import (
+    Connection,
+    Connections,
+    full_settings,
+    read_connections,
+)
 from base.errors import RefusedError, unforeseen
 from base.folders import Folders
 from base.integrity import ChangedInstallError
 from base.listing import listing, unknown, unusable
 from base.request import Answer, Request, answer_bytes
-from base.running import Run, running
+from base.running import Run, running, settle
 from base.systems import Outcome, System, systems
 
 # How long a request has when it does not say: less than the two minutes after which an
@@ -108,29 +113,38 @@ class _Carrying:
             return Outcome("done", text=text)
         if found is None:
             raise RefusedError(unknown(connections, str(self.request.connection)))
-        if why := unusable(self.folders, found):
+        if why := unusable(self.folders, found, connections):
             raise RefusedError(f"{found.name} cannot be used now: {why}")
-        return self._ask(found, systems()[found.type])
+        settings = full_settings(found, connections.found)
+        return self._ask(found, systems()[found.type], settings)
 
-    def _ask(self, connection: Connection, system: System) -> Outcome:
+    def _ask(
+        self, connection: Connection, system: System, settings: dict[str, Any]
+    ) -> Outcome:
         """Checks what is asked, writes down that it starts, and runs it.
 
         Raises:
             RefusedError: its type refuses it, or an action is not allowed here.
         """
         asked = _asked(self.request, system)
-        verdict = system.check().check(asked, connection.settings)
+        verdict = system.check().check(asked, settings)
+        _, most = system.terms(settings)
         for action in () if verdict == "read" else verdict:
             if action not in connection.allow:
                 raise RefusedError(
                     f"{connection.name} only reads but for its exceptions, and"
                     f" {action} is not one of them"
                 )
+        if verdict != "read":
+            self._look_for_one_that_was_cut(connection)
         task = {"type": system.id, "do": "run"}
-        images = {"images": str(self.folders.images / self.request.id)}
-        task["with"] = [asked | images, connection.settings, verdict]
+        places = {"images": str(self.folders.images / self.request.id)}
+        places["alone"] = str(self.folders.alone)
+        task["with"] = [asked | places, settings, verdict]
         driver = system.library()
-        seconds = min(self.request.seconds or SECONDS, system.seconds)
+        # What the owner approved to change things is not cut before its own time.
+        usual = most if system.approves else SECONDS
+        seconds = min(self.request.seconds or usual, most)
         try:
             outcome = apart.run(
                 self.run,
@@ -143,11 +157,24 @@ class _Carrying:
             return _unsure(str(exc), verdict)
         if outcome is None:
             why = f"it was still running after {seconds} seconds, so it was stopped"
-            return _unsure(f"{why}. {_more_time(seconds, system)}", verdict)
+            return _unsure(f"{why}. {_more_time(seconds, most)}", verdict)
         if outcome.late and outcome.why:
-            why = f"{outcome.why}. {_more_time(seconds, system)}"
+            why = f"{outcome.why}. {_more_time(seconds, most)}"
             return replace(outcome, why=why)
         return outcome
+
+    def _look_for_one_that_was_cut(self, connection: Connection) -> None:
+        """Settles the changes cut on a connection, so that none is made again blindly.
+
+        Raises:
+            RefusedError: there was one, which may have been applied.
+        """
+        for cut in settle(self.folders, connection.name):
+            if cut.outcome == "may have been applied":
+                raise RefusedError(
+                    f"{cut}. So this one did not run: look at what that one had done,"
+                    " and then ask again"
+                )
 
 
 def _unsure(why: str, verdict: str | list[str]) -> Outcome:
@@ -177,11 +204,11 @@ def _asked(request: Request, system: System) -> dict[str, Any]:
         raise RefusedError("a quote in the file does not end") from None
 
 
-def _more_time(seconds: int, system: System) -> str:
+def _more_time(seconds: int, most: int) -> str:
     """Returns what to do when the time of a request was not enough."""
-    if seconds >= system.seconds:
+    if seconds >= most:
         return f"{seconds} seconds is the most that a request may take there"
     return (
-        f"To give it longer, ask again with --seconds {system.seconds}, and give the"
+        f"To give it longer, ask again with --seconds {most}, and give the"
         " command that long in your terminal"
     )

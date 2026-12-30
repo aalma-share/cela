@@ -94,6 +94,8 @@ the page would take for a newer one.
 | connection | One system Cela reaches, with what it may do there | `[[connection]]` in `config/connections/<type>.toml` |
 | type | The kind of system a connection is: one config file and one way to reach it each | `sqlserver`, `azuresql`, `db2`… |
 | exception | An action that changes something, added by the owner to one connection | `allow`; `[exceptions]` in the type's `catalog.toml` |
+| runbook | A script that the owner read and approved, which may change things. It runs only while its files are as they were approved. What says which they are is its own file, `runbook.toml` | `systems/runbook/`, type `runbook` |
+| approve | What the owner does in the page to let a runbook run as it is now | `approved`, its fingerprint, in `config/connections/runbook.toml`; `approves` in the type's `catalog.toml` |
 | environment | dev, uat, pre or prod. In a type that has them, a connection without one cannot be used | `environment` |
 | request | What the agent asks, with its id | `request`, `id` |
 | answer | What the command prints for a request. A refusal is an answer too | `answer` |

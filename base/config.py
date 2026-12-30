@@ -5,7 +5,7 @@ Config comes only from here. Nothing the agent sends reaches it.
 
 import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -86,7 +86,8 @@ class Connection:
         type: the type of system, as in `systems/`.
         environment: dev, uat, pre or prod; None where it has none, or it is missing.
         allow: its exceptions.
-        settings: what its type asks for besides.
+        settings: what its type asks for besides. In a type whose owner approves what
+            runs, also what they approved.
     """
 
     name: str
@@ -151,7 +152,39 @@ def read_connections(folders: Folders) -> Connections:
         if file not in mistakes
         for name, connection in inside.items()
     }
-    return Connections(found, mistakes)
+    return Connections(_with_environments(found), mistakes)
+
+
+def _with_environments(found: dict[str, Connection]) -> dict[str, Connection]:
+    """Gives one that works with another the environment of that one."""
+    return {
+        name: replace(connection, environment=used.environment)
+        if (used := working_with(connection, found))
+        else connection
+        for name, connection in found.items()
+    }
+
+
+def working_with(
+    connection: Connection, found: dict[str, Connection]
+) -> Connection | None:
+    """Returns the connection that another one names in its settings, if it is there."""
+    for field in systems()[connection.type].fields:
+        used = found.get(connection.settings[field.key]) if field.of else None
+        if used and used.type == field.of:
+            return used
+    return None
+
+
+def full_settings(
+    connection: Connection, found: dict[str, Connection]
+) -> dict[str, Any]:
+    """Returns the settings to run with: for a connection's name, the settings of it."""
+    used = working_with(connection, found)
+    if used is None:
+        return connection.settings
+    [key] = (x.key for x in systems()[connection.type].fields if x.of)
+    return connection.settings | {key: used.settings}
 
 
 def connections_in(raw: dict[str, Any], kind: str) -> dict[str, Connection]:
@@ -194,6 +227,7 @@ def _connection(value: object, system: System) -> Connection:
     known = {"name", "purpose", "about", "allow", "paused"}
     known |= {field.key for field in system.fields}
     known |= {"environment"} if system.environment else set()
+    known |= {"approved"} if system.approves else set()
     if unknown := sorted(set(value) - known):
         raise ValueError(f"{unknown[0]} is not one of its keys")
     name, environment = value.get("name"), value.get("environment")
@@ -212,6 +246,10 @@ def _connection(value: object, system: System) -> Connection:
     if not isinstance(allow, list) or not all(x in system.exceptions for x in allow):
         raise ValueError("allow has an exception that this type does not offer")
     settings = {field.key: _setting(value, field) for field in system.fields}
+    if system.approves:
+        settings["approved"] = value.get("approved")
+        if settings["approved"] is not None and not _is_line(settings["approved"]):
+            raise ValueError("approved is what the page writes there, and nobody else")
     system.check().check_settings(settings)
     about = value.get("about")
     return Connection(

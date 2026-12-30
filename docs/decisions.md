@@ -76,3 +76,9 @@ Replaced by 13.
 
 - **Why**: one word to remember in the place of a line to look for. Installing and updating are still the same code, and the page does not have to put another version in its own place.
 - **Rejected**: that the command runs the install line itself. On the test machine Windows' antivirus stopped a PowerShell that a program had started with that line, as if it was an attack.
+
+## 14. What takes several steps and writes is a script that the owner approved, by its fingerprint
+
+- **Why**: the owner can read a script once, and Cela can prove that it is still the same. To read SQL of many statements and tell what each one writes would be large, and in doubt it would refuse.
+- **Accepted**: it runs with the owner's permissions, and Cela does not see what it does inside.
+- **Rejected**: temporary tables and several statements in the read check; a procedure in the database for each one, which has to be deployed to production.

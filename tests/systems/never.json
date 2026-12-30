@@ -188,6 +188,11 @@
    ["SELECT * FROM s.t FOR SHARE", "keeps a lock"]
   ]
  },
+ "runbook": {
+  "Run a script that is not, to the last letter, the one that you approved": ["tests.systems.runbook.test_check.WhatWasApproved.test_any_change_of_any_file_refuses_it"],
+  "Take an option that the runbook does not have, or a value that does not fit it": ["tests.systems.runbook.test_check.WhatItIsAskedWith.test_what_does_not_fit_is_refused"],
+  "Run the same runbook twice at the same time": ["tests.systems.runbook.test_run.ARun.test_it_runs_once_at_a_time"]
+ },
  "sqlserver": {
   "Change data or an object: no statement but a read, and nothing is ever saved": [
    ["DELETE FROM dbo.t WHERE id = 5", "only a SELECT"],

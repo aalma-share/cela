@@ -61,6 +61,19 @@ class Run:
         return self.folder / "files"
 
 
+@dataclass(frozen=True)
+class Cut:
+    """One request that was cut, once it has its ending."""
+
+    id: str
+    connection: str | None
+    outcome: str
+
+    def __str__(self) -> str:
+        of = f", on {self.connection}," if self.connection else ""
+        return f"{self.id}{of} was cut before it answered. It ended: {self.outcome}"
+
+
 @contextlib.contextmanager
 def running(folders: Folders, request_id: str) -> Iterator[Run]:
     """Gives a request its folder, and holds its lock until it has its ending.
@@ -103,14 +116,15 @@ def _there(folders: Folders) -> list[Run]:
         return []
 
 
-def settle(folders: Folders) -> list[str]:
+def settle(folders: Folders, of: str | None = None) -> list[Cut]:
     """Ends what was cut: stops what it left running, and writes how it ended.
 
     Args:
         folders: this machine's `cela` folder.
+        of: a connection, to look only at what was asked of it, however young.
 
     Returns:
-        What to say of each one that had no ending.
+        Each one that had no ending.
 
     Raises:
         ActivityError: an ending could not be written.
@@ -118,7 +132,14 @@ def settle(folders: Folders) -> list[str]:
     said, ends = [], time.monotonic() + _SETTLE_SECONDS
     for run in _there(folders):
         asked = id_time(run.id)
-        if asked is None or datetime.now(UTC) - asked < _YOUNG:
+        if asked is None:
+            continue
+        if of is not None:
+            # One with a line of its own was made whole, so it is not one being made.
+            record, _ = find_record(folders, run.id)
+            if not record.lines or record.lines[0].get("connection") != of:
+                continue
+        elif datetime.now(UTC) - asked < _YOUNG:
             continue
         try:
             lock = hold(run.lock, "")
@@ -127,8 +148,8 @@ def settle(folders: Folders) -> list[str]:
         with lock:
             if not _is_stopped(run, ends):
                 continue
-            if told := _end(folders, run.id):
-                said.append(told)
+            if cut := _end(folders, run.id):
+                said.append(cut)
         _delete(run)
     return said
 
@@ -150,8 +171,8 @@ def _is_stopped(run: Run, ends: float) -> bool:
         time.sleep(_LOOK_SECONDS)
 
 
-def _end(folders: Folders, request_id: str) -> str | None:
-    """Writes the ending of a request that has none, and returns what to say of it."""
+def _end(folders: Folders, request_id: str) -> Cut | None:
+    """Writes the ending of a request that has none, and returns how it was."""
     record, ending = find_record(folders, request_id)
     if not record.lines or record.line("ended"):
         # Nothing of it ran, or it was cut after its end.
@@ -165,8 +186,7 @@ def _end(folders: Folders, request_id: str) -> str | None:
         outcome=answer.outcome,
         why=answer.why,
     )
-    of = f", on {connection}," if connection else ""
-    return f"{request_id}{of} was cut before it answered. It ended: {answer.outcome}"
+    return Cut(request_id, connection, answer.outcome)
 
 
 def _kept(folders: Folders, request_id: str) -> Answer | None:

@@ -2,7 +2,7 @@
 
 What each type of system lets through and why. [connections.md](connections.md) says how each system is reached.
 
-**No type offers an exception yet: today every connection only reads.** What this page says of exceptions is the shape that they will have.
+**Today every connection only reads, but for a [runbook](#runbooks)**, a script that the owner read and approved. What this page says of the exceptions of the other types is the shape that they will have.
 
 ## The shape of a type
 
@@ -158,8 +158,38 @@ What goes to a database has no comment: some drivers run what is in one, and an 
 seen there. Oracle keeps its comments, since its hints go in them, and refuses one with such a name: refusing keeps what is shown equal to what ran. Programs introduce
 themselves with their library's own default, never as Cela and never as another program.
 
+## Runbooks
+
+A runbook is a script of the owner's that does what no read can: it makes and fills tables of its own, in several steps, and may write a file. Cela does not try to understand it. **The owner reads it whole in the page and approves it, and Cela runs that and
+nothing else**: the approval is the fingerprint of what they saw. It is a file beside the script, which anybody may write, since it is worth nothing until it is approved:
+
+```toml
+# rebuild-feed/runbook.toml
+run = ["../.venv/Scripts/python.exe", "rebuild.py"]   # the program, by its path, and what follows it
+files = ["rebuild.py", "sql/orders.sql", "../tools/token.py"]   # every file it uses, from this folder
+seconds = 900   # how long it may take, up to 3600
+
+[[option]]
+name = "--feeds"
+takes = "orders|returns"   # a regular expression that each value has to be, whole
+most = 2   # how many values. One, if it is not said
+
+[[option]]
+name = "--dry-run"   # with no takes, it has no value
+```
+
+- **What is approved is every file on that list, the list itself and the program that starts it**, to the last byte. With any of them changed nothing runs, and the page shows them again to be approved. What is installed with the program, such as the packages of Python, is not looked at.
+- **It runs from a copy with those files and no other**, made of the same bytes whose fingerprint was looked at. So one that changes in between has no effect, one that is missing from the list is missed at once, and one that somebody leaves beside the script is not found by it. What it writes beside itself goes with the copy: what has
+  to stay it writes elsewhere, by a whole path or from the home folder.
+- **The agent gives only the options on the list**, each once, with values that fit. Neither a batch file nor a script out of its files is run, nor a file whose name says that it holds a secret.
+- **It works with one connection of Azure SQL**, which the owner chooses, and is of its environment. Cela looks that the account signed in is that connection's and tells the script where to go: `CELA_SERVER`, `CELA_DATABASE` and `CELA_SUBSCRIPTION`, the one to ask for a token with. The script signs in by itself with the owner's `az login`. A
+  connection with a password is not offered, since the script would have to be given it. That connection goes on only reading, and while it is paused the runbook does not run.
+- **One at a time**, by whatever connection it is asked. It has its own time without asking for it, since one that is stopped leaves its work halfway. After one that was cut, the next does not run until the agent has been told.
+- What it prints is its answer. A token of Azure in it is hidden.
+
 ## What an exception does not protect from
 
+- An approved runbook does whatever its code does, with the owner's own permissions: Cela sees what it prints and how it ended, and nothing of what it did inside.
 - `WHERE 1=1` is a WHERE. An allowed UPDATE can change a whole table.
 - An allowed procedure does everything its code does, commits of its own included, and an allowed UPDATE fires the table's
   triggers.
