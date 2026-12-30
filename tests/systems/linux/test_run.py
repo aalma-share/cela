@@ -1,6 +1,7 @@
 """What a server brought comes back with how it went, and nothing half is whole."""
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -52,8 +53,22 @@ class WhatComesBack(WithAStandIn):
         self.assertEqual(
             (ended.outcome, ended.why, ended.text), ("done", None, "a\né\n")
         )
-        self.assertEqual(ended.ran[0]["command"], "ls -l -a /x")
         self.assertEqual(ended.ran[0]["exit"], 0)
+
+    def test_what_is_written_down_is_what_this_machine_ran(self) -> None:
+        self.says("a\n")
+        lines = self.ask("ls -la '/x y'; airflow dags why a_dag").ran[0]["command"]
+        began, *_, runs, ended = lines.splitlines()
+        started = json.loads((self.here / "asked.json").read_text(encoding="utf-8"))
+        whole = subprocess.list2cmdline(["ssh", *started])
+        self.assertEqual((began, ended), (f"{whole} <<'EOF'", "EOF"))
+        self.assertEqual(runs, "ls '-l' '-a' '/x y'; airflow why 'a_dag'")
+        self.assertIn("a program of Cela's own", lines)
+        # Each of them is in what the server was given.
+        given = (self.here / "script").read_text(encoding="utf-8").splitlines()
+        self.assertLessEqual(set(runs.split("; ")), set(given))
+        alone = self.ask("ls /x").ran[0]["command"]
+        self.assertNotIn("a program of Cela's own", alone)
 
     def test_nothing_is_said_to_be_nothing(self) -> None:
         self.says("", "{token} ended 0 1\n" + ALL)
@@ -220,10 +235,15 @@ class HowItIsReached(WithAStandIn):
                 ended = self.ask()
                 self.assertEqual((ended.outcome, ended.text), ("failed", None))
                 self.assertIn(why, ended.why)
+                [ran] = ended.ran
+                self.assertTrue(ran["command"].startswith("ssh -F none"))
+                self.assertEqual(ran["exit"], 255)
 
     def test_with_no_key_nothing_is_started(self) -> None:
         self.settings["key"] = str(self.here / "other")
-        self.assertIn("there is no file", self.ask().why)
+        ended = self.ask()
+        self.assertIn("there is no file", ended.why)
+        self.assertEqual(ended.ran, [])
         self.assertFalse((self.here / "asked.json").exists())
 
 

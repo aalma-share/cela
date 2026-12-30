@@ -2,6 +2,7 @@
 
 import json
 import re
+import shlex
 import unittest
 from pathlib import Path
 
@@ -15,6 +16,7 @@ SETTINGS = {
     "key": r"C:\Users\owner\keys\server.key",
 }
 CASES = json.loads(Path(__file__).with_name("cases.json").read_text(encoding="utf-8"))
+PLAIN = re.compile(r"[\w@%+=:,./~*?-]+")
 # What a value of each kind that is looked into can be.
 VALUES = {
     "AWK": "{print $1}",
@@ -34,7 +36,18 @@ def asked(*args: str) -> dict:
 
 
 def shown(text: str) -> str:
-    return check.shown(check.pipelines(asked(text)))
+    """Returns on one line how a line was read."""
+    said = ""
+    for pipeline in check.pipelines(asked(text)):
+        commands = []
+        for command in pipeline.commands:
+            words = [getattr(x, "text", x) for x in command.words]
+            quoted = [x if PLAIN.fullmatch(x) else shlex.quote(x) for x in words]
+            errors = [command.errors] if command.errors else []
+            commands.append(" ".join([command.name, *quoted, *errors]))
+        before = f"{' ' * (pipeline.after != ';')}{pipeline.after} " if said else ""
+        said += before + " | ".join(commands)
+    return said
 
 
 def operands(takes: Takes, given: str) -> list[str]:

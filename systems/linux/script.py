@@ -109,15 +109,36 @@ def script(pipelines: list[Pipeline], token: str, most: int) -> bytes:
     return ("\n".join(lines) + "\n").encode("utf-8", "surrogatepass")
 
 
+def sent(pipelines: list[Pipeline]) -> str:
+    """Returns the commands as the server is given them, for the activity.
+
+    What goes with them is the same each time, so it is only named.
+    """
+    names = [command.name for x in pipelines for command in x.commands]
+    said = ["# Before it, Cela's own lines: they stop it if a file may hold a secret"]
+    if any(name.startswith(_AIRFLOW) for name in names):
+        said.append(
+            "# airflow is here a program of Cela's own, sent with it. It only reads"
+        )
+    line = ""
+    for pipeline in pipelines:
+        line += f"{' ' * (pipeline.after != ';')}{pipeline.after} " if line else ""
+        line += _runs(pipeline)
+    return "\n".join([*said, line])
+
+
+def _runs(pipeline: Pipeline) -> str:
+    return " | ".join(map(_command, pipeline.commands))
+
+
 def _pipeline(number: int, pipeline: Pipeline) -> list[str]:
     """Returns the lines that run some commands joined by pipes, and say how it went."""
-    runs = " | ".join(map(_command, pipeline.commands))
     paths = " ".join(_path(x) for c in pipeline.commands for x in c.paths())
     files = [_path(x) for c in pipeline.commands if c.name == "diff" for x in c.paths()]
     lines = [
         *([f"see {paths}"] if paths else []),
         *([f"not_folders {' '.join(files)}"] if files else []),
-        runs,
+        _runs(pipeline),
         'how=("${PIPESTATUS[@]}"); ended=${how[-1]}; '
         f"printf '%s\\n' \"$token ended {number} ${{how[*]}}\" >&2",
     ]

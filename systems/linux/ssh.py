@@ -20,7 +20,7 @@ from typing import Any
 from base import limit
 from base.processes import no_window
 from systems.linux.check import Pipeline
-from systems.linux.script import script
+from systems.linux.script import script, sent
 
 # What is left of a request's time for ssh to go there and to come back. The server
 # stops it by itself before that.
@@ -59,7 +59,15 @@ _TIMED_OUT = (124, 137)
 
 
 class NotReachedError(Exception):
-    """The server did not let it in, or was not there."""
+    """The server did not let it in, or was not there.
+
+    Attributes:
+        ran: what was run to go there, for the activity, if anything was.
+    """
+
+    def __init__(self, why: str, ran: list[dict[str, Any]] | None = None) -> None:
+        super().__init__(why)
+        self.ran = ran or []
 
 
 @dataclass
@@ -77,10 +85,12 @@ class Ran:
         timed_out: whether it was stopped for its time.
         seconds: how long it took.
         had: how long the server let it run.
+        command: what this machine ran, whole.
     """
 
     text: str
     cut: bool
+    command: str
     ended: dict[int, list[int]] = field(default_factory=dict)
     refused: tuple[str, str] | None = None
     said: str = ""
@@ -123,9 +133,10 @@ def run(pipelines: list[Pipeline], settings: dict[str, Any]) -> Ran:
     host, _, port = settings["server"].partition(":")
     where = ["-p", port or "22", "-l", settings["user"], "-i", settings["key"]]
     began, had = time.monotonic(), limit.left(_TO_GO_SECONDS)
+    command = [program(), *_OPTIONS, *where, "--", host, _REMOTE.format(had)]
     try:
         ended = subprocess.run(
-            [program(), *_OPTIONS, *where, "--", host, _REMOTE.format(had)],
+            command,
             # One more, so that it is known whether there was more.
             input=script(pipelines, token, MOST_BYTES + 1),
             capture_output=True,
@@ -137,20 +148,23 @@ def run(pipelines: list[Pipeline], settings: dict[str, Any]) -> Ran:
         raise NotReachedError(f"ssh could not be started: {why}") from None
     errors = ended.stderr.decode("utf-8", "replace")
     timed_out = ended.returncode in _TIMED_OUT
+    seconds = round(time.monotonic() - began, 3)
+    # As Windows is given it, with what goes by its standard input after it.
+    line = f"{subprocess.list2cmdline(command)} <<'EOF'\n{sent(pipelines)}\nEOF"
     if token not in errors and not timed_out:
-        raise NotReachedError(_why_not(ended.returncode, errors, settings))
-    ran = _read(ended.stdout, errors, token)
-    ran.timed_out, ran.had = timed_out, had
-    ran.seconds = round(time.monotonic() - began, 3)
+        ran = [{"command": line, "exit": ended.returncode, "seconds": seconds}]
+        raise NotReachedError(_why_not(ended.returncode, errors, settings), ran)
+    ran = _read(ended.stdout, errors, token, line)
+    ran.timed_out, ran.had, ran.seconds = timed_out, had, seconds
     return ran
 
 
-def _read(output: bytes, errors: str, token: str) -> Ran:
+def _read(output: bytes, errors: str, token: str, command: str) -> Ran:
     """Returns what came, with what the script itself said apart from the rest."""
     # What there was before is of the account's own settings.
     output = output.partition(f"{token} began\n".encode())[2]
     text = output[:MOST_BYTES].decode("utf-8", "replace")
-    ran = Ran(text, len(output) > MOST_BYTES)
+    ran = Ran(text, len(output) > MOST_BYTES, command)
     said = []
     for line in errors.splitlines():
         before, found, told = line.partition(f"{token} ")

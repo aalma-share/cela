@@ -22,7 +22,6 @@ _SAYS_WHAT_IS_WRONG = ("fuser", "journalctl", "lsof", "systemctl")
 # It went well, or it wrote to one that had already ended, as head does.
 _NOT_SAID = (0, 141)
 _NOT_THERE = 127
-_SHOWN = 300
 
 
 def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> Outcome:
@@ -32,9 +31,9 @@ def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> O
     try:
         ran = ssh.run(pipelines, settings)
     except ssh.NotReachedError as exc:
-        return Outcome("failed", str(exc))
+        return Outcome("failed", str(exc), ran=exc.ran)
     if ran.refused:
-        return Outcome("refused", _refused(*ran.refused), ran=_line(pipelines, ran))
+        return Outcome("refused", _refused(*ran.refused), ran=_line(ran))
     return _outcome(pipelines, ran)
 
 
@@ -84,7 +83,7 @@ def _outcome(pipelines: list[Pipeline], ran: ssh.Ran) -> Outcome:
     # What a part of it brought is of use: what went wrong is said beside it.
     outcome = "done" if went_well or ran.text else "failed"
     said = "; ".join(why) or None
-    return Outcome(outcome, said, ran.text or None, _line(pipelines, ran))
+    return Outcome(outcome, said, ran.text or None, _line(ran))
 
 
 def _stopped(ran: ssh.Ran) -> list[str]:
@@ -114,12 +113,10 @@ def _unheard(command: Command) -> bool:
     return command.errors == NOWHERE and command.name.split()[0] in _SAYS_WHAT_IS_WRONG
 
 
-def _line(pipelines: list[Pipeline], ran: ssh.Ran) -> list[dict[str, Any]]:
+def _line(ran: ssh.Ran) -> list[dict[str, Any]]:
     """Returns what is written down of what ran."""
     last = ran.ended[max(ran.ended)][-1] if ran.ended else None
-    shown = check.shown(pipelines)
-    shown = shown if len(shown) <= _SHOWN else f"{shown[:_SHOWN]}…"
-    return [{"command": shown, "exit": last, "seconds": ran.seconds}]
+    return [{"command": ran.command, "exit": last, "seconds": ran.seconds}]
 
 
 def test(settings: dict[str, Any]) -> Outcome:
@@ -128,7 +125,7 @@ def test(settings: dict[str, Any]) -> Outcome:
     try:
         ran = ssh.run(pipelines, settings)
     except ssh.NotReachedError as exc:
-        return Outcome("failed", str(exc))
+        return Outcome("failed", str(exc), ran=exc.ran)
     if not ran.whole:
         return Outcome("failed", _outcome(pipelines, ran).why)
     lines = ran.text.splitlines()
@@ -140,9 +137,7 @@ def test(settings: dict[str, Any]) -> Outcome:
     which = (name, f"with {system}" if system else "", up)
     said = [f"Signed in as {user}" if user else "Signed in"]
     said.append(", ".join(x for x in which if x))
-    return Outcome(
-        "done", text="\n".join(x for x in said if x), ran=_line(pipelines, ran)
-    )
+    return Outcome("done", text="\n".join(x for x in said if x), ran=_line(ran))
 
 
 # Each one brings a line.

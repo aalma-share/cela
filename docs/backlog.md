@@ -43,7 +43,7 @@ What a test machine with invented data cannot show. Each one is answered before 
 - **Azure SQL**: which of SQL Server's `sp_…` procedures it has.
 - **Azure DevOps**: that the images of a comment and those attached to a work item come. Those of its description do, and the harness opens them.
 - **Azure DevOps**: that a variable marked as secret comes empty in a pipeline and in a release too. Microsoft says it only of a group of variables.
-- **Linux**: it signs in to a real one, and finds the Airflow of one that has it. What is left is that the DAGs, the log of a task and why a run failed are read there, and that one in a folder of the user is found too. One that `pip` put in a path with a space is not found.
+- **Linux**: it signs in to a real one, and finds the Airflow of one that has it. Why a run failed is read there too. What is left is that the DAGs and the log of a task are, and that one in a folder of the user is found too. One that `pip` put in a path with a space is not found.
 - **Snowflake**: that its sign-in, kept by one request, serves the next one.
 - **The logs of Azure**: how the service itself reads the rarest ways of writing a query, since the check of what a query calls was made by the documentation.
 - What each driver writes outside `cela`, such as a cache or a log of its own, and that it can be pointed inside.

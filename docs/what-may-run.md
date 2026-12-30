@@ -141,6 +141,8 @@ what the owner does. It reads no settings of SSH and offers no other key.
 
 **What a command says besides its answer** comes with it, also when it went well: that some files could not be read, or that a log is not shown whole, is what tells half an answer from a whole one.
 
+**What is written down of it** is the whole `ssh` that this machine ran, and after it the commands as the server was given them. The lines of Cela's own that go before them are only named, since they are the same each time.
+
 **What it costs the server** has a limit there, and not only here: each request gives way to the rest, ends there with all that it started 15 seconds before the time of the request is over, and brings 50 KB of answer at most.
 
 **Airflow**, in a server that has it, is read by a program of Cela's own, which goes with the request and is not left on the server. It runs with the Python and the settings of Airflow's services, with every session of its database held to only reading by the

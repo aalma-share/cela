@@ -6,7 +6,6 @@ than it is read here is refused, and what passes is written again from what was 
 
 import difflib
 import re
-import shlex
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import PurePosixPath, PureWindowsPath
@@ -32,8 +31,6 @@ _NOT_IN_A_KEY = re.compile(r"[%$\"\x00-\x1f]")
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 # What the agent's shell leaves as it is only between quotes.
 _SIGNS = re.compile(r"[|;&$]")
-# What a path may have and is shown with no quotes.
-_PLAIN = re.compile(r"[\w@%+=:,./~*?-]+")
 # What a program takes after the option as another word, when it looks like this.
 _AS_ANOTHER_WORD = {
     ("lsof", "-i"): re.compile(r"[^-].*"),
@@ -176,21 +173,6 @@ def pipelines(request: dict[str, Any]) -> list[Pipeline]:
                 " between one pair of quotes"
             ) from None
         raise
-
-
-def shown(asked: list[Pipeline]) -> str:
-    """Returns what runs on one line, for the activity."""
-    said = ""
-    for pipeline in asked:
-        commands = []
-        for command in pipeline.commands:
-            words = [x.text if isinstance(x, Path) else x for x in command.words]
-            quoted = [x if _PLAIN.fullmatch(x) else shlex.quote(x) for x in words]
-            errors = [command.errors] if command.errors else []
-            commands.append(" ".join([command.name, *quoted, *errors]))
-        before = f"{' ' * (pipeline.after != ';')}{pipeline.after} " if said else ""
-        said += before + " | ".join(commands)
-    return said
 
 
 def _command(stage: line.Stage) -> Command:
