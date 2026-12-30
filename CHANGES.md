@@ -2,7 +2,7 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 0.16.0
 
 - **Duplicate** a connection: the form opens with what the other one has, for you to change what is different. The environment is left for you to choose, and its exceptions are not copied. A password is of a server and a user, so it is asked for again only if one of them changes.
 - **A Linux server is any Linux server**: its **Test** no longer looks for an Airflow, and its form no longer speaks of it. Where there is one, the agent reads it as before.
