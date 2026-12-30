@@ -2,29 +2,23 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 0.15.0
+
+It is newer than 1.0.2: the number went back because Cela is still at its beginning. A machine with 1.0.2 is not told of it by its page, and the install line brings it as ever.
 
 - **The agent sees the images of a work item of Azure DevOps**: those pasted in its texts and its comments, and those attached. It asks with `boards work-item images --id <id>`, and Cela leaves each one in a file for it to open, out of the folder `cela`, and deletes it once a day has passed. Only PNG, JPEG, GIF and WebP, by what each file has inside: up to 20, of up to 10 MB each. Any other file that somebody attached still does not come. The permissions of the README have a new line, so that the agent opens them without a question.
 - **Cela looks that its own files are the ones that were published**: once an hour when it is used, and each time the page opens. If one was edited, damaged, added or lost, it runs nothing and says so, in the page too. The install line puts them back, with the page open or not. Your connections, exceptions, passwords and activity do not count, and stay.
 - **Username** is what every form calls it now: it was Login, SQL login or User. Only the words change: the connections stay as they are.
 
-## 1.0.2
+**What was published as 1.0.0, 1.0.1 and 1.0.2**, and is in it too:
 
 - **Purpose is gone** from the form and from `cela list`: it only repeated what **What is in it** says better, in your own words. A connection that has one goes on working, and loses it the next time it is saved.
 - **An Azure SQL connection no longer needs its subscription.** Leave it empty: its server, its database and your account are enough. Only an account that is in several tenants has to give one, any of the right tenant.
-
-## 1.0.1
-
 - **Adding a connection of Azure SQL asks Azure nothing until you choose a subscription**, and then only for the databases of that one. Before, it went through every subscription that `az login` sees.
 - **Cancel stops the look**, and so does leaving it or closing the page, which also stops a test. An installation of a driver goes to its end.
 - The type **Network check** is gone: the agent is on the same machine and can try a host by itself. A connection of that type is passed over, and the page says which file can be deleted.
-
-## 1.0.0
-
-The first version published.
-
 - `cela ask` does the work and ends: nothing is left running, and there is nothing to configure but the connections. Several requests run at the same time, and a slow one holds nobody.
-- **It only reads**: SQL Server, Azure SQL, Oracle, Db2, IBM i, PostgreSQL, MongoDB, Azure with its Data Factory, Azure DevOps, Jira, Linux servers with their Airflow, and a check of the network.
+- **It only reads**: SQL Server, Azure SQL, Oracle, Db2, IBM i, PostgreSQL, MongoDB, Azure with its Data Factory, Azure DevOps, Jira, and Linux servers with their Airflow.
 - A request ends by itself after 100 seconds, before the program of the agent cuts it. With `--seconds 300` it has up to 5 minutes. One that is cut halfway leaves nothing running, and the next request writes how it ended.
 - **SQL goes in a file**, and so does a command of MongoDB: `cela ask dw-dev --file query.sql`. The other systems take what is asked after the connection, or in a file, which is needed if it has any of `& | < > ^ %` or `"`.
 - A read of a database brings 200 rows, or up to 5,000 with `--rows`, however wide they are. A statement may have up to 1 MB.

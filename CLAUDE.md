@@ -66,6 +66,9 @@ version brings is written meanwhile under `## Next`, which the page does not sho
 4. Clone the repository to a new folder and run `.venv/bin/python install/look_for_names.py <clone> <list>`, which has to find none. The list is outside git. It only finds the names that it has: read the change too, as a stranger would.
 5. Push, and try the line of the README on the test machine, on an account with no Cela and over the version before.
 
+The numbers stay below 1.0.0 until the owner says that Cela has proven itself in real work. Those up to 0.14.0 were trials, and 1.0.0 to 1.0.2 were published before 0.15.0: none of them is used again, nor named as a version in `CHANGES.md`, which
+the page would take for a newer one.
+
 ## Conventions
 
 - **Branches**: only `main` is pushed. Work that is not ready stays on a local branch.
@@ -108,4 +111,4 @@ version brings is written meanwhile under `## Next`, which the page does not sho
 - The machine has no administrator rights: nothing is installed in Windows, and everything of Cela's lives in one folder, `cela`, in the user's own, but for the images it leaves for the agent in the system's temp folder.
 - The agent has a terminal as the same Windows user: Cela's limits hold only for what comes through Cela.
 - PowerShell and `cmd` run `cela.exe`, which `cela use` makes, and Git Bash runs `cela`. `cela.cmd` is what is left where a machine does not let that program run: `cmd` changes what is typed after it (`%name%`, `&`, quotes, new lines). So SQL goes only by `--file`.
-- A machine may have a trial version from before 1.0.0, never published. What it left is passed over, and its config, passwords, drivers and activity go on being read.
+- A machine may have a trial version from before 0.15.0, never published. What it left is passed over, and its config, passwords, drivers and activity go on being read.

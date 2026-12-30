@@ -115,7 +115,7 @@ Everything is in `C:\Users\<owner>\cela`:
 
 ```
 cela/
-  program/1.0.0/           the version in use and the one before
+  program/0.15.0/          the version in use and the one before
   drivers/<name>/<version>-<list>/
   config/app.toml          whose systems these are, which the page shows
   config/connections/      one file per type of system
@@ -131,7 +131,7 @@ Out of it there is only `AppData\Local\Temp\cela-images\<id>`, with the images t
 - Installing, updating and going back never write in `config` or `logs`.
 - Only the page writes `config`, and only if nobody changed the file since it read it. A file with a mistake refuses its own connections and the rest go on.
 - Nothing in `logs` is deleted. Each request, once answered, moves what is over 30 days old to `history`.
-- **A machine with a version older than 1.0.0** keeps its connections, passwords, drivers and activity. What that version left and nothing uses any more is passed over, and the page says it, for the owner to delete. The install line does not go on while
+- **A machine with a trial version, older than 0.15.0,** keeps its connections, passwords, drivers and activity. What that version left and nothing uses any more is passed over, and the page says it, for the owner to delete. The install line does not go on while
   an older one that stays open is running, and says so.
 
 ### Logins
