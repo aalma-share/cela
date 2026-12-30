@@ -45,7 +45,7 @@ In doubt, it refuses and says why. A type is let read more only with a test that
 - Set up: `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-dev.txt`. Cela itself needs no library.
 - Check: `.venv/bin/ruff check . && .venv/bin/ruff format --check .`
 - Test: `.venv/bin/python -m unittest`, or one module with `.venv/bin/python -m unittest tests.<module>`. They use a folder of their own in the system's temp folder and a stand-in in the place of each system, and pass on macOS and on Windows. All of them in less time: `.venv/bin/python trials/suite.py`.
-- On Windows, what is staged: `git add -A && .venv/bin/python trials/on_windows.py`. It runs the tests with each Python of the test machine, and goes from the published version to this one with the install line.
+- On Windows, what is staged: `git add -A && .venv/bin/python trials/on_windows.py`. It runs the tests with each Python of the test machine, and goes from the published version to this one with the install line, and to a next one with `cela update`.
 - What only reads and shows that an installed Cela works, on a test machine: `cela list`; `cela ask dw-dev --file <a file with a SELECT>`, which ends with `outcome: done` and is refused with `--rows 5001`; and `cela page`, whose **This machine** says the version in use.
 - Test environment: Windows with no administrator, and database servers with invented data. There a test may write and delete. Its address is in `private/test-machine.toml`.
 
@@ -98,7 +98,7 @@ the page would take for a newer one.
 | request | What the agent asks, with its id | `request`, `id` |
 | answer | What the command prints for a request. A refusal is an answer too | `answer` |
 | activity | One line per step of every request, kept for good | `logs/activity/`; steps `received`, `started`, `ended` |
-| command | `cela`: `list` and `ask` for the agent; `page`, `sign-in` and `back` for the owner | `cela` |
+| command | `cela`: `list` and `ask` for the agent; `page`, `sign-in`, `update` and `back` for the owner | `cela` |
 | process apart | What runs one request, with its driver's own Python. It ends when the command does | `base/apart.py` |
 | settle | Writing the ending of a request whose command was cut | `settle` in `base/running.py` |
 | harness | The program around the model, which runs the agent's commands: Claude Code, the agents of VS Code | — |

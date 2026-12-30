@@ -106,7 +106,7 @@ change, whether it can be used now, and how to ask it. Never the server nor the 
 ### How the agent knows
 
 Nothing of Cela is tied to a harness. The README has a few lines for the instructions of the agent's own repository: use `cela` for the company's systems, begin with `cela list`, put the SQL in a file, what
-to do with a refusal. And the permissions to paste in each harness: `cela list` and `cela ask` without a question; `cela page`, `sign-in` and `back`, and the folder `cela`, denied. The owner
+to do with a refusal. And the permissions to paste in each harness: `cela list` and `cela ask` without a question; `cela page`, `sign-in`, `update` and `back`, and the folder `cela`, denied. The owner
 puts them there: Cela changes no file of another program.
 
 ### The folder
@@ -152,10 +152,10 @@ One line in PowerShell: `irm <address>/install/get.ps1 | iex`, as the [README](.
 1. The script that the line runs has written in it which version it is of, and the fingerprint of its one file, `cela-<version>.zip`, which is beside it. It brings that file by HTTPS, with the machine's own network settings, and installs nothing if it is another.
    Inside there is `install.ps1`, which looks for Python, leaves the version in a folder of its own in `program`, makes sure that it starts, and puts it in use as the last thing. An update takes the Python of the version in use, if it is still there, since the drivers were made with it. Only one install runs at a time. It needs no Git, and Cela needs no library: PyPI is only for the drivers.
 2. It leaves `cela` where PowerShell and Git Bash find it, with `cela.exe` as its last act. The one of before is moved aside first and put back if the install fails, and the first time it opens the page.
-3. Run again, it brings the newest version, and touches neither `config` nor `logs`. The version in use and the one before are kept.
+3. Run again, or by `cela update`, it brings the newest version, and touches neither `config` nor `logs`. The version in use and the one before are kept.
 4. A machine that does not reach GitHub is given the same file by hand: it is unpacked anywhere, and its `install.ps1` is run.
 
-**Updating is running the same line again.** The page, when it opens, reads the list of changes where its version was published, and if there is a newer one it shows what it brings and the line to copy. A driver that the new version changes is installed from the page, as any other. A request that is running
+**Updating is `cela update`.** It asks where its version was published which one there is, brings its one file, looks at its fingerprint and runs the `install.ps1` inside, as the line does. It does not run the line itself: an antivirus takes for an attack a program that has PowerShell run what it brings. Where a file of Cela's was changed it brings nothing, and only the line puts it right. The page, when it opens, reads the list of changes there, and if there is a newer one it shows what it brings and that command to copy. A driver that the new version changes is installed from the page, as any other. A request that is running
 goes on with the version it began with. If anything fails, the one in use stays. `cela back` returns to the one before. Nothing is installed by itself.
 
 **What runs is what was published.** A version says the fingerprint of all its files, and Cela looks at them again before a request if the last time was over an hour ago, each time the page opens, and before a version is put in use. If one was edited, damaged, added or lost, no request

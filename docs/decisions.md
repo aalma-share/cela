@@ -66,6 +66,7 @@ reused; a replaced entry stays, with "Replaced by N." under its title. -->
 - **Accepted**: whatever reaches it stays, so nothing private is ever written in it, and each push is looked at first.
 - **Rejected**: a private repository to make it and a public one with a copy of each version, because two have to be kept in step.
 
-## 12. An update is the install line again, with no button in the page
+## 12. An update is `cela update`, with no button in the page
 
-- **Why**: installing and updating are the same code, and the page does not have to put another version in its own place. The owner pastes one line in the place of one click.
+- **Why**: installing and updating are the same code, and the page does not have to put another version in its own place. The owner types one command in the place of one click.
+- **Rejected**: that the command runs the install line itself. On the test machine Windows' antivirus stopped a PowerShell that a program had started with that line, as if it was an attack.

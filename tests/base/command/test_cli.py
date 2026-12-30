@@ -32,7 +32,7 @@ class TheCommand(unittest.TestCase):
         return status, out.getvalue(), errors.getvalue()
 
     def test_called_wrongly_it_says_how_it_is_used(self) -> None:
-        for args in ([], ["sql"], ["page", "now"], ["back", "now"], ["sign-in"]):
+        for args in ([], ["sql"], ["page", "now"], ["update", "now"], ["sign-in"]):
             with self.subTest(args):
                 status, out, errors = self.cela(*args)
                 self.assertEqual((status, out), (2, ""))
@@ -40,7 +40,7 @@ class TheCommand(unittest.TestCase):
         self.assertFalse((self.tmp / "cela").exists())
 
     def test_what_an_earlier_version_had_is_not_there(self) -> None:
-        for command in ("worker", "configure", "copy-secret", "result", "update"):
+        for command in ("worker", "configure", "copy-secret", "result"):
             status, _, errors = self.cela(command)
             self.assertEqual(status, 2)
             self.assertIn(f"cela has no command {command}", errors)

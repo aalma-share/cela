@@ -4,9 +4,10 @@
     python trials/on_windows.py published
 
 The first runs every test there, with each of its Pythons, and at the same time goes
-from the published version to this one with the install line. The second is for after a
-push: it only runs the line of the README. How the machine is reached is in
-private/test-machine.toml, which git does not see and CLAUDE.md describes.
+from the published version to this one with the install line, and to a next one with
+`cela update`. The second is for after a push: it only runs the line of the README. How
+the machine is reached is in private/test-machine.toml, which git does not see and
+CLAUDE.md describes.
 """
 
 import re
@@ -19,8 +20,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# A version is never installed over another with its number, so the trial has its own.
-_NUMBER = "999.0.0"
+# A version is never installed over another with its number, so the trial has its own:
+# one for the line, and the next for `cela update`.
+_NUMBER, _NEXT = "999.0.0", "999.0.1"
 _ADDRESS = "http://127.0.0.1:18761"
 
 
@@ -86,18 +88,19 @@ def main(is_published: bool) -> int:
 
 
 def _package(clone: Path, staged: str, site: Path) -> None:
-    """Packages what is staged, with the number of the trial and its own address."""
+    """Packages what is staged, with the numbers of the trial and its own address."""
     _git(ROOT, "clone", "-q", "--shared", str(ROOT), str(clone))
     _git(clone, "read-tree", "-u", "--reset", staged)
-    number = clone / "base" / "__init__.py"
-    text = re.sub(r'(?m)^VERSION = ".*"$', f'VERSION = "{_NUMBER}"', number.read_text())
-    number.write_text(text)
-    _git(clone, "add", "-A")
+    says = clone / "base" / "__init__.py"
     package = [sys.executable, "install/package.py", _ADDRESS]
-    subprocess.run(package, cwd=clone, check=True)
     with tarfile.open(site, "w") as tar:
-        for name in ("install", "CHANGES.md"):
-            tar.add(clone / name, name)
+        tar.add(clone / "CHANGES.md", "CHANGES.md")
+        for number, folder in ((_NUMBER, "install"), (_NEXT, "next")):
+            line = f'VERSION = "{number}"'
+            says.write_text(re.sub(r'(?m)^VERSION = ".*"$', line, says.read_text()))
+            _git(clone, "add", "-A")
+            subprocess.run(package, cwd=clone, check=True)
+            tar.add(clone / "install", folder)
 
 
 def _git(folder: Path, *args: str) -> str:

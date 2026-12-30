@@ -1,4 +1,4 @@
-"""Puts a version of Cela in use, goes back to the one before, looks for a newer one.
+"""Puts a version of Cela in use, goes back to the one before, brings a newer one.
 
 Each version is a folder of `program/`, and `program/in-use` names the one the launcher
 runs. It is the last thing that an install writes, so it never names one that is not
@@ -6,10 +6,14 @@ whole. `config/` and `logs/` are never touched from here.
 """
 
 import contextlib
+import hashlib
+import io
 import os
 import re
 import sys
+import tempfile
 import urllib.request
+import zipfile
 from collections.abc import Callable
 from http.client import HTTPException
 from pathlib import Path
@@ -24,8 +28,14 @@ from base.processes import StepError, run_told
 from base.trust import trusted
 
 _CHANGES = "CHANGES.md"
+# What the install line runs. It says which version there is, and of its zip the
+# fingerprint: install/package.py writes both.
+_LINE = "install/get.ps1"
+_SAID = re.compile(r"(?m)^    \$(version|fingerprint) = '([0-9a-f.]+)'\r?$")
 _LOOK_SECONDS = 20
-_MAX_CHANGES = 256 * 1024
+_MAX_TEXT = 256 * 1024
+_MAX_ZIP = 32 * 1024 * 1024
+_INSTALL_SECONDS = 600
 # An earlier version left there the 40 letters of its commit.
 _WHOLE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _NUMBER = re.compile(r"(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}")
@@ -152,8 +162,8 @@ def newer() -> dict[str, str] | None:
     """Asks where this version was published whether there is a newer one.
 
     Returns:
-        Its number, what it brings and the line that installs it, or None when this one
-        is the newest, or was not published.
+        Its number and what it brings, or None when this one is the newest, or was not
+        published.
 
     Raises:
         UpdateError: that place did not answer, or said nothing that is known.
@@ -161,14 +171,7 @@ def newer() -> dict[str, str] | None:
     address = published(folders.PROGRAM).get("address")
     if address is None:
         return None
-    try:
-        with urllib.request.urlopen(
-            f"{address}/{_CHANGES}", timeout=_LOOK_SECONDS, context=trusted()
-        ) as answer:
-            changes = answer.read(_MAX_CHANGES).decode("utf-8", "replace")
-    except (OSError, ValueError, HTTPException) as exc:
-        why = getattr(exc, "reason", None) or exc
-        raise UpdateError(f"{address} did not answer: {why}") from None
+    changes = _brought(address, _CHANGES, _MAX_TEXT).decode("utf-8", "replace")
     parts = re.split(r"(?m)^## (?=[0-9])", changes)[1:]
     above = [x for x in parts if _is_above(x.partition("\n")[0].strip())]
     if not parts:
@@ -179,8 +182,65 @@ def newer() -> dict[str, str] | None:
         "version": above[0].partition("\n")[0].strip(),
         # The page shows it as plain text.
         "changes": "".join(above).replace("**", "").strip(),
-        "line": f"irm {address}/install/get.ps1 | iex",
     }
+
+
+def bring(here: Folders, say: Say) -> None:
+    """Brings the newest version from where this one was published, and installs it.
+
+    It does by itself what the install line does: an antivirus takes for an attack a
+    program that has PowerShell run what it brings.
+
+    Raises:
+        CelaError: it could not be. The version in use stays.
+    """
+    # What says where to go is one of the files that are looked at.
+    integrity.look(here, now=True)
+    address = published(folders.PROGRAM).get("address")
+    if address is None:
+        raise UpdateError("this one was not published, so there is nowhere to look")
+    script = _brought(address, _LINE, _MAX_TEXT).decode("ascii", "replace")
+    said = dict(_SAID.findall(script))
+    number, fingerprint = said.get("version", ""), said.get("fingerprint", "")
+    if not _NUMBER.fullmatch(number):
+        raise UpdateError(f"{address} does not say which version there is")
+    if not _is_above(number):
+        say(f"there is none newer than Cela {VERSION}, which is in use")
+        return
+    say(f"Bringing Cela {number}")
+    name = f"cela-{number}"
+    data = _brought(address, f"install/{name}.zip", _MAX_ZIP)
+    if hashlib.sha256(data).hexdigest() != fingerprint:
+        raise UpdateError(
+            "what came is not the file that was published, so nothing was installed"
+        )
+    with tempfile.TemporaryDirectory(prefix="cela-") as temp:
+        with zipfile.ZipFile(io.BytesIO(data)) as packed:
+            packed.extractall(temp)
+        folder = Path(temp, name)
+        windows = Path(os.environ.get("SYSTEMROOT", r"C:\Windows"))
+        powershell = windows / "System32" / "WindowsPowerShell" / "v1.0"
+        command = [str(powershell / "powershell.exe"), "-NoProfile"]
+        command += ["-ExecutionPolicy", "Bypass", "-File", str(folder / "install.ps1")]
+        # PowerShell 7 leaves there the modules of its own, which this one cannot load.
+        passed = {x: y for x, y in os.environ.items() if x.upper() != "PSMODULEPATH"}
+        run_told(command, Path(temp), passed, say, _INSTALL_SECONDS)
+
+
+def _brought(address: str, path: str, most: int) -> bytes:
+    """Returns a file of where this version was published.
+
+    Raises:
+        UpdateError: that place did not give it.
+    """
+    try:
+        with urllib.request.urlopen(
+            f"{address}/{path}", timeout=_LOOK_SECONDS, context=trusted()
+        ) as answer:
+            return answer.read(most)
+    except (OSError, ValueError, HTTPException) as exc:
+        why = getattr(exc, "reason", None) or exc
+        raise UpdateError(f"{address} did not answer: {why}") from None
 
 
 def _is_above(number: str) -> bool:

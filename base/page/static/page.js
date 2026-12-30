@@ -103,6 +103,8 @@ function drawBar() {
 
 // Under the bar: that another version is in use, or that there is a newer one
 
+const UPDATES = 'cela update';
+
 function drawUpdate() {
   const { newer: { found }, in_use: used, version } = state;
   // What is being read or copied there stays, whatever else changed.
@@ -110,12 +112,12 @@ function drawUpdate() {
   if (shows === notice) return;
   notice = shows;
   const copied = el('button', { click: async () => {
-    try { await navigator.clipboard.writeText(found.line); copied.textContent = 'Copied'; } catch { copied.textContent = 'Not copied: choose it and press Ctrl+C'; }
+    try { await navigator.clipboard.writeText(UPDATES); copied.textContent = 'Copied'; } catch { copied.textContent = 'Not copied: choose it and press Ctrl+C'; }
   } }, 'Copy');
   fill($('update'), used !== version
     ? el('div', { class: 'msg', role: 'status' }, el('b', {}, `Cela ${used} is in use now. This page is of ${version}: close it, and open it again with cela page.`))
     : found && el('div', { class: 'msg', role: 'status' }, el('b', {}, `There is a newer version, Cela ${found.version}`), el('pre', {}, found.changes),
-      el('div', { class: 'cmd' }, 'To install it, in PowerShell: ', el('code', {}, found.line), copied)));
+      el('div', { class: 'cmd' }, 'To install it, in a terminal: ', el('code', {}, UPDATES), copied)));
 }
 
 const activity = () => monitor.activity({ state: () => state, open: (name) => go('one', { name }) });

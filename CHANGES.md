@@ -2,6 +2,10 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## Next
+
+- **`cela update` brings the newest version**, in any terminal, with no line to look for. It says so if there is none newer, and if anything fails the version in use stays. The install line is still what installs Cela for the first time, and what puts back a file that was changed. In the permissions of the agent, `cela update` goes with `cela back` among what it does not run: the README has them.
+
 ## 0.16.3
 
 - **Ran here is whole and word for word, with no note of Cela's in it**, in every type of connection. Of a Linux server it said in short what goes with the commands, with two notes among them that were never sent; now it is all that the server was given. Jira's GET has all of its headers, and the look at whether a database answers with encryption is each call as it was made.

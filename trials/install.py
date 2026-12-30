@@ -4,10 +4,11 @@ r"""Tries the install line on Windows, in an account that is only for trials.
 
 It DELETES the folder `cela` of the account, so it runs only where somebody left a file
 `only-for-trials` in the user's folder. First it runs the line of the README over the
-version there is, and then with no Cela at all. With a folder, which has `install` and
-`CHANGES.md`, it goes on from the published version to that one: it updates, finds that
-a file was changed, puts it back, returns and updates again. It ends on the published
-version, which is what the next update begins from.
+version there is, and then with no Cela at all. With a folder, which has `install`,
+`next` and `CHANGES.md`, it goes on from the published version to that of `install`: it
+updates, finds that a file was changed, puts it back, returns and updates again. From
+there `cela update` goes to that of `next`. It ends on the published version, which is
+what the next update begins from.
 """
 
 import functools
@@ -118,9 +119,37 @@ def not_published(trial: Trial, folder: Path) -> None:
     trial.ok(f"cela back returns to {before}", is_back, said)
     said = line(address)
     trial.ok(f"and the line brings {new} again", in_use() == new, said)
-    cela("back")
-    trial.ok(f"it ends on {before}", in_use() == before)
+    updated(trial, folder)
+    said = line(PUBLISHED)
+    trial.ok(f"it ends on {before}", in_use() == before, said)
     (connections / "devops.toml").unlink()
+
+
+def updated(trial: Trial, folder: Path) -> None:
+    """From one version to the next with `cela update`."""
+    old = in_use()
+    code, said = cela("update")
+    trial.ok("cela update finds none newer", code == 0 and "none newer" in said, said)
+
+    site = folder / "install"
+    shutil.copytree(folder / "next", site, dirs_exist_ok=True)
+    [packed] = site.glob("cela-*1.zip")
+    whole = packed.read_bytes()
+    packed.write_bytes(whole[: len(whole) // 2])
+    code, said = cela("update")
+    is_kept = code != 0 and "nothing was installed" in said and in_use() == old
+    trial.ok("cut halfway, it installs nothing", is_kept, said)
+
+    packed.write_bytes(whole)
+    kept = owned()
+    # As it is under PowerShell 7, whose modules the one that installs cannot load.
+    code, said = cela("update", PSModulePath=r"C:\Program Files\PowerShell\7\Modules")
+    new = in_use()
+    is_well = code == 0 and new != old and cela("--version") == (0, new)
+    trial.ok(f"cela update goes from {old} to {new}", is_well, said)
+    trial.ok("config and logs are as they were too", owned() == kept)
+    cela("back")
+    trial.ok(f"and cela back returns to {old}", in_use() == old)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -146,15 +175,15 @@ def line(address: str) -> str:
     return ran.stdout.decode("utf-8", "replace").strip()
 
 
-def cela(*args: str) -> tuple[int, str]:
+def cela(*args: str, **more: str) -> tuple[int, str]:
     """Runs one command of Cela, and returns its status and what it said."""
     ran = subprocess.run(
         [PROGRAM / "cela.exe", *args],
-        env=environment(),
+        env=environment() | more,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        timeout=100,
+        timeout=300,
     )
     return ran.returncode, ran.stdout.decode("utf-8", "replace").strip()
 

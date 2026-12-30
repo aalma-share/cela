@@ -12,8 +12,8 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `install.ps1` | Installs the version of its folder: Python found, a folder of its own in `cela\program`, `.venv`, `cela use`, and `cela` on the user's path |
 | `install/package.py` | Makes the zip of a version from what is staged, and writes its fingerprint in the script of the line. It publishes nothing |
 | `install/look_for_names.py` | Looks for the names of a list kept outside git in a clone of the repository, its zip and its commits |
-| `trials/` | What proves a version on the test machine, and is never installed: every test in less time (`suite.py`), the install line on an account only for trials (`install.py`), and both from the machine where Cela is made (`on_windows.py`) |
-| `base/command/cli.py` | `cela` and its commands: `list` and `ask` for the agent; `page`, `sign-in` and `back` for the owner; `use`, which only an install runs |
+| `trials/` | What proves a version on the test machine, and is never installed: every test in less time (`suite.py`), the install line and `cela update` on an account only for trials (`install.py`), and both from the machine where Cela is made (`on_windows.py`) |
+| `base/command/cli.py` | `cela` and its commands: `list` and `ask` for the agent; `page`, `sign-in`, `update` and `back` for the owner; `use`, which only an install runs |
 | `base/carry.py` | One request from beginning to end: written down, checked, run, answered |
 | `base/running.py` | The folder and the lock of a request that runs, which ones run now, and the end of what was cut |
 | `base/apart.py` | The process apart: what starts it, gives it the request and stops it at its time, and what it does itself |
@@ -35,7 +35,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `base/names.py` | The names that every type reads the same way: of a file with a secret, of an agent, and of a connection that is found |
 | `base/trust.py` | Whom Cela believes when a server proves who it is: the authorities that Windows trusts |
 | `base/text.py`, `base/errors.py` | Text made safe to show; the refusal every check raises, and the one line a failure nothing foresaw becomes |
-| `base/update.py` | Puts a version in use, writes its two launchers, goes back to the one before, and looks for a newer one |
+| `base/update.py` | Puts a version in use, writes its two launchers, goes back to the one before, looks for a newer one, and brings it |
 | `base/integrity.py` | Looks that the files of the version that runs are the ones that were published. `install/package.py` makes the same fingerprint, and a test holds the two together |
 | `base/launcher.py` | Makes `cela.exe`, by which nothing that is typed after `cela` is read by Windows' `cmd` |
 | `base/page/` | The page: its server on 127.0.0.1 (`server.py`), what the owner does in it (`page.py`), the activity as it shows it (`monitor.py`), and its HTML, styles and scripts (`static/`) |

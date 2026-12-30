@@ -42,6 +42,7 @@ For the agent:
 For the owner:
   page                      opens the page, where the connections are
   sign-in <connection>      keeps the password of a connection that needs one
+  update                    brings the newest version, if there is one
   back                      puts the version before the last update in use again
 
   --version                 the version of Cela"""
@@ -103,6 +104,10 @@ def _run(argv: list[str], began: float) -> int:
     if command == "page":
         _no_more(args)
         return _page(here)
+    if command == "update":
+        _no_more(args)
+        update.bring(here, _say)
+        return 0
     if command == "back":
         _no_more(args)
         update.go_back(here, _say)

@@ -2,10 +2,14 @@
 
 import hashlib
 import http.server
+import io
 import json
+import os
+import re
 import tempfile
 import threading
 import unittest
+import zipfile
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -18,6 +22,7 @@ from base.update import UpdateError
 
 # That of a folder with nothing in it but what an install makes there.
 FILES = hashlib.sha256(b"").hexdigest()
+GET = folders.PROGRAM / "install" / "get.ps1"
 
 
 class Updates(unittest.TestCase):
@@ -177,16 +182,17 @@ class PuttingItInUse(Updates):
                 self.assertEqual(self.written(), was)
 
 
-class ANewerOne(Updates):
-    def publish(self, changes: str) -> None:
+class Published(Updates):
+    def publish(self, changes: str, **more: bytes) -> None:
         """Serves the changes where this version says that it came from."""
+        there = {"/cela/CHANGES.md": changes.encode()}
+        there |= {f"/cela/install/{name}": data for name, data in more.items()}
 
         class Place(http.server.BaseHTTPRequestHandler):
             def do_GET(self) -> None:  # noqa: N802
-                there = self.path == "/cela/CHANGES.md"
-                self.send_response(200 if there else 404)
+                self.send_response(200 if self.path in there else 404)
                 self.end_headers()
-                self.wfile.write(changes.encode() if there else b"")
+                self.wfile.write(there.get(self.path, b""))
 
             def log_message(self, *_: object) -> None:
                 pass
@@ -202,7 +208,9 @@ class ANewerOne(Updates):
         self.put(self.tmp / "published", json.dumps(said))
         self.enterContext(mock.patch.object(folders, "PROGRAM", self.tmp))
 
-    def test_it_says_what_every_one_above_brings_and_the_line(self) -> None:
+
+class ANewerOne(Published):
+    def test_it_says_what_every_one_above_brings(self) -> None:
         self.publish(
             "# Changes\n\n## 9.10.0\n\n- **Ten**\n\n## 9.9.0\n\n- Nine\n\n"
             f"## {VERSION}\n\n- Old"
@@ -210,7 +218,6 @@ class ANewerOne(Updates):
         found = update.newer()
         self.assertEqual(found["version"], "9.10.0")
         self.assertEqual(found["changes"], "9.10.0\n\n- Ten\n\n9.9.0\n\n- Nine")
-        self.assertEqual(found["line"], f"irm {self.address}/install/get.ps1 | iex")
 
     def test_with_none_above_there_is_nothing_to_say(self) -> None:
         self.publish(f"# Changes\n\n## {VERSION}\n\n- This\n\n## 0.0.1\n\n- Old")
@@ -226,6 +233,77 @@ class ANewerOne(Updates):
         self.says({"address": self.address + "/elsewhere"})
         with self.assertRaisesRegex(UpdateError, "did not answer"):
             update.newer()
+
+
+class BringingIt(Published):
+    def setUp(self) -> None:
+        super().setUp()
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as zipped:
+            zipped.writestr("cela-9.0.0/install.ps1", "exit 0")
+        self.zip = packed.getvalue()
+
+    def serve(self, number: str, came: bytes | None = None) -> None:
+        script = GET.read_text(encoding="ascii")
+        for word, value in (
+            ("version", number),
+            ("fingerprint", hashlib.sha256(self.zip).hexdigest()),
+        ):
+            script = re.sub(rf"(?m)^(    \${word} = )'.*'$", rf"\1'{value}'", script)
+        given = self.zip if came is None else came
+        names = {"get.ps1": script.encode(), f"cela-{number}.zip": given}
+        self.publish("", **names)
+
+    def bring(self) -> mock.Mock:
+        with mock.patch.object(update, "run_told") as told:
+            told.side_effect = lambda command, *_: self.assertTrue(
+                Path(command[-1]).is_file()
+            )
+            update.bring(self.here, self.said.append)
+        return told
+
+    def test_it_runs_the_installer_of_what_was_published(self) -> None:
+        self.serve("9.0.0")
+        with mock.patch.dict(os.environ, {"PSModulePath": "of 7", "CELA_PYTHON": "x"}):
+            command, folder, passed, *_ = self.bring().call_args.args
+        self.assertEqual(Path(command[-1]), folder / "cela-9.0.0" / "install.ps1")
+        self.assertTrue(command[0].endswith("powershell.exe"))
+        self.assertNotIn("PSMODULEPATH", map(str.upper, passed))
+        self.assertEqual(passed["CELA_PYTHON"], "x")
+        self.assertFalse(folder.exists())
+
+    def test_with_none_newer_it_brings_nothing(self) -> None:
+        for number in (VERSION, "0.0.1"):
+            self.serve(number)
+            self.bring().assert_not_called()
+            self.assertIn("none newer", self.said[-1])
+
+    def test_one_that_is_not_the_published_one_is_not_installed(self) -> None:
+        for came in (self.zip[:-9], self.zip + b"x", b""):
+            self.serve("9.0.0", came)
+            with self.assertRaisesRegex(UpdateError, "nothing was installed"):
+                self.bring()
+
+    def test_a_place_that_does_not_say_it_is_told(self) -> None:
+        self.publish("", **{"get.ps1": b"<html>Sign in to the network</html>"})
+        with self.assertRaisesRegex(UpdateError, "does not say which version"):
+            self.bring()
+        self.publish("")
+        with self.assertRaisesRegex(UpdateError, "did not answer"):
+            self.bring()
+        self.says({})
+        with self.assertRaisesRegex(UpdateError, "was not published"):
+            self.bring()
+
+    def test_a_changed_install_is_not_updated_by_its_own_files(self) -> None:
+        self.serve("9.0.0")
+        own = self.here.program / VERSION
+        self.put(own / "published", json.dumps({"files": "0", "address": self.address}))
+        with (
+            mock.patch.object(folders, "PROGRAM", own),
+            self.assertRaisesRegex(CelaError, "install line"),
+        ):
+            self.bring()
 
 
 class GoingBack(Updates):

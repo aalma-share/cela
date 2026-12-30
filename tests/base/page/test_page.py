@@ -112,7 +112,7 @@ class WhatItShows(ThePage):
     def test_it_says_that_there_is_a_newer_version_and_how_it_is_not_known(
         self,
     ) -> None:
-        found = {"version": "9.0.0", "changes": "- More", "line": "irm x | iex"}
+        found = {"version": "9.0.0", "changes": "- More"}
         for looks, why, shown in (
             ({"return_value": found}, None, found),
             ({"side_effect": update.UpdateError("no answer")}, "no answer", None),
