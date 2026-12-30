@@ -213,7 +213,7 @@ class HowItIsReached(WithAStandIn):
                 "connect to host 192.0.2.1 port 22: refused",
                 "ended with 255: connect to",
             ),
-            ("", "nothing answers by SSH at 192.0.2.1"),
+            ("", "did not say why. It may be that nobody answers at 192.0.2.1"),
         ):
             self.says("", said, 255)
             with self.subTest(said):

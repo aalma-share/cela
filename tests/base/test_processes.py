@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from base import folders
+from base import folders, processes
 from base.lock import hold
 from base.processes import StepError, clean_environment, run_told
 
@@ -24,6 +24,17 @@ class Environment(unittest.TestCase):
         self.assertEqual(left_set.keys() & environment.keys(), set())
         self.assertEqual(environment["PATH"], os.environ["PATH"])
         self.assertEqual(environment["TMPDIR"], str(folder))
+
+    def test_what_the_ssh_of_windows_needs_is_there_though_nobody_gave_it(self) -> None:
+        folder = Path(tempfile.gettempdir())
+        with mock.patch.object(processes.sys, "platform", "win32"):
+            for given, found in (
+                ({"SYSTEMDRIVE": "D:"}, r"D:\ProgramData"),
+                ({"SYSTEMDRIVE": "D:", "PROGRAMDATA": r"E:\Data"}, r"E:\Data"),
+            ):
+                with mock.patch.dict(os.environ, given, clear=True):
+                    environment = clean_environment(folder)
+                self.assertEqual(environment["PROGRAMDATA"], found)
 
 
 class AStep(unittest.TestCase):

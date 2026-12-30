@@ -214,7 +214,9 @@ def _why_not(status: int, errors: str, settings: dict[str, Any]) -> str:
     for sign, why in known.items():
         if sign in errors:
             return why
-    # The ssh of Windows says nothing when nobody answers.
-    nobody = f"nothing answers by SSH at {settings['server']} from this machine"
+    # So does the ssh of Windows when nobody answers, but not only then.
+    nobody = (
+        f"it did not say why. It may be that nobody answers at {settings['server']}"
+    )
     said = _short(errors.splitlines()) or nobody
     return f"the server was not reached, and ssh ended with {status}: {said}"

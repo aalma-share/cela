@@ -46,6 +46,11 @@ def clean_environment(temp: Path) -> dict[str, str]:
     passed = {
         name: value for name, value in os.environ.items() if name.upper() in _PASSED
     }
+    if sys.platform == "win32":
+        # Without it the ssh of Windows ends at once and does not say why, and the
+        # program of an agent may start its commands without all that Windows sets.
+        drive = os.environ.get("SYSTEMDRIVE", "C:")
+        passed.setdefault("PROGRAMDATA", rf"{drive}\ProgramData")
     return passed | dict.fromkeys(("TEMP", "TMP", "TMPDIR"), str(temp))
 
 

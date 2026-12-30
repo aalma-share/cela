@@ -2,6 +2,10 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## Next
+
+- **A Linux server answers the agent too, and not only the Test of the page**: some programs of agents start their commands without a part of Windows' settings that its `ssh` needs, and it ended at once with no word.
+
 ## 0.16.0
 
 - **Duplicate** a connection: the form opens with what the other one has, for you to change what is different. The environment is left for you to choose, and its exceptions are not copied. A password is of a server and a user, so it is asked for again only if one of them changes.
