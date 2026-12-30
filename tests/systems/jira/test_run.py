@@ -81,11 +81,10 @@ class Reads(unittest.TestCase):
         first, *rest = line["command"].splitlines()
         host = self.settings["address"].removesuffix("/jira")
         self.assertEqual((first, line["exit"]), (f"GET {host}{path}", 0))
-        shown = dict(x.split(": ") for x in rest)
-        self.assertEqual(shown.pop("Authorization"), "Bearer ***")
-        came = {name.lower(): value for name, value in headers.items()}
-        self.assertTrue(came.pop("authorization"))
-        self.assertEqual({name.lower(): x for name, x in shown.items()}, came)
+        came = dict(headers.items())
+        self.assertNotIn(came["Authorization"], line["command"])
+        came["Authorization"] = "Bearer ***"
+        self.assertEqual(rest, [f"{name}: {value}" for name, value in came.items()])
 
     def test_it_asks_once_with_the_token_and_changes_nothing(self) -> None:
         self.answers("/rest/api/2/issue/ABC-1", ISSUES[0])

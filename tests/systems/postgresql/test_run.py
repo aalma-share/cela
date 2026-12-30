@@ -74,7 +74,15 @@ class Reads(unittest.TestCase):
 
     def test_a_read_with_no_rows_or_no_columns_is_one_too(self) -> None:
         self.session.brings["SELECT 1"] = (["id", "name"], [])
+        ran.taken()
         outcome = self.ask("SELECT 1")
+        self.assertEqual(
+            [x["command"] for x in ran.taken()[-2:]],
+            [
+                "session.pgconn.prepare(b'', b'SELECT 1')",
+                "session.pgconn.describe_prepared(b'')",
+            ],
+        )
         self.assertEqual((outcome.text, outcome.rows), ("id | name\n---", 0))
         self.session.brings["SELECT 1"] = ([], [(), ()])
         self.assertIn("brought no table", self.ask("SELECT 1").why)

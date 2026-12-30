@@ -6,6 +6,7 @@ import threading
 import unittest
 from unittest import mock
 
+from base import ran
 from systems.sql import connect
 from systems.sql.answer import NotReachedError
 
@@ -49,12 +50,20 @@ class Encrypted(unittest.TestCase):
         connect.check_encrypts("127.0.0.1", port)
 
     def test_it_does_not_look_at_who_it_is(self) -> None:
+        ran.taken()
         with (
             mock.patch.object(connect.socket, "create_connection"),
             mock.patch.object(ssl.SSLContext, "wrap_socket", autospec=True) as wrapped,
         ):
             connect.check_encrypts("dw.example.com", 2484)
         self.assertEqual(wrapped.call_args[0][0].verify_mode, ssl.CERT_NONE)
+        self.assertEqual(
+            [x["command"] for x in ran.taken()],
+            [
+                "socket.create_connection(('dw.example.com', 2484), 20)",
+                "asks.wrap_socket(plain, server_hostname='dw.example.com')",
+            ],
+        )
 
 
 if __name__ == "__main__":

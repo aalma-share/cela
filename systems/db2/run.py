@@ -167,7 +167,7 @@ def connected(settings: dict[str, Any]) -> Iterator[Any]:
 def ask(session: Any, sql: str, rows: int) -> Outcome:
     """Runs one read that has passed."""
     try:
-        with noted(sql):
+        with noted(_whole(sql)):
             ran = _ran(session, sql)
             columns = range(ibm_db.num_fields(ran))
             names = [

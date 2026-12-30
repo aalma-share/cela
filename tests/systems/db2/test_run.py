@@ -90,7 +90,9 @@ class Reads(unittest.TestCase):
     def test_a_letter_of_two_places_leaves_nothing_out(self) -> None:
         # The driver sends as many places as there are letters.
         for sql in ("VALUES '\U0001f600', '\U0001f600', 10", "VALUES 'é', 10"):
+            ran.taken()
             self.ask(sql)
+            self.assertEqual(ran.taken()[-1]["command"], self.session.asked[-1])
             places = self.session.asked[-1].encode("utf-16-le")
             sent = places[: len(self.session.asked[-1]) * 2].decode("utf-16-le")
             self.assertEqual(sent.rstrip(" "), sql)

@@ -71,10 +71,9 @@ def encrypts(server: str, port: int) -> bool:
     asks.check_hostname = False
     asks.verify_mode = ssl.CERT_NONE
     where = (server, port)
-    with (
-        noted(call("socket.create_connection", where, _ANSWERS_SECONDS)),
-        socket.create_connection(where, _ANSWERS_SECONDS) as plain,
-    ):
+    with noted(call("socket.create_connection", where, _ANSWERS_SECONDS)):
+        plain = socket.create_connection(where, _ANSWERS_SECONDS)
+    with plain:
         try:
             with noted(f"asks.wrap_socket(plain, server_hostname={server!r})"):
                 asks.wrap_socket(plain, server_hostname=server).close()

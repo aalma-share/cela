@@ -99,11 +99,12 @@ def _get(settings: dict[str, Any], asked: Asked) -> Any:
     # It goes by the machine's proxy, if it has one.
     trusts = urllib.request.HTTPSHandler(context=trusted())
     opener = urllib.request.build_opener(_NoRedirect, trusts)
-    # Python adds the last ones by itself.
-    shown = headers | {"Authorization": f"Bearer {HIDDEN}", "Host": sent.host}
-    shown |= dict(opener.addheaders)
-    shown |= {"Accept-Encoding": "identity", "Connection": "close"}
-    line = "\n".join([f"GET {address}", *(f"{x}: {y}" for x, y in shown.items())])
+    # As Python sends them, with those that it adds by itself.
+    shown = {"Accept-Encoding": "identity", "Host": sent.host}
+    shown |= dict(opener.addheaders) | headers
+    shown |= {"Authorization": f"Bearer {HIDDEN}", "Connection": "close"}
+    each = [f"{name.title()}: {value}" for name, value in shown.items()]
+    line = "\n".join([f"GET {address}", *each])
     why = None
     try:
         seconds = min(_SECONDS, limit.left())
