@@ -2,7 +2,7 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 0.18.0
 
 - **Charts, in Activity**: how many requests there were each day and how they ended, why Cela refused and why something failed, which types and which connections are asked the most, and how long each one takes, against the days before. A click on a type, a connection or a reason shows its requests. They are drawn from what was already written, so those of before are in them too. They count what the agent asked of a system, and neither your tests nor `cela list`.
 - **`cela page` opens on Activity.** Without a connection yet, or with a mistake in one of their files, it opens on the connections.
