@@ -2,9 +2,10 @@
 // page's server filters it; here it is drawn, and only what changed, so a search being
 // typed, a selection and a scroll stay where they are.
 
+import { charts } from './charts.js';
 import { $, chip, clock, dayName, el, fill, get, part, picture, sign } from './dom.js';
 
-const VIEWS = [['requests', 'Requests'], ['ran', 'What ran'], ['steps', 'Every step']];
+const VIEWS = [['requests', 'Requests'], ['ran', 'What ran'], ['steps', 'Every step'], ['charts', 'Charts']];
 const DAYS = [['1', 'Today'], ['7', '7 days'], ['30', '30 days'], ['0', 'All days']];
 const TABS = [['', 'All', 'all'], ['problems', 'Problems', 'problems'], ['refused', 'Refused', 'refused'], ['changes', 'Changes something', 'changes']];
 const HEADS = {
@@ -20,12 +21,16 @@ const KEYS = [
   ['/', 'Search'], ['Esc', 'Clear the search, or go back to the newest'], ['↑ ↓', 'Move through the list'],
   ['s', 'Only problems'], ['b', 'Only what was refused'], ['x', 'Only what changes something'], ['t', 'Next system'],
   ['e', 'Next connection'], ['d', 'Today, 7 days, 30 days, all'], ['o', 'Newest or oldest first'],
-  ['v', 'Requests, what ran, every step'], ['f', 'Follow on or off'], ['r', 'Read again now'], ['j', 'Details or JSON'],
+  ['v', 'Requests, what ran, every step, charts'], ['f', 'Follow on or off'], ['r', 'Read again now'], ['j', 'Details or JSON'],
   ['y', 'Copy the request, or its JSON'], ['c', 'Clear every filter'], ['?', 'This list'],
 ];
+// Those that do something in the charts, where there is no list nor a request.
+const CHARTS_KEYS = ['t', 'e', 'd', 'v', 'f', 'r', 'c', '?'];
+// What was asked of a connection that there is not, as the page's server says it.
+const NO_TYPE = 'none';
 const OPENED = Date.now();
 
-const fresh = () => ({ days: '7', text: '', problems: '', refused: '', changes: '', type: '', connection: '', environment: '' });
+const fresh = () => ({ days: '7', text: '', problems: '', refused: '', changes: '', type: '', connection: '', environment: '', agent: '', reason: '' });
 let filters = fresh();
 let view = 'requests';
 let oldest = '';
@@ -71,13 +76,14 @@ export function activity(given) {
       select('days', DAYS.map(([value, text]) => el('option', { value }, text))),
       el('details', { class: 'pop', id: 'more' }, el('summary', {}, 'Filters'), el('div', {},
         labelled('System', 'type'), labelled('Connection', 'connection'), labelled('Environment', 'environment'),
-        el('label', {}, 'Order', el('select', { id: 'f-oldest', change: (event) => { oldest = event.target.value; load(true); } },
+        el('label', { id: 'order' }, 'Order', el('select', { id: 'f-oldest', change: (event) => { oldest = event.target.value; load(true); } },
           el('option', { value: '' }, 'Newest first'), el('option', { value: '1' }, 'Oldest first'))))),
       el('button', { id: 'follow', title: 'New requests appear by themselves (f)', click: () => act('f') }),
       el('button', { class: 'sq', title: 'Keys (?)', 'aria-label': 'Keys', click: () => act('?') }, '?')),
     el('div', { class: 'tabs', id: 'tabs' }),
     el('div', { id: 'mn' }), el('div', { id: 'mk' }),
-    el('div', { class: 'split' },
+    el('div', { class: 'charts', id: 'mc' }),
+    el('div', { class: 'split', id: 'split' },
       el('div', { class: 'mt', id: 'mr', role: 'table', 'aria-label': 'Requests', tabindex: '0' }),
       el('div', { class: 'secs', id: 'md' })));
 }
@@ -93,7 +99,10 @@ export async function refresh() {
   paint();
 }
 
-const ask = () => get(`activity?${new URLSearchParams({ ...filters, view, oldest })}`);
+const ask = async () => {
+  const from = view;
+  return { ...await get(`${from === 'charts' ? 'charts' : 'activity'}?${new URLSearchParams({ ...filters, view, oldest })}`), view: from };
+};
 
 async function load(top = false) {
   turn += 1;
@@ -103,6 +112,10 @@ async function load(top = false) {
   if (mine !== turn || !$('mr')) return;
   shown = answer;
   newer = 0;
+  if (view === 'charts') {
+    paint(top);
+    return;
+  }
   pinned = shown.rows.find((row) => row.key === pin) ?? (top ? null : pinned);
   if (!pinned) pin = null;
   paint(top);
@@ -134,7 +147,18 @@ function put(id, from, make) {
 }
 
 function paint(top = false) {
-  if (!$('mr') || !shown) return;
+  // What was read for another view is not drawn as if it were of this one.
+  if (!$('mr') || shown?.view !== view) return;
+  const isCharts = view === 'charts';
+  for (const [id, hides] of [['split', isCharts], ['mc', !isCharts], ['find', isCharts], ['order', isCharts]]) $(id).hidden = hides;
+  if (isCharts) {
+    put('mc', [shown, page.state().types.length], () => charts(shown, { nameOf, only: listed, days: filters.days }));
+    if (top) $('mc').scrollTop = 0;
+  } else paintList(top);
+  paintRest();
+}
+
+function paintList(top) {
   const list = $('mr');
   // What is being read: the rows from the first that is seen, and where each one is.
   const read = list.scrollTop > 0 ? placed(list).filter(([, at]) => at >= list.scrollTop) : [];
@@ -145,11 +169,14 @@ function paint(top = false) {
   const still = read.find(([name]) => now.has(name));
   if (top) list.scrollTop = 0;
   else if (still) list.scrollTop += now.get(still[0]) - still[1];
+}
+
+function paintRest() {
   put('views', view, () => VIEWS.map(([name, text]) => el('button', { 'aria-pressed': String(view === name), click: () => turnTo(name) }, text)));
   put('tabs', [filters, shown.counts, shown.total, view], tabs);
   put('mn', [problem(), closed, note, follow, newer, shown.broken], notices);
-  put('mk', keys, () => keys && el('div', { class: 'keys' }, KEYS.map(([name, text]) => el('span', {}, el('kbd', {}, name), ' ', text))));
-  options('type', 'Every system', shown.types.map((type) => [type, nameOf(type)]));
+  put('mk', [keys, view], () => keys && el('div', { class: 'keys' }, KEYS.filter(([name]) => view !== 'charts' || CHARTS_KEYS.includes(name)).map(([name, text]) => el('span', {}, el('kbd', {}, name), ' ', text))));
+  options('type', 'Every system', [...shown.types, ...(filters.type === NO_TYPE ? [NO_TYPE] : [])].map((type) => [type, nameOf(type)]));
   options('connection', 'Every connection', shown.connections.map((name) => [name, name]));
   options('environment', 'Every environment', shown.environments.map((name) => [name, name.toUpperCase()]));
   $('f-days').value = filters.days;
@@ -163,25 +190,33 @@ function paint(top = false) {
 
 const placed = (list) => [...list.querySelectorAll('[data-key]')].map((row) => [row.dataset.key, row.offsetTop]);
 
-const nameOf = (type) => page.state().types.find((each) => each.id === type)?.name ?? type;
+const nameOf = (type) => (type === NO_TYPE ? 'Not a connection here' : null) ?? page.state().types.find((each) => each.id === type)?.name ?? type;
 
 function options(name, all, there) {
   put(`f-${name}`, there, () => [['', all], ...there].map(([value, text]) => el('option', { value }, text)));
   $(`f-${name}`).value = filters[name];
 }
 
+// The list of what a part of a chart counts, with what the charts were filtered by.
+function listed(more) {
+  view = 'requests';
+  pin = null;
+  choose({ text: '', problems: '', refused: '', changes: '', reason: '', agent: '1', ...more });
+}
+
 function tabs() {
-  const names = { type: nameOf(filters.type), connection: filters.connection, environment: filters.environment.toUpperCase(), text: `“${filters.text}”` };
+  const isCharts = view === 'charts';
+  const names = { type: nameOf(filters.type), connection: filters.connection, environment: filters.environment.toUpperCase(), ...(!isCharts && { text: `“${filters.text}”`, agent: 'Asked by the agent, and over', reason: filters.reason }) };
   const on = Object.keys(names).filter((name) => filters[name]);
   const none = !filters.problems && !filters.refused && !filters.changes;
   return [
-    TABS.map(([name, text, count]) => el('button', {
+    !isCharts && TABS.map(([name, text, count]) => el('button', {
       'aria-pressed': String(name ? filters[name] === '1' : none),
       click: () => (name ? only(name) : choose({ problems: '', refused: '', changes: '' })),
     }, `${text} ${shown.counts[count]}`)),
-    on.map((name) => el('button', { class: 'fx', title: 'Take this filter off', click: () => choose({ [name]: '' }) }, `${names[name]} ×`)),
+    on.map((name) => el('button', { class: 'fx', title: `${names[name]}: take this filter off`, click: () => choose({ [name]: '' }) }, el('span', {}, names[name]), ' ×')),
     on.length > 1 && el('button', { click: () => act('c') }, 'Clear all'),
-    el('small', {}, `${shown.total} ${view === 'requests' ? 'shown' : 'lines'}${shown.total > shown.rows.length ? `, the first ${shown.rows.length} drawn` : ''}`),
+    isCharts ? el('small', {}, 'What the agent asked of a system, and is over. Neither your tests nor cela list count.') : el('small', {}, `${shown.total} ${view === 'requests' ? 'shown' : 'lines'}${shown.total > shown.rows.length ? `, the first ${shown.rows.length} drawn` : ''}`),
   ];
 }
 
@@ -414,7 +449,7 @@ document.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') $('mr').focus();
     return;
   }
-  if (!Object.hasOwn(DOES, event.key)) return;
+  if (!Object.hasOwn(DOES, event.key) || (view === 'charts' && !CHARTS_KEYS.includes(event.key))) return;
   event.preventDefault();
   act(event.key);
 });

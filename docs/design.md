@@ -145,6 +145,9 @@ that **Sign in** opens, and Windows Credential Manager keeps it. The process apa
 It refuses what another website sends, and puts what comes from the agent or from an answer only as text. What runs now is what holds its lock in `temp/run/`. **Test** runs the type's one fixed read, as a request like any other, and
 the activity says that it was the page's.
 
+It opens on the activity: the requests, what ran, every step, and the charts. The charts count what the agent asked of a system and is over, from the same files and with no other: how it ended each day, why not, by type and by connection, and how long it took. What was refused is apart
+from what failed, since a refusal is Cela doing its work. Each number of a type, a connection or a reason is as long as the list that it opens.
+
 ### Installing and updating
 
 One line in PowerShell: `irm <address>/install/get.ps1 | iex`, as the [README](../README.md#install-and-update) has it.

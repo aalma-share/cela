@@ -76,6 +76,7 @@ class Page:
         self.shows = {
             "state": self.state,
             "activity": self.activity,
+            "charts": self.charts,
             "request": self.request,
             "commands": self.commands,
         }
@@ -157,10 +158,19 @@ class Page:
 
     def activity(self, given: dict[str, str]) -> dict[str, Any]:
         """Returns what a view of the activity shows, with its filters."""
+        return self._of_days(self.monitor.activity, given)
+
+    def charts(self, given: dict[str, str]) -> dict[str, Any]:
+        """Returns what the charts of the activity are drawn from."""
+        return self._of_days(self.monitor.charts, given)
+
+    def _of_days(
+        self, look: Callable[..., dict[str, Any]], given: dict[str, str]
+    ) -> dict[str, Any]:
         if given.get("days") not in DAYS:
             raise PageError(f"the days are one of {', '.join(DAYS)}")
         types = _types(read_connections(self.folders))
-        return self.monitor.activity(given, types, alive(self.folders))
+        return look(given, types, alive(self.folders))
 
     def request(self, given: dict[str, str]) -> dict[str, Any]:
         """Returns one request in full."""

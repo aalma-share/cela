@@ -6,10 +6,11 @@ file changes.
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from base import files
@@ -31,6 +32,19 @@ _MAX_ROW_TEXT = 300
 _FILE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})(\.page)?\.jsonl")
 # A file's day is the one it was asked in, in UTC, and the page goes by this machine's.
 _DAYS_BEFORE = timedelta(days=2)
+# How the page names, among the types, what was asked of a connection there is not.
+_NO_TYPE = "none"
+# The filters that hold for the charts too. Any other would leave out a kind of ending.
+_ALSO_CHARTED = ("type", "connection", "environment")
+# How many reasons a chart has. The rest of them are only counted.
+_MAX_REASONS = 6
+# Up to how many days each one has its column, and up to how many each week has it.
+_BY_DAY, _BY_WEEK = 62, 420
+# What is different in each request that ends for the same reason: a text in quotes, an
+# id and a long number. An apostrophe inside a word opens no quotes.
+_QUOTED = re.compile(r"""(?<!\w)(['"`]).*?\1(?!\w)""")
+_ID = re.compile(r"\b(?=[\w-]*\d)[0-9a-fA-F-]{8,}\b|\b\d{5,}\b")
+_END_OF_REASON = re.compile(r"; |\. |\n")
 
 
 class MonitorError(CelaError):
@@ -81,6 +95,28 @@ class _Request:
     @property
     def is_refused(self) -> bool:
         return self.state.startswith("refused") or self.state == "unreadable"
+
+    @property
+    def is_agents(self) -> bool:
+        """Whether the agent asked it of a system, and it is over: what is charted."""
+        lists = self.connection == "Cela"
+        return self.by == "agent" and not lists and self.colour in ("OK", "bad")
+
+    @property
+    def ending(self) -> str:
+        """How the charts count it: whatever went wrong and was not refused failed."""
+        if self.is_refused:
+            return "refused"
+        return "failed" if self.is_problem else "done"
+
+    @property
+    def reason(self) -> str | None:
+        """How it ended and why, the same for all that ended so for the same."""
+        if not self.is_problem:
+            return None
+        why = _QUOTED.sub("'…'", self.why or f"{self.state}, with no reason written")
+        why = _ID.sub("…", _END_OF_REASON.split(why, maxsplit=1)[0])
+        return _short(f"{self.ending}: {why}")
 
 
 class Monitor:
@@ -173,6 +209,52 @@ class Monitor:
                 "refused": sum(x.is_refused for x in there),
                 "changes": sum(bool(x.changes) for x in there),
             },
+            **self._about(there, paths),
+        }
+
+    def charts(
+        self, given: dict[str, str], types: dict[str, str], in_hand: set[str]
+    ) -> dict[str, Any]:
+        """Returns what the charts are drawn from: what the agent asked of the systems.
+
+        Args:
+            given: the days, and the type, connection and environment, if one is wanted.
+            types: the type of each connection there is.
+            in_hand: what is running now.
+        """
+        days, now = int(given.get("days") or 0), datetime.now().astimezone()
+        since, length = _first_day(days), timedelta(days=days)
+        paths = self._paths(days * 2)
+        found = [x for x in self._requests(paths, types, in_hand) if x.is_agents]
+        there = [x for x in found if x.at.date() >= since]
+        only = {name: given.get(name, "") for name in _ALSO_CHARTED}
+        kept = [x for x in there if _passes(x, only)]
+        # As far into its last day as this one is into today, or it would have more.
+        before = [
+            x
+            for x in found
+            if days
+            and since - length <= x.at.date() < since
+            and x.at <= now - length
+            and _passes(x, only)
+        ]
+        return {
+            "total": len(kept),
+            "now": _figures(kept),
+            "before": _figures(before) if before else None,
+            **_columns(kept, days, now),
+            "by_type": _bars(kept, lambda x: x.type or _NO_TYPE),
+            "by_connection": [
+                bar | {"type": types.get(str(bar["name"]))}
+                for bar in _bars(kept, lambda x: x.connection if x.type else None)
+            ],
+            "reasons": {name: _reasons(kept, name) for name in ("refused", "failed")},
+            **self._about(there, paths),
+        }
+
+    def _about(self, there: list[_Request], paths: list[Path]) -> dict[str, Any]:
+        """Returns what each filter has, and which files could not be read whole."""
+        return {
             "types": _there_are(x.type for x in there),
             "connections": _there_are(x.connection for x in there),
             "environments": _there_are(x.environment for x in there),
@@ -385,10 +467,79 @@ def _passes(request: _Request, given: dict[str, str]) -> bool:
         (given.get("problems") != "1" or request.is_problem)
         and (given.get("refused") != "1" or request.is_refused)
         and (given.get("changes") != "1" or bool(request.changes))
-        and given.get("type", "") in ("", request.type)
+        and (given.get("agent") != "1" or request.is_agents)
+        and given.get("reason", "") in ("", request.reason)
+        and given.get("type", "") in ("", request.type or _NO_TYPE)
         and given.get("connection", "") in ("", request.connection)
         and given.get("environment", "") in ("", request.environment)
     )
+
+
+def _figures(there: list[_Request]) -> dict[str, Any]:
+    """Returns how many there are, how many ended in each way, and how long they took.
+
+    One that was refused ran nothing, so its time says nothing of a system.
+    """
+    took = [x.took for x in there if x.took is not None and not x.is_refused]
+    return {
+        "all": len(there),
+        **{name: 0 for name in ("done", "refused", "failed")},
+        **Counter(x.ending for x in there),
+        "typical": median(took) if took else None,
+        "slowest": max(took, default=None),
+    }
+
+
+def _bars(there: list[_Request], of: Callable[[_Request], Any]) -> list[dict[str, Any]]:
+    """Returns the figures of each type or connection, the one with most first."""
+    found: dict[Any, list[_Request]] = {}
+    for request in there:
+        found.setdefault(of(request), []).append(request)
+    bars = [{"name": name, **_figures(own)} for name, own in found.items()]
+    return sorted(bars, key=lambda bar: (-bar["all"], str(bar["name"])))
+
+
+def _reasons(there: list[_Request], ending: str) -> dict[str, Any]:
+    """Returns why the most ended so, and how many did for any other reason."""
+    found = Counter(x.reason for x in there if x.ending == ending)
+    top = found.most_common(_MAX_REASONS)
+    return {
+        "top": [{"name": name, "all": count} for name, count in top],
+        "others": found.total() - sum(count for _, count in top),
+    }
+
+
+def _columns(there: list[_Request], days: int, now: datetime) -> dict[str, Any]:
+    """Returns how many ended in each way in each hour, day, week or month.
+
+    A day in which nothing was asked has its column too, with nothing in it.
+    """
+    today = now.date()
+    if days == 1:
+        each = "hour"
+        moments = [now.replace(hour=hour) for hour in range(now.hour + 1)]
+    else:
+        first = min((x.at.date() for x in there), default=today)
+        first = _first_day(days) if days else first
+        length = (today - first).days + 1
+        each = "month"
+        if length <= _BY_WEEK:
+            each = "day" if length <= _BY_DAY else "week"
+        moments = [first + timedelta(days=n) for n in range(length)]
+    slots = [_column(each, moment) for moment in moments]
+    found: dict[str, Counter] = {slot: Counter() for slot in slots}
+    for request in there:
+        found.setdefault(_column(each, request.at), Counter())[request.ending] += 1
+    return {"each": each, "columns": [{"at": at, **n} for at, n in found.items()]}
+
+
+def _column(each: str, at: date) -> str:
+    """Returns when the hour, day, week or month of a moment begins."""
+    if each == "hour":
+        return f"{at:%Y-%m-%dT%H}:00"
+    if each == "week":
+        at -= timedelta(days=at.weekday())
+    return f"{at:%Y-%m}-01" if each == "month" else f"{at:%Y-%m-%d}"
 
 
 def _rows(request: _Request, view: str | None) -> Iterator[tuple[dict[str, Any], str]]:

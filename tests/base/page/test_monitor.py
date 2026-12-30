@@ -235,6 +235,135 @@ class Filtering(Watching):
         )
 
 
+class Charting(Watching):
+    def charts(self, **given: str) -> dict[str, Any]:
+        """Returns what the charts are drawn from, as the browser gets it."""
+        found = self.monitor.charts({"days": "7", **given}, TYPES, self.in_hand)
+        return json.loads(json.dumps(found))
+
+    def fail(self, why: str, times: int = 1, outcome: str = "failed") -> None:
+        for _ in range(times):
+            self.write("a", outcome=outcome, why=why)
+
+    def test_each_request_of_the_agents_that_is_over_is_counted_once(self) -> None:
+        self.write("a", rows=1)
+        self.write("b", outcome="refused", why="no")
+        self.write("c", outcome="may have been applied")
+        self.write("d", outcome=None)
+        self.in_hand = {self.write("e", outcome=None)}
+        now = datetime.now(UTC)
+        page, cela = Activity(self.folders, PAGE), Activity(self.folders)
+        page.write("started", request.new_id(now), connection="web-check")
+        listed = request.new_id(now)
+        cela.write("received", listed, request={"kind": "list", "args": []})
+        cela.write("ended", listed, outcome="done", seconds=1)
+        found = self.charts()
+        self.assertEqual(found["total"], 4)
+        self.assertEqual(
+            found["now"],
+            {
+                **{"all": 4, "done": 1, "refused": 1, "failed": 2},
+                **{"typical": 1.5, "slowest": 1.5},
+            },
+        )
+        self.assertEqual(len(self.ids(agent="1")), 4)
+
+    def test_the_list_of_what_a_bar_counts_has_as_many(self) -> None:
+        other = request.new_id(datetime.now(UTC))
+        cela = Activity(self.folders)
+        for step in ("received", "ended"):
+            more = {"outcome": "refused", "why": "no"} if step == "ended" else {}
+            cela.write(step, other, connection="gone", **more)
+        self.write("a")
+        self.fail("no", 2)
+        self.fail("no", 1, "refused")
+        self.fail("Off; look at 'x'", 3)
+        found = self.charts()
+        for bar in found["by_type"]:
+            with self.subTest(bar["name"]):
+                listed = self.ids(agent="1", type=bar["name"])
+                self.assertEqual(len(listed), bar["all"])
+        self.assertEqual(
+            [(bar["name"], bar["type"], bar["all"]) for bar in found["by_connection"]],
+            [("web-check", "host", 7), (None, None, 1)],
+        )
+        for ending, count in (("refused", 2), ("failed", 5)):
+            reasons = found["reasons"][ending]["top"]
+            self.assertEqual(sum(each["all"] for each in reasons), count)
+            for each in reasons:
+                with self.subTest(each["name"]):
+                    listed = self.ids(agent="1", reason=each["name"])
+                    self.assertEqual(len(listed), each["all"])
+
+    def test_the_same_reason_is_one_whatever_is_of_each_request(self) -> None:
+        for why in (
+            "Invalid object name 'dbo.one'. Line 1",
+            'Invalid object name "dbo.two"',
+            "Invalid object name 'three'; look at it",
+        ):
+            self.fail(why)
+        self.fail("request 1f3c22ab-0000 of 1234567 stopped")
+        self.fail("request 9d3c22ab-1111 of 7654321 stopped")
+        self.fail("this connection's own and the owner's: HTTP 404")
+        self.assertEqual(
+            {x["name"]: x["all"] for x in self.charts()["reasons"]["failed"]["top"]},
+            {
+                "failed: Invalid object name '…'": 3,
+                "failed: request … of … stopped": 2,
+                "failed: this connection's own and the owner's: HTTP 404": 1,
+            },
+        )
+
+    def test_the_reasons_that_are_not_shown_are_counted(self) -> None:
+        for name in "abcdefgh":
+            self.fail(f"no {name}")
+        found = self.charts()["reasons"]["failed"]
+        self.assertEqual((len(found["top"]), found["others"]), (6, 2))
+
+    def test_the_filters_hold_and_those_of_an_ending_do_not(self) -> None:
+        self.write("a")
+        self.fail("no")
+        self.assertEqual(self.charts(refused="1", problems="1", text="x")["total"], 2)
+        self.assertEqual(self.charts(type="host", connection="web-check")["total"], 2)
+        empty = self.charts(connection="another")
+        self.assertEqual((empty["total"], empty["by_type"]), (0, []))
+        self.assertEqual(empty["connections"], ["web-check"])
+
+    def test_the_days_before_are_as_many_and_as_far_into_the_last(self) -> None:
+        for days in (0, 1, 8, 9):
+            self.write("a", ago=timedelta(days=days))
+        # Later than now on the last of the days before, if there is a later that day.
+        later = datetime.now().astimezone() + timedelta(minutes=1)
+        if later.date() == datetime.now().date():
+            self.write("a", ago=timedelta(days=7) - timedelta(minutes=1))
+        found = self.charts()
+        self.assertEqual((found["total"], found["before"]["all"]), (2, 2))
+        self.assertIsNone(self.charts(days="0")["before"])
+
+    def test_every_day_has_its_column_though_nothing_was_asked(self) -> None:
+        self.write("a")
+        self.write("b", ago=timedelta(days=3), outcome="refused", why="no")
+        found = self.charts()
+        self.assertEqual((found["each"], len(found["columns"])), ("day", 7))
+        self.assertEqual(found["columns"][-1]["done"], 1)
+        self.assertEqual(found["columns"][-4]["refused"], 1)
+        self.assertEqual(len(found["columns"][-2]), 1)
+        self.assertEqual(self.charts(days="1")["each"], "hour")
+
+    def test_a_long_time_goes_by_weeks_and_a_longer_one_by_months(self) -> None:
+        self.write("a")
+        for ago, each in ((40, "day"), (200, "week"), (900, "month")):
+            self.write("b", ago=timedelta(days=ago))
+            move_what_is_old(self.folders)
+            found = self.charts(days="0")
+            with self.subTest(each):
+                self.assertEqual(found["each"], each)
+                counted = sum(x.get("done", 0) for x in found["columns"])
+                self.assertEqual(counted, found["total"])
+                starts = [x["at"] for x in found["columns"]]
+                self.assertEqual(starts, sorted(set(starts)))
+
+
 class InFull(Watching):
     def test_its_lines_and_its_answer_are_those_of_the_disk(self) -> None:
         self.write("before")

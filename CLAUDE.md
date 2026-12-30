@@ -105,6 +105,8 @@ the page would take for a newer one.
 | version in use | The version of Cela that the launcher runs. An update puts another in its place and keeps the one before | `program/in-use`, `program/before` |
 | changed install | One where a file of the version in use is not as it was published. It runs nothing until the install line puts it back | `base/integrity.py`, `ChangedInstallError`, `temp/looked` |
 | page | The local web page: the control centre and the monitor | `page` |
+| charts | The view of the activity that counts what the agent asked of a system and is over. Each request is done, refused or failed there, and failed is all that went wrong and was not refused | `Monitor.charts`, `ending`, `static/charts.js` |
+| reason | Why requests were refused or failed, without what is different in each one, so that the charts count them together | `reason` in `base/page/monitor.py` |
 | driver | The maker's library for one type, at one exact version, checked by its fingerprint | `drivers/<name>/<version>-<list>/`, `base/drivers.py` |
 | password | What a connection's login needs, typed once by the owner and kept by Windows Credential Manager. In Jira it is a token | `base/passwords.py`, `cela sign-in` |
 | linked server | Another SQL Server that one reaches, by a name of four parts. Read only if the owner lists it | `linked_servers` |

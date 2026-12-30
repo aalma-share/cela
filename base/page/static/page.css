@@ -1,4 +1,4 @@
-:root { color-scheme:light dark; --bg:light-dark(#cfd8df,#0d1318); --win:light-dark(#fff,#161d24); --side:light-dark(#f1f4f6,#11181e); --bar:light-dark(#e6ebef,#1c252d); --ink:light-dark(#16202c,#e8edf1); --muted:light-dark(#52606f,#a3b0bc); --line:light-dark(#d3dae1,#2c3843); --edge:light-dark(#aeb9c4,#465563); --accent:light-dark(#0b6475,#5cc0d2); --on:light-dark(#fff,#08191d); --soft:light-dark(#dceef1,#18343b); --ok:light-dark(#17663a,#7fd6a0); --okbg:light-dark(#def1e5,#16331f); --warn:light-dark(#8a4b00,#f0b25c); --warnbg:light-dark(#fbeccf,#3a2c12); --bad:light-dark(#a3211b,#ff9d96); --badbg:light-dark(#fbe3e1,#421d1b); --ask:light-dark(#1f4a9c,#a9c4ff); --askbg:light-dark(#e0e9fb,#1b2c4d); --pc:light-dark(#1a2933,#0a1015); --pci:#dfe9ef; --pcm:#9db3c0; }
+:root { color-scheme:light dark; --bg:light-dark(#cfd8df,#0d1318); --win:light-dark(#fff,#161d24); --side:light-dark(#f1f4f6,#11181e); --bar:light-dark(#e6ebef,#1c252d); --ink:light-dark(#16202c,#e8edf1); --muted:light-dark(#52606f,#a3b0bc); --line:light-dark(#d3dae1,#2c3843); --edge:light-dark(#aeb9c4,#465563); --accent:light-dark(#0b6475,#5cc0d2); --on:light-dark(#fff,#08191d); --soft:light-dark(#dceef1,#18343b); --ok:light-dark(#17663a,#7fd6a0); --okbg:light-dark(#def1e5,#16331f); --warn:light-dark(#8a4b00,#f0b25c); --warnbg:light-dark(#fbeccf,#3a2c12); --bad:light-dark(#a3211b,#ff9d96); --badbg:light-dark(#fbe3e1,#421d1b); --ask:light-dark(#1f4a9c,#a9c4ff); --askbg:light-dark(#e0e9fb,#1b2c4d); --pc:light-dark(#1a2933,#0a1015); --done:light-dark(#2470b8,#3d8fd8); --refused:light-dark(#cc8400,#c98f12); --failed:light-dark(#bf2f2a,#d8413f); --pci:#dfe9ef; --pcm:#9db3c0; }
 :root[data-theme=light] { color-scheme:light; }
 :root[data-theme=dark] { color-scheme:dark; }
 * { box-sizing:border-box; min-width:0; }
@@ -247,6 +247,50 @@ summary { cursor:pointer; color:var(--accent); }
 kbd { font:600 12px Consolas,ui-monospace,Menlo,monospace; border:1px solid var(--edge); border-bottom-width:2px; border-radius:4px; padding:0 5px; background:var(--win); color:var(--ink); }
 .keys { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:4px 16px; font-size:13px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
 .offnote { background:var(--warnbg); color:var(--warn); font-weight:600; border-radius:6px; padding:2px 10px; font-size:13px; }
+/* The charts. Red and green are never told apart by colour alone: what was done is blue */
+.mon [hidden] { display:none; }
+.charts { display:grid; gap:10px; align-content:start; padding-bottom:4px; }
+.figures { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+.figures>div,.card { border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+.figures>div { display:grid; background:var(--side); }
+.figures b { font-size:26px; font-weight:600; line-height:1.25; }
+.card { display:grid; gap:6px; align-content:start; }
+.pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr)); gap:10px; }
+.legend { display:flex; flex-wrap:wrap; gap:2px 14px; font-size:13px; color:var(--muted); }
+.legend span,.tip span { display:flex; gap:6px; align-items:center; }
+.legend i,.tip i { width:10px; height:10px; border-radius:2px; flex:none; }
+i.done,i.typical { background:var(--done); }
+i.refused { background:var(--refused); }
+i.failed { background:var(--failed); }
+i.slowest { background:color-mix(in srgb,var(--done) 28%,var(--win)); }
+.plot { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; font-size:12px; color:var(--muted); }
+.scale { height:160px; display:flex; flex-direction:column; justify-content:space-between; text-align:right; font-variant-numeric:tabular-nums; }
+.scale span { line-height:0; }
+.cols { display:flex; background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 80px/100% 1px no-repeat,linear-gradient(var(--edge),var(--edge)) 0 160px/100% 1px no-repeat; }
+.col { flex:1 1 0; position:relative; padding:0 1px; }
+.col:hover { background:color-mix(in srgb,var(--soft) 60%,transparent); }
+.stack { height:160px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+.stack i { width:100%; max-width:24px; min-height:3px; border-top:2px solid var(--win); background-clip:padding-box; }
+.stack i:first-child { border-top:0; border-radius:4px 4px 0 0; }
+.at { display:flex; justify-content:center; height:18px; white-space:nowrap; padding-top:3px; }
+.tip { display:none; position:absolute; bottom:24px; left:0; z-index:3; gap:2px; width:max-content; padding:6px 10px; background:var(--win); color:var(--ink); border:1px solid var(--edge); border-radius:6px; box-shadow:0 6px 16px #11223333; pointer-events:none; }
+.col.late .tip { left:auto; right:0; }
+.col:hover .tip { display:grid; }
+.bars { display:grid; }
+.br.ends,.br.whys,.br.took { display:grid; gap:10px; align-items:center; min-height:28px; padding:2px 4px; border:0; border-radius:5px; background:none; font-size:13px; text-align:left; width:100%; }
+.br.ends { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 62px 54px 48px; }
+.br.whys { grid-template-columns:minmax(0,2fr) minmax(0,1fr) 40px; }
+.br.took { grid-template-columns:minmax(0,1fr) minmax(0,2fr) 60px 60px; }
+button.br:hover { background:var(--soft); }
+.br.h { color:var(--muted); min-height:20px; }
+.br.h span,.br .num { text-align:right; font-variant-numeric:tabular-nums; }
+.track { display:flex; gap:2px; height:12px; }
+.track i { min-width:3px; }
+.track i:last-child { border-radius:0 4px 4px 0; }
+.took .track { position:relative; }
+.took .track i { position:absolute; left:0; height:100%; border-radius:0 4px 4px 0; }
+.why { overflow-wrap:anywhere; line-height:1.3; }
+.tabs .fx span { display:inline-block; max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; }
 /* On a wide window the list and what was chosen are side by side */
 @container main (min-width:1150px) {
   .split { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
@@ -286,6 +330,7 @@ kbd { font:600 12px Consolas,ui-monospace,Menlo,monospace; border:1px solid var(
   main:has(>.mon) { align-content:stretch; grid-template-rows:minmax(0,1fr); padding-bottom:12px; overflow:hidden; }
   .mon { display:flex; flex-direction:column; min-height:0; }
   .split { flex:1; min-height:0; grid-template-rows:minmax(0,9fr) minmax(0,11fr); }
+  .charts { flex:1; min-height:0; overflow:auto; }
   .split .mt { height:auto!important; min-height:0; }
   .split .secs { overflow:auto; max-height:100%; align-self:start; }
   .secs>.dh { position:sticky; top:0; z-index:2; }

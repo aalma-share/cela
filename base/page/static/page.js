@@ -8,7 +8,7 @@ const NEVER = ['Hand over a password, a token or a key', 'Change who is signed i
 
 // What the server last said, and where the owner is in the page.
 let state = null;
-let at = { view: 'all' };
+let at = null;
 let said = null;
 let search = '';
 let chosen = '';
@@ -42,7 +42,7 @@ const toLookAt = (connection) => lost(connection) || Boolean(lacks(typeOf(connec
 
 function go(view, more = {}, message = null) {
   // Who leaves a look does not want it any more. The next one waits until it has ended.
-  if (at.looks) stopping = post('stop', {}).catch(() => {});
+  if (at?.looks) stopping = post('stop', {}).catch(() => {});
   at = { view, ...more };
   said = message;
   search = '';
@@ -554,6 +554,11 @@ async function refresh() {
     trouble = failure.message;
     // What it knew goes on showing, and the activity, which is read apart, goes on.
     if (!state) throw failure;
+  }
+  // It opens on what was asked, unless there is nothing to ask yet or something to mend.
+  if (!at) {
+    go(state.connections.length && !Object.keys(state.mistakes).length ? 'activity' : 'all');
+    return;
   }
   drawUpdate();
   // A form that is being filled in, and what is being read at the top, stay as they are.

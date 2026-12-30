@@ -176,6 +176,8 @@ class WhatItShows(ThePage):
         for given in ({}, {"days": "-1"}, {"days": "9" * 30}, {"days": "x"}):
             with self.subTest(given), self.assertRaises(PageError):
                 self.page.activity(given)
+            with self.subTest(given), self.assertRaises(PageError):
+                self.page.charts(given)
 
 
 class Closing(ThePage):
