@@ -194,7 +194,7 @@ def bring(here: Folders, say: Say) -> None:
     Raises:
         CelaError: it could not be. The version in use stays.
     """
-    # What says where to go is one of the files that are looked at.
+    # One that was changed is put right by the install line, not by its own code.
     integrity.look(here, now=True)
     address = published(folders.PROGRAM).get("address")
     if address is None:
@@ -214,7 +214,9 @@ def bring(here: Folders, say: Say) -> None:
         raise UpdateError(
             "what came is not the file that was published, so nothing was installed"
         )
-    with tempfile.TemporaryDirectory(prefix="cela-") as temp:
+    with tempfile.TemporaryDirectory(
+        prefix="cela-", ignore_cleanup_errors=True
+    ) as temp:
         with zipfile.ZipFile(io.BytesIO(data)) as packed:
             packed.extractall(temp)
         folder = Path(temp, name)

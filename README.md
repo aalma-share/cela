@@ -21,7 +21,7 @@ In PowerShell, with no administrator. It needs Python 3.12, 3.13 or 3.14:
 irm https://raw.githubusercontent.com/aalma-share/cela/main/install/get.ps1 | iex
 ```
 
-`cela update` brings a newer version, and the page says when there is one and what it brings. The same line does it too, and it is what a version up to 0.16.3 is updated with. The connections, the passwords, the drivers and the activity stay as they are, and `cela back` returns to the version before.
+`cela update` brings a newer version, and the page says when there is one and what it brings. The same line does it too: it is what a version up to 0.16.3 is updated with, and what to use where `cela update` says that nobody answered. The connections, the passwords, the drivers and the activity stay as they are, and `cela back` returns to the version before.
 An install or an update that ended well says `is in use`. If it was cut before that, run the line again before Cela is used.
 A terminal or an editor that was open finds `cela` once it is opened again.
 

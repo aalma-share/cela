@@ -184,7 +184,7 @@ Each one is used before the next. What is built is proven first on a test machin
 
 - **The agent can go round Cela.** It has a terminal as the same Windows user, so it could change Cela's config, read what Credential Manager keeps or use the systems' own programs. It is accepted as unlikely. The harness's permissions make it less so. A login that only reads is the real protection.
 - **A machine may not reach GitHub.** There the owner carries the file by hand, and each update.
-- **The machine's network may put its own certificate in between.** The line goes by Windows' own proxy and authorities. The page goes by the authorities and by a proxy that is written in Windows, not by one that a script chooses: there it says that it could not look, and the line still works.
+- **The machine's network may put its own certificate in between.** The line goes by Windows' own proxy and authorities. The page and `cela update` go by the authorities and by a proxy that is written in Windows, not by one that a script chooses: there they say that nobody answered, and the line still works.
 - **The harness of VS Code may cut a command, or change what is typed, in its own way.** Its limit is not known: milestone 2 finds out.
 - **An install that is cut in its last second leaves no `cela.exe`**, and PowerShell with `cela.cmd` until the line is run again, with nothing that says so. The README says when an install has ended.
 - **What is published cannot be taken back.** So it is looked at before each push, for names and as a stranger would read it.

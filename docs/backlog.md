@@ -40,6 +40,7 @@ What a test machine with invented data cannot show. Each one is answered before 
 - **Db2**: that the server takes the password encrypted. One that takes it only as it is, is reached only by an encrypted port.
 - **MongoDB**: a cluster of Atlas, its address `mongodb+srv://` and what only Atlas has.
 - **Jira**: that it has personal tokens, and answers as its documentation says.
+- **`cela update`**: that the antivirus and the proxy of a company's machine let it bring a version and install it.
 - **Azure SQL**: which of SQL Server's `sp_…` procedures it has.
 - **Azure DevOps**: that the images of a comment and those attached to a work item come. Those of its description do, and the harness opens them.
 - **Azure DevOps**: that a variable marked as secret comes empty in a pipeline and in a release too. Microsoft says it only of a group of variables.
