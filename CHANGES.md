@@ -2,7 +2,7 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 0.16.2
 
 - **Ran here says what this machine really ran, in every type of connection**, and no longer what the agent asked for said again: the whole `ssh` with what the server was given, the Azure CLI with the program that starts it, each call to the driver of a database and each statement sent to it, and each GET to Jira. Only a password or a token is not there: it says `***`. The install of a driver says its commands too. A request of before this version shows what was written of it then, or that it was not.
 
