@@ -2,7 +2,7 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 0.17.0
 
 - **`cela update` brings the newest version**, in any terminal, with no line to look for. It says so if there is none newer, and if anything fails the version in use stays. The install line is still what installs Cela for the first time, and what puts back a file that was changed. In the permissions of the agent, `cela update` goes with `cela back` among what it does not run: the README has them.
 
