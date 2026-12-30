@@ -14,7 +14,11 @@ What each document is for:
 | [docs/decisions.md](docs/decisions.md) | The choices that would be costly to undo, with their reasons |
 | [docs/backlog.md](docs/backlog.md) | What waits, and what is still to be proven on a real system |
 
-`CLAUDE.local.md`, outside git, has what is only of the machine where Cela is developed: where its test machine is, and where the list for step 4 of publishing is. If it is missing, ask; never search the disk for it.
+Two things are only of the machine where Cela is developed, and git ignores them: `CLAUDE.local.md`, with what an agent has to know of that machine, and the folder `private/`. If one is missing, ask; never search the disk for it. `private/` has:
+
+- `names.txt`: the names that must never be published, one regular expression on each line, for step 4 of publishing.
+- `test-machine.toml`: how the Windows test machine is reached. `options` are those of `ssh`; `[tests]` has `at`, its account, `run`, what runs a command in the desktop of that account, and `pythons`, the path of each one;
+  `[install]` has `at`, another account, which has the file `only-for-trials` in its folder, and its `python`. Never a password.
 
 ## What must never happen
 
@@ -40,9 +44,10 @@ In doubt, it refuses and says why. A type is let read more only with a test that
 
 - Set up: `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-dev.txt`. Cela itself needs no library.
 - Check: `.venv/bin/ruff check . && .venv/bin/ruff format --check .`
-- Test: `.venv/bin/python -m unittest`, or one module with `.venv/bin/python -m unittest tests.<module>`. They use a folder of their own in the system's temp folder and a stand-in in the place of each system, and pass on macOS and on Windows.
+- Test: `.venv/bin/python -m unittest`, or one module with `.venv/bin/python -m unittest tests.<module>`. They use a folder of their own in the system's temp folder and a stand-in in the place of each system, and pass on macOS and on Windows. All of them in less time: `.venv/bin/python trials/suite.py`.
+- On Windows, what is staged: `git add -A && .venv/bin/python trials/on_windows.py`. It runs the tests with each Python of the test machine, and goes from the published version to this one with the install line.
 - What only reads and shows that an installed Cela works, on a test machine: `cela list`; `cela ask dw-dev --file <a file with a SELECT>`, which ends with `outcome: done` and is refused with `--rows 5001`; and `cela page`, whose **This machine** says the version in use.
-- Test environment: Windows with no administrator, and database servers with invented data. There a test may write and delete. Its address is in `CLAUDE.local.md`.
+- Test environment: Windows with no administrator, and database servers with invented data. There a test may write and delete. Its address is in `private/test-machine.toml`.
 
 ## How a change is made
 
@@ -61,10 +66,10 @@ Each time with the owner's yes. `main` is what machines install from: the line r
 version brings is written meanwhile under `## Next`, which the page does not show.
 
 1. Write the version in `base/__init__.py`, and turn `## Next` of `CHANGES.md` into its number.
-2. Run the check and the tests, on Windows too.
+2. Run the check and the tests, on Windows too, with `trials/on_windows.py`.
 3. `git add -A && .venv/bin/python install/package.py && git add -A`, then commit.
-4. Clone the repository to a new folder and run `.venv/bin/python install/look_for_names.py <clone> <list>`, which has to find none. The list is outside git. It only finds the names that it has: read the change too, as a stranger would.
-5. Push, and try the line of the README on the test machine, on an account with no Cela and over the version before.
+4. Clone the repository to a new folder and run `.venv/bin/python install/look_for_names.py <clone> private/names.txt`, which has to find none. It only finds the names that it has: read the change too, as a stranger would.
+5. Push, and run `.venv/bin/python trials/on_windows.py published`: the line of the README, over the version before and on an account with no Cela.
 
 The numbers stay below 1.0.0 until the owner says that Cela has proven itself in real work. Those up to 0.14.0 were trials, and 1.0.0 to 1.0.2 were published before 0.15.0: none of them is used again, nor named as a version in `CHANGES.md`, which
 the page would take for a newer one.

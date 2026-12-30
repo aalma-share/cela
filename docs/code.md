@@ -12,6 +12,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `install.ps1` | Installs the version of its folder: Python found, a folder of its own in `cela\program`, `.venv`, `cela use`, and `cela` on the user's path |
 | `install/package.py` | Makes the zip of a version from what is staged, and writes its fingerprint in the script of the line. It publishes nothing |
 | `install/look_for_names.py` | Looks for the names of a list kept outside git in a clone of the repository, its zip and its commits |
+| `trials/` | What proves a version on the test machine, and is never installed: every test in less time (`suite.py`), the install line on an account only for trials (`install.py`), and both from the machine where Cela is made (`on_windows.py`) |
 | `base/command/cli.py` | `cela` and its commands: `list` and `ask` for the agent; `page`, `sign-in` and `back` for the owner; `use`, which only an install runs |
 | `base/carry.py` | One request from beginning to end: written down, checked, run, answered |
 | `base/running.py` | The folder and the lock of a request that runs, which ones run now, and the end of what was cut |
@@ -63,7 +64,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 
 - **The tests**: Python's own `unittest`. Each one gets its own `cela` folder in a temporary folder, never the user's, and the command runs in processes of its own, with a stand-in in the place of a system. Nothing reaches a real one. What is common to every type is tried with one that only the tests have, `tests/type/host/`.
 - **The cases** of a type are in its `cases.json`: what goes through and what is refused, each with a label that says why it is there. A change of a check runs them all. `tests/systems/never.json` has, for each line that the page shows under **Never**, a request that is refused for that reason: a line without one fails.
-- **On a Windows test machine**: the same tests, and the installed command against real servers with invented data. What was proven there with each driver is in [connections.md](connections.md#what-was-proven-on-the-test-machine).
+- **On a Windows test machine**: the same tests and the install line, by `trials/on_windows.py`, and the installed command against real servers with invented data. What was proven there with each driver is in [connections.md](connections.md#what-was-proven-on-the-test-machine).
 - **On a real system**, by the owner: [backlog.md](backlog.md#to-be-proven-on-a-real-system) has what only one can show.
 
 ## How a command gets on a list

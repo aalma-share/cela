@@ -10,3 +10,4 @@ build/
 
 # What is only of the machine where Cela is developed.
 CLAUDE.local.md
+private/
