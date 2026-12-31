@@ -115,7 +115,7 @@ Everything is in `C:\Users\<owner>\cela`:
 
 ```
 cela/
-  program/0.18.0/          the version in use and the one before
+  program/0.19.0/          the version in use and the one before
   drivers/<name>/<version>-<list>/
   config/app.toml          whose systems these are, which the page shows
   config/connections/      one file per type of system
