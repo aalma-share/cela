@@ -104,6 +104,20 @@ class WhatItShows(ARepository):
             self.assertEqual(len(shown["whys"]), 1)
             self.assertNotIn("a-secret-value", json.dumps(shown))
 
+    def test_the_whole_file_is_given_as_it_is_only_when_asked_for(self) -> None:
+        folder = str(self.repository)
+        for text in (FILE, FILE[:-3], ""):
+            self.write(text)
+            self.assertEqual(agent.whole(self.here, folder), text)
+        self.write("\ufeff" + FILE)
+        self.assertEqual(agent.whole(self.here, folder), FILE)
+        self.file.unlink()
+        with self.assertRaisesRegex(CelaError, "not there yet"):
+            agent.whole(self.here, folder)
+        for other in (str(self.home), None):
+            with self.assertRaisesRegex(CelaError, "not in the page"):
+                agent.whole(self.here, other)
+
     def test_the_other_two_files_count_and_cannot_be_changed(self) -> None:
         self.write("{}")
         long = "Bash(run " + "x" * 300 + ")"

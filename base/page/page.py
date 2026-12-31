@@ -83,6 +83,7 @@ class Page:
             "request": self.request,
             "commands": self.commands,
             "runbook": self.runbook,
+            "settings": self.settings,
         }
         self.does = {
             "save": self.save,
@@ -289,6 +290,10 @@ class Page:
                 self.folders, _text(given, "folder"), given.get("forget") is True
             )
         return {}
+
+    def settings(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Returns the whole file of a repository's permissions, only when asked."""
+        return {"text": agent.whole(self.folders, given.get("folder"))}
 
     def permissions(self, given: dict[str, Any]) -> dict[str, Any]:
         """Says what a change of a repository's permissions would be, or makes it."""

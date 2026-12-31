@@ -1,7 +1,7 @@
 // What the agent may do by itself in each repository: what its files say, against the
 // connections there are, and each change of them, which is seen before it is saved.
 
-import { $, chip, el, picture, post } from './dom.js';
+import { $, chip, el, get, picture, post } from './dom.js';
 
 const LISTS = [['deny', 'Blocked'], ['ask', 'Asks you'], ['allow', 'Runs without asking']];
 const FROM = { repository: 'This repository', local: 'Its local file, only on this machine', yours: 'Yours, in every repository' };
@@ -34,11 +34,19 @@ export function view(page) {
     !why && el('div', { class: 'tools' },
       repositories.length > 0 && el('div', { class: 'seg' }, repositories.map((each) => el('button', { 'aria-pressed': String(each === one), title: each.folder, click: () => page.go('agent', { folder: each.folder }) }, each.name))),
       el('button', { class: one ? '' : 'main', click: () => page.go('change') }, 'Add a repository'),
-      one && el('small', {}, el('code', {}, one.file))),
-    !why && !one && el('p', { class: 'hint' }, 'Add the folder of a repository where the agent works. Here you will see what it may do there without asking, what it asks and what is blocked, and whether it can reach your systems without Cela. Nothing changes in the repository until you save a change.'),
-    one && repository(page, one),
+      one && el('small', {}, el('code', {}, one.file)),
+      one && el('button', { click: () => (at.whole === undefined ? see(page, one) : page.go('agent', { folder: one.folder })) }, at.whole === undefined ? 'See the file' : 'Close the file')),
+    !why && !one && el('p', { class: 'hint' }, 'Add only the folder where you open the agent. Here you will see what it may do there without asking, what it asks and what is blocked, and whether it can reach your systems without Cela. Nothing changes in the repository until you save a change.'),
+    one && (at.whole === undefined ? repository(page, one) : el('section', { class: 'pan file' },
+      el('h2', {}, 'settings.json ', el('small', {}, 'The whole file, as it is on the disk. Here it is only read')), el('pre', {}, at.whole))),
   ];
 }
+
+// Only when it is asked for: a value in it may be a secret.
+const see = (page, one) => page.act(async () => {
+  const { text } = await get(`settings?${new URLSearchParams({ folder: one.folder })}`);
+  page.go('agent', { folder: one.folder, whole: text });
+});
 
 function repository(page, one) {
   const has = (name) => one.rules[name].length;
@@ -59,7 +67,7 @@ function repository(page, one) {
         el('input', { type: 'search', id: 'rule', 'aria-label': 'Find a rule', placeholder: 'Find a rule', value: page.search(), input: (event) => { page.find(event.target.value); $('rules').replaceWith(rules(page, one)); } }),
         one.changes && el('button', { click: () => page.go('change', { repository: one, list }) }, 'Add')),
       rules(page, one)),
-    also.length > 0 && el('div', { class: 'strip' }, el('div', {}, el('small', {}, 'Also in the file, only shown'), also.join(', '))),
+    also.length > 0 && el('div', { class: 'strip' }, el('div', {}, el('small', {}, 'Also set, and not changed from here'), also.join(', '))),
     el('small', {}, 'Read here: this repository’s file, its local one and yours, which Claude Code and the Claude agent of VS Code go by. A block stops a program called by its name, which is how the agent usually calls it. It does not stop one called by its whole path, from a script or, in Git Bash, in capitals. If another setting of a file has a value that is wrong, Claude Code passes over the whole file, and says so when it opens. A login that can only read is the real protection.'),
     el('div', {}, el('button', { class: 'link', click: () => page.act(async () => {
       await post('repository', { folder: one.folder, forget: true });
@@ -146,7 +154,7 @@ function box(page, title, note, holds, name, done) {
 }
 
 const naming = (page) => box(page, 'Add a repository', 'Cela only reads it, until you save a change.',
-  el('label', {}, 'Folder', el('input', { type: 'text', name: 'folder', placeholder: 'C:\\repos\\etl', autocomplete: 'off', spellcheck: 'false' }), el('small', {}, 'Its whole path. The agent has to be opened in that same folder.')),
+  el('label', {}, 'Folder', el('input', { type: 'text', name: 'folder', placeholder: 'C:\\repos\\etl', autocomplete: 'off', spellcheck: 'false' }), el('small', {}, 'Its whole path. Add only the folder where you open the agent: what its file says counts for all that it does from there, also in other folders.')),
   'Add', (fields) => page.act(async () => {
     const { value } = fields.querySelector('[name=folder]');
     await post('repository', { folder: value });

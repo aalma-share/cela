@@ -144,6 +144,19 @@ def name(folders: Folders, folder: str, forget: bool) -> None:
         raise ConfigError(f"{folders.agents_file} cannot be written: {exc}") from None
 
 
+def whole(folders: Folders, folder: object) -> str:
+    """Returns a repository's file as it is, also with a mistake, for the owner to read.
+
+    Raises:
+        CelaError: it is not there, or it cannot be read.
+    """
+    own = _own(_named(folders, folder))
+    if own.data is None:
+        why = own.why or "it is not there yet: the first change that you save makes it"
+        raise AgentError(f"{own.path}: {why}")
+    return own.data.decode("utf-8-sig", errors="replace")
+
+
 def change(folders: Folders, given: dict[str, Any]) -> dict[str, Any]:
     """Says what a change of a repository's file would be, and makes it if asked to.
 
@@ -162,11 +175,7 @@ def change(folders: Folders, given: dict[str, Any]) -> dict[str, Any]:
     Raises:
         CelaError: it cannot be changed so, or changed meanwhile.
     """
-    folder = next(
-        (x for x in repositories(folders) if str(x) == given.get("repository")), None
-    )
-    if folder is None:
-        raise AgentError("that repository is not in the page any more: look again")
+    folder = _named(folders, given.get("repository"))
     which = given.get("list")
     if which not in LISTS:
         raise AgentError(f"the list is one of {', '.join(LISTS)}")
@@ -193,6 +202,14 @@ def change(folders: Folders, given: dict[str, Any]) -> dict[str, Any]:
         "removed": [one_line(rule) for rule in removed],
         "allows": _without_asking(read) if loosens else [],
     }
+
+
+def _named(folders: Folders, folder: object) -> Path:
+    """Returns one of the repositories, by its folder as the page gives it."""
+    for each in repositories(folders):
+        if str(each) == folder:
+            return each
+    raise AgentError("that repository is not in the page any more: look again")
 
 
 def _write(
@@ -385,12 +402,15 @@ def _without_asking(read: list[Settings]) -> list[dict[str, str]]:
 
 def _files(folders: Folders, folder: Path) -> list[Settings]:
     """Reads the three files that say what the agent may do there, its own one first."""
-    own = folder / ".claude"
     return [
-        _read("repository", own / "settings.json", folder),
-        _read("local", own / "settings.local.json", folder),
+        _own(folder),
+        _read("local", folder / ".claude" / "settings.local.json", folder),
         _read("yours", _home(folders) / ".claude" / "settings.json", _home(folders)),
     ]
+
+
+def _own(folder: Path) -> Settings:
+    return _read("repository", folder / ".claude" / "settings.json", folder)
 
 
 def _read(of: str, path: Path, folder: Path) -> Settings:
