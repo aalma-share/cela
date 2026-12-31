@@ -2,7 +2,7 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 0.19.1
 
 - **A runbook is only its script**: it no longer works with a connection of Azure SQL, nor is it given a server and a database in variables. The script itself says where it goes and signs in, such as with your `az login`, so it may be of any system. It has only the files on its list, and of the variables of your terminal only those of Windows, Python and the proxy. One that you had approved has to be approved once more, and `cela back` to 0.19.0 would not read it after that.
 - **A runbook says What it does**, with an example of its own, in place of What is in it.
