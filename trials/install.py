@@ -228,7 +228,8 @@ def owned() -> dict[str, str]:
 
 def take_away() -> None:
     """Leaves the account as one that never had Cela."""
-    shutil.rmtree(CELA)
+    if CELA.exists():
+        shutil.rmtree(CELA)
     access = winreg.KEY_READ | winreg.KEY_WRITE
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, access) as key:
         path, kind = winreg.QueryValueEx(key, "Path")

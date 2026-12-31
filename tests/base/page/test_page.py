@@ -18,7 +18,7 @@ from base.lock import HeldError
 from base.page import page
 from base.page.page import Page, PageError
 from base.request import new_id
-from base.running import running
+from base.running import running, settle
 from base.systems import Outcome, systems
 from tests import stand_in_system
 from tests.machine import CLOUD, WEB_CHECK, Machine, is_gone, now
@@ -430,6 +430,12 @@ class Testing(ThePage):
                 said = {"why": "the owner stopped it", "found": []}
                 self.assertEqual(look.result(1), said)
                 self.assertTrue(is_gone(int(self.ran()[0].split()[1])))
+        # Windows keeps a file of what was just stopped: who comes after deletes it.
+        ends = time.monotonic() + 5
+        while self.left() and time.monotonic() < ends:
+            time.sleep(0.05)
+            with self.all_are_old():
+                self.assertEqual(settle(self.here), [])
         self.assertEqual(self.left(), [])
         *_, started, ended = self.lines()
         self.assertEqual(started["within"], "one")
