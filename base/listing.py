@@ -2,7 +2,7 @@
 
 import difflib
 
-from base.config import Connection, Connections, full_settings, working_with
+from base.config import Connection, Connections
 from base.errors import RefusedError
 from base.folders import Folders
 from base.systems import systems
@@ -18,7 +18,7 @@ def listing(here: Folders, connections: Connections, words: tuple[str, ...]) -> 
     Never a server nor a login: the agent does not need them.
     """
     found = [x for x in connections.found.values() if matches(x, words)]
-    parts = [_about(here, connection, connections) for connection in found]
+    parts = [_about(here, connection) for connection in found]
     if not connections.found and not connections.mistakes:
         parts.append("There is no connection yet: the owner adds them on this machine.")
     elif not found:
@@ -58,9 +58,7 @@ def unknown(connections: Connections, name: str) -> str:
     return "; ".join([*said, *_mistakes(connections)])
 
 
-def unusable(
-    here: Folders, connection: Connection, connections: Connections
-) -> str | None:
+def unusable(here: Folders, connection: Connection) -> str | None:
     """Returns why nothing may be asked of a connection, or None when it may."""
     system = systems()[connection.type]
     if connection.paused:
@@ -73,28 +71,21 @@ def unusable(
             f"its driver, {driver.name} {driver.version}, is not installed on this"
             " machine: only the owner installs it, in the page"
         )
-    for field in system.fields:
-        if field.of:
-            used = working_with(connection, connections.found)
-            name = connection.settings[field.key]
-            if used is None:
-                return f"the connection that it works with, {name}, is not there"
-            if why := unusable(here, used, connections):
-                return f"the connection that it works with, {name}, cannot be: {why}"
     try:
-        system.terms(full_settings(connection, connections.found))
+        system.terms(connection.settings)
     except RefusedError as exc:
         return str(exc)
     return None
 
 
-def _about(here: Folders, connection: Connection, connections: Connections) -> str:
+def _about(here: Folders, connection: Connection) -> str:
     system = systems()[connection.type]
     lines = [connection.name, f"  system: {system.name}"]
-    if connection.environment:
+    if system.environment and connection.environment:
         lines.append(f"  environment: {connection.environment}")
     if connection.about:
-        lines.append(f"  what is in it: {connection.about}")
+        what = "what it does" if system.approves else "what is in it"
+        lines.append(f"  {what}: {connection.about}")
     for field in system.fields:
         given = connection.settings[field.key]
         if field.listed and given is not None:
@@ -102,11 +93,10 @@ def _about(here: Folders, connection: Connection, connections: Connections) -> s
             lines.append(f"  {field.label.lower()}: {shown}")
     lines.append(f"  may change: {', '.join(connection.allow) or 'nothing'}")
     usage = system.usage
-    if why := unusable(here, connection, connections):
+    if why := unusable(here, connection):
         lines.append(f"  cannot be used now: {why}")
     elif system.approves:
-        settings = full_settings(connection, connections.found)
-        usage, seconds = system.terms(settings)
+        usage, seconds = system.terms(connection.settings)
         lines.append(
             f"  may take: {seconds} seconds. Give the command longer than that in your"
             " terminal, since one that is cut leaves its work halfway"

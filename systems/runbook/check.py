@@ -1,7 +1,5 @@
 """Whether a runbook is the one that the owner approved, and what it is asked with."""
 
-import hashlib
-import json
 import os
 import re
 import subprocess
@@ -64,26 +62,12 @@ def approved(settings: dict[str, Any]) -> Runbook:
         runbook = load(settings["file"])
     except DefinitionError as exc:
         raise RefusedError(f"it is not as the owner approved it: {exc}") from None
-    if _approval(runbook, settings) != settings["approved"]:
+    if runbook.fingerprint != settings["approved"]:
         raise RefusedError(
-            "it is not as the owner approved it: one of its files changed since, or the"
-            " database that it works with. It runs again once they look at it and"
-            " approve it, in the page"
+            "it is not as the owner approved it: one of its files changed since. It"
+            " runs again once they look at it and approve it, in the page"
         )
     return runbook
-
-
-def _approval(runbook: Runbook, settings: dict[str, Any]) -> str:
-    """Returns what is approved: the runbook as it is, where it works.
-
-    Raises:
-        RefusedError: the connection that it works with is not there.
-    """
-    uses = settings["uses"]
-    if isinstance(uses, str):
-        raise RefusedError(f"the connection that it works with, {uses}, is not there")
-    parts = [runbook.fingerprint, uses["server"], uses["database"]]
-    return hashlib.sha256(json.dumps(parts).encode("ascii")).hexdigest()
 
 
 def terms(settings: dict[str, Any]) -> tuple[str, int]:
@@ -103,15 +87,13 @@ def shown(settings: dict[str, Any]) -> dict[str, Any]:
     """
     try:
         runbook = load(settings["file"])
-        approval = _approval(runbook, settings)
-    except (DefinitionError, RefusedError) as exc:
+    except DefinitionError as exc:
         return {"fingerprint": None, "why": safe(str(exc))}
     folder = runbook.path.parent
     return {
-        "fingerprint": approval,
+        "fingerprint": runbook.fingerprint,
         "why": None,
-        "approved": approval == settings.get("approved"),
-        "where": f"{settings['uses']['database']}, in {settings['uses']['server']}",
+        "approved": runbook.fingerprint == settings.get("approved"),
         "folder": str(folder),
         "command": safe(subprocess.list2cmdline([runbook.program, *runbook.words])),
         "options": [safe(_shown(option)) for option in runbook.options.values()],

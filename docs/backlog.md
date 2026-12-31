@@ -24,7 +24,6 @@ For a harness where tools are easier to allow than commands. It would only call 
 - **The reads of a newer Azure CLI.** The list is of 2.88.0 and 2.92.0. A command that a later version adds is refused until the review is done again.
 - **Commands of Azure that nobody reviewed,** as the exact command with its exact options and a warning, never one known to return a
   secret.
-- **Runbooks with a connection that has a password,** such as SQL Server's own login or IBM i: the script would have to be given it.
 - **Databricks** and **Cloud Composer,** each by its REST interface with a sign-in of the person; **SAP HANA and BigQuery,** each by its maker's driver.
 
 ## To be proven on a real system

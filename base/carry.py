@@ -11,7 +11,6 @@ from base.activity import Activity, ActivityError, answer_file
 from base.config import (
     Connection,
     Connections,
-    full_settings,
     read_connections,
 )
 from base.errors import RefusedError, unforeseen
@@ -113,22 +112,19 @@ class _Carrying:
             return Outcome("done", text=text)
         if found is None:
             raise RefusedError(unknown(connections, str(self.request.connection)))
-        if why := unusable(self.folders, found, connections):
+        if why := unusable(self.folders, found):
             raise RefusedError(f"{found.name} cannot be used now: {why}")
-        settings = full_settings(found, connections.found)
-        return self._ask(found, systems()[found.type], settings)
+        return self._ask(found, systems()[found.type])
 
-    def _ask(
-        self, connection: Connection, system: System, settings: dict[str, Any]
-    ) -> Outcome:
+    def _ask(self, connection: Connection, system: System) -> Outcome:
         """Checks what is asked, writes down that it starts, and runs it.
 
         Raises:
             RefusedError: its type refuses it, or an action is not allowed here.
         """
         asked = _asked(self.request, system)
-        verdict = system.check().check(asked, settings)
-        _, most = system.terms(settings)
+        verdict = system.check().check(asked, connection.settings)
+        _, most = system.terms(connection.settings)
         for action in () if verdict == "read" else verdict:
             if action not in connection.allow:
                 raise RefusedError(
@@ -140,7 +136,7 @@ class _Carrying:
         task = {"type": system.id, "do": "run"}
         places = {"images": str(self.folders.images / self.request.id)}
         places["alone"] = str(self.folders.alone)
-        task["with"] = [asked | places, settings, verdict]
+        task["with"] = [asked | places, connection.settings, verdict]
         driver = system.library()
         seconds = min(self.request.seconds or SECONDS, most)
         if system.approves:

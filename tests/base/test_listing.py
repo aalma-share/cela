@@ -104,24 +104,22 @@ class TheList(unittest.TestCase):
     def test_one_with_no_environment_where_it_needs_one_cannot_be_used(self) -> None:
         types = {"host": replace(systems()["host"], environment=True)}
         with mock.patch.object(listing, "systems", return_value=types):
-            self.assertIn("no environment", listing.unusable(HERE, WEB, BOTH))
-            self.assertIsNone(
-                listing.unusable(HERE, replace(WEB, environment="dev"), BOTH)
-            )
+            self.assertIn("no environment", listing.unusable(HERE, WEB))
+            self.assertIsNone(listing.unusable(HERE, replace(WEB, environment="dev")))
             self.assertIn("cannot be used now", listing.listing(HERE, BOTH, ()))
 
     def test_one_whose_driver_is_not_installed_cannot_be_used(self) -> None:
         login = {"user": "reader", "encryption": None, "linked_servers": ["SQL-SALES"]}
         settings = {"server": "sql.example.com", "database": "dw", **login}
         dw = replace(WEB, type="sqlserver", environment="dev", settings=settings)
-        self.assertIn("is not installed", listing.unusable(HERE, dw, BOTH))
+        self.assertIn("is not installed", listing.unusable(HERE, dw))
         said = listing.listing(HERE, Connections({"dw-dev": dw}, {}), ())
         self.assertIn("  linked servers it may read: SQL-SALES\n", said)
         self.assertIn("  database: dw\n", said)
         for hidden in ("reader", "sql.example.com"):
             self.assertNotIn(hidden, said)
         with mock.patch.object(drivers.Driver, "is_installed", return_value=True):
-            self.assertIsNone(listing.unusable(HERE, dw, BOTH))
+            self.assertIsNone(listing.unusable(HERE, dw))
 
 
 class AnUnknownName(unittest.TestCase):

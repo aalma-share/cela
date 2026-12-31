@@ -23,7 +23,6 @@ from base.config import (
     ConfigError,
     Connection,
     Connections,
-    full_settings,
     read_app,
     read_connections,
 )
@@ -157,7 +156,7 @@ class Page:
             "problem": self.monitor.last_problem(types, running_now),
             "connections": [
                 _connection(each, tests.get(each.name), worked.get(each.name))
-                | {"unapproved": _unapproved(each, connections)}
+                | {"unapproved": _unapproved(each)}
                 for each in connections.found.values()
             ],
         }
@@ -215,8 +214,7 @@ class Page:
         system = systems()[connection.type]
         if not system.approves:
             raise PageError(f"{connection.name} runs nothing that is approved")
-        there = read_connections(self.folders).found
-        return system.check().shown(full_settings(connection, there))
+        return system.check().shown(connection.settings)
 
     def sign_in(self, given: dict[str, Any]) -> dict[str, Any]:
         """Opens a terminal where the owner types a connection's password, once."""
@@ -300,15 +298,14 @@ class Page:
         """Runs the one fixed read of a connection's type, written down first."""
         connections = read_connections(self.folders)
         connection = self._found(given.get("was"), connections)
-        if why := unusable(self.folders, connection, connections):
+        if why := unusable(self.folders, connection):
             raise PageError(f"{connection.name} cannot be tested: {why}")
         # What was tested goes with it: changed since, it counts as not tested.
         settings = connection.settings
         of = {"connection": connection.name}
         system = systems()[connection.type]
-        whole = full_settings(connection, connections.found)
         with self._alone():
-            outcome = self._run(system, "test", [whole], of, settings=settings)
+            outcome = self._run(system, "test", [settings], of, settings=settings)
         return {
             "outcome": outcome.outcome,
             "why": safe(outcome.why) if outcome.why else outcome.why,
@@ -525,10 +522,10 @@ def _connection(
     }
 
 
-def _unapproved(connection: Connection, there: Connections) -> str | None:
+def _unapproved(connection: Connection) -> str | None:
     """Returns why what a connection runs is not approved, or None when it is."""
     try:
-        systems()[connection.type].terms(full_settings(connection, there.found))
+        systems()[connection.type].terms(connection.settings)
     except RefusedError as exc:
         return safe(str(exc))
     return None

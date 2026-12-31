@@ -19,7 +19,7 @@ said = {
     "sql": Path("sql/orders.sql").read_text(encoding="utf-8"),
     "far": (here.parents[2] / "tools" / "far.txt").read_text(encoding="utf-8"),
     "there": sorted(x.name for x in here.parent.iterdir()),
-    "cela": {k: v for k, v in os.environ.items() if k.startswith("CELA_")},
+    "cela": [name for name in os.environ if name.startswith("CELA")],
     "input": sys.stdin.read(),
     "beside": beside.NAME,
 }
@@ -39,12 +39,6 @@ takes = '\\d{4}-\\d{2}-\\d{2}'
 [[option]]
 name = "--dry-run"
 """
-USES = {
-    "server": "sql-example.database.windows.net",
-    "database": "dw",
-    "subscription": None,
-    "signs_in_as": "reader@example.com",
-}
 
 
 def make(top: Path, script: str = SCRIPT, **more: Any) -> Path:
@@ -74,7 +68,6 @@ def make(top: Path, script: str = SCRIPT, **more: Any) -> Path:
 
 
 def settings(file: Path, approved: bool = True) -> dict[str, Any]:
-    """Returns the settings of a connection that runs it, with its other one's."""
-    path = os.fspath(file)
-    given = {"file": path, "uses": USES}
+    """Returns the settings of a connection that runs it, as the page approved it."""
+    given = {"file": os.fspath(file)}
     return given | {"approved": shown(given)["fingerprint"] if approved else None}

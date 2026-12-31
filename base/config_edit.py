@@ -21,7 +21,6 @@ from base.config import (
     toml_text,
 )
 from base.folders import Folders
-from base.systems import systems
 
 _HEADER = re.compile(r"\s*\[\[\s*connection\s*\]\]\s*(#.*)?")
 
@@ -154,10 +153,7 @@ def written(connection: Connection) -> dict[str, Any]:
     """Returns what a connection says by the keys of its file, with nothing empty."""
     value = {
         "name": connection.name,
-        # In a type with none, it is the one of the connection that it works with.
-        "environment": connection.environment
-        if systems()[connection.type].environment
-        else None,
+        "environment": connection.environment,
         "about": connection.about,
         **connection.settings,
         "allow": list(connection.allow),

@@ -4,7 +4,8 @@ What each published version brings, the newest first. The page shows it before a
 
 ## Next
 
-- **A runbook asks What it does**, with an example of its own, in place of What is in it.
+- **A runbook is only its script**: it no longer works with a connection of Azure SQL, nor is it given a server and a database in variables. The script goes where it goes and signs in as it does when you run it yourself, so it may be of any system and needs no change for Cela. One that you had approved asks to be approved once more.
+- **A runbook says What it does**, with an example of its own, in place of What is in it.
 
 ## 0.19.0
 

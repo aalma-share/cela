@@ -40,7 +40,7 @@ Later, when they are needed: SAP HANA `hdbcli`, BigQuery `google-cloud-bigquery`
 |---|---|---|
 | Azure, with Data Factory in it, and Azure DevOps | Azure CLI, already on the machine. Data Factory and Azure DevOps need its extension | The owner's own session, from `az login`. Cela names the subscription and refuses if any other account is signed in. No personal token |
 | A Linux server, with the Airflow in it if it has one | Windows' own `ssh`, and a list of commands that only read | The owner's SSH key, from where it is. Only a server that the machine already knows by its own key |
-| A runbook | The program that its own file names, such as a Python with its driver | By itself, with the owner's session of `az login`. Cela looks first that it is the account of the Azure SQL connection that it works with, and gives it no password and no token |
+| A runbook | The program that its own file names, such as a Python with its driver | By itself, as the script has it. Cela gives it no password and no token |
 | Jira | Its REST interface, by HTTPS, with Python's own library. Only the one of the company's own (Data Center, 8.14 or later) | A personal token, kept by Credential Manager |
 
 ## When a server does not offer encryption

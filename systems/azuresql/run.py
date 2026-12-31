@@ -125,7 +125,7 @@ def _connected(
     from systems.sqlserver import run as sql
 
     accounts = session.only(settings["signs_in_as"], ran)
-    token = _token(token_subscription(accounts, settings["subscription"]), ran)
+    token = _token(_subscription(accounts, settings["subscription"]), ran)
     address = (
         f"Server=tcp:{settings['server']};Database={settings['database']};"
         "Encrypt=yes;TrustServerCertificate=no"
@@ -134,7 +134,7 @@ def _connected(
         yield sql, opened
 
 
-def token_subscription(accounts: list[dict[str, Any]], given: str | None) -> str:
+def _subscription(accounts: list[dict[str, Any]], given: str | None) -> str:
     """Returns the subscription that a token is asked with, which only says the tenant.
 
     Raises:

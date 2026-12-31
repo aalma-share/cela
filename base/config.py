@@ -5,7 +5,7 @@ Config comes only from here. Nothing the agent sends reaches it.
 
 import re
 import tomllib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -152,39 +152,7 @@ def read_connections(folders: Folders) -> Connections:
         if file not in mistakes
         for name, connection in inside.items()
     }
-    return Connections(_with_environments(found), mistakes)
-
-
-def _with_environments(found: dict[str, Connection]) -> dict[str, Connection]:
-    """Gives one that works with another the environment of that one."""
-    return {
-        name: replace(connection, environment=used.environment)
-        if (used := working_with(connection, found))
-        else connection
-        for name, connection in found.items()
-    }
-
-
-def working_with(
-    connection: Connection, found: dict[str, Connection]
-) -> Connection | None:
-    """Returns the connection that another one names in its settings, if it is there."""
-    for field in systems()[connection.type].fields:
-        used = found.get(connection.settings[field.key]) if field.of else None
-        if used and used.type == field.of:
-            return used
-    return None
-
-
-def full_settings(
-    connection: Connection, found: dict[str, Connection]
-) -> dict[str, Any]:
-    """Returns the settings to run with: for a connection's name, the settings of it."""
-    used = working_with(connection, found)
-    if used is None:
-        return connection.settings
-    [key] = (x.key for x in systems()[connection.type].fields if x.of)
-    return connection.settings | {key: used.settings}
+    return Connections(found, mistakes)
 
 
 def connections_in(raw: dict[str, Any], kind: str) -> dict[str, Connection]:
@@ -227,7 +195,8 @@ def _connection(value: object, system: System) -> Connection:
     known = {"name", "purpose", "about", "allow", "paused"}
     known |= {field.key for field in system.fields}
     known |= {"environment"} if system.environment else set()
-    known |= {"approved"} if system.approves else set()
+    # `uses` is of 0.19.0, where a runbook worked with another connection.
+    known |= {"approved", "uses"} if system.approves else set()
     if unknown := sorted(set(value) - known):
         raise ValueError(f"{unknown[0]} is not one of its keys")
     name, environment = value.get("name"), value.get("environment")

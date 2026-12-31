@@ -1,4 +1,4 @@
-"""What runs is the copy of what was approved, with what the connection says."""
+"""What runs is the copy of what was approved, and nothing else."""
 
 import contextlib
 import json
@@ -13,29 +13,25 @@ from unittest import mock
 from base import limit
 from base.systems import Outcome
 from systems.runbook import run
-from tests.machine import is_gone
-from tests.systems.azure.test_run import OTHER, OWN, WithAStandIn, account
+from tests.machine import Machine, is_gone
 from tests.systems.runbook.a_runbook import make, settings
 
 
-class ARun(WithAStandIn):
+class ARun(Machine):
     def setUp(self) -> None:
         super().setUp()
-        self.top = self.here.resolve()
-        (self.top / "files").mkdir()
-        self.enterContext(contextlib.chdir(self.top / "files"))
+        (self.tmp / "files").mkdir()
+        self.enterContext(contextlib.chdir(self.tmp / "files"))
 
     def ask(self, file: Path, *args: str, **other: Any) -> Outcome:
-        request = {"args": list(args), "alone": str(self.top / "alone")}
+        request = {"args": list(args), "alone": str(self.tmp / "alone")}
         return run.run(request, settings(file) | other, ["RUN"])
 
     def says(self, script: str, **more: Any) -> Outcome:
-        return self.ask(make(self.top, script, **more))
+        return self.ask(make(self.tmp, script, **more))
 
-    def test_it_has_its_files_and_no_other_with_the_server_of_its_connection(
-        self,
-    ) -> None:
-        ended = self.ask(make(self.top), "--feeds", "orders", "returns")
+    def test_it_has_its_files_and_its_options_and_nothing_else(self) -> None:
+        ended = self.ask(make(self.tmp), "--feeds", "orders", "returns")
         self.assertEqual((ended.outcome, ended.why), ("done", None))
         said, letters, _ = ended.text.split("\n")
         said = json.loads(said)
@@ -43,14 +39,7 @@ class ARun(WithAStandIn):
         self.assertEqual((said["sql"], said["far"]), ("SELECT 1\n", "far"))
         there = [x for x in said["there"] if x != "__pycache__"]
         self.assertEqual(there, ["beside.py", "rebuild.py", "runbook.toml", "sql"])
-        self.assertEqual(
-            said["cela"],
-            {
-                "CELA_SERVER": "sql-example.database.windows.net",
-                "CELA_DATABASE": "dw",
-                "CELA_SUBSCRIPTION": OWN,
-            },
-        )
+        self.assertEqual(said["cela"], [])
         self.assertEqual((said["input"], letters), ("", "the letters: ñ €"))
 
     def test_what_ran_is_the_whole_line_and_has_no_token(self) -> None:
@@ -66,8 +55,7 @@ class ARun(WithAStandIn):
         self.assertEqual(self.says(f"print('{plain}')").text, f"{plain}\n")
         signed = "https://x.example.com/a?sv=1&sig=aB%2Fc&se=2"
         self.assertNotIn("aB", self.says(f"print('{signed}')").text)
-        looked, ran = ended.ran
-        self.assertIn("account list", looked["command"])
+        [ran] = ended.ran
         command = subprocess.list2cmdline([sys.executable, "rebuild.py"])
         self.assertEqual((ran["command"], ran["exit"]), (command, 0))
 
@@ -109,8 +97,8 @@ class ARun(WithAStandIn):
         self.assertNotIn("exit", ended.ran[-1])
 
     def test_it_runs_once_at_a_time(self) -> None:
-        file = make(self.top, "print('ran')")
-        with run._alone(self.top / "alone", file):
+        file = make(self.tmp, "print('ran')")
+        with run._alone(self.tmp / "alone", file):
             ended = self.ask(file)
         self.assertEqual(ended.outcome, "refused")
         self.assertIn("it is running now", ended.why)
@@ -119,43 +107,27 @@ class ARun(WithAStandIn):
 
     @unittest.skipIf(sys.platform == "win32", "a link needs an administrator there")
     def test_by_another_way_to_its_folder_it_is_the_same_one(self) -> None:
-        file = make(self.top, "print('ran')")
-        (self.top / "other").symlink_to(file.parent)
-        with run._alone(self.top / "alone", file):
-            ended = self.ask(self.top / "other" / file.name)
+        file = make(self.tmp, "print('ran')")
+        (self.tmp / "other").symlink_to(file.parent)
+        with run._alone(self.tmp / "alone", file):
+            ended = self.ask(self.tmp / "other" / file.name)
         self.assertIn("it is running now", ended.why)
 
     def test_changed_after_the_look_of_the_command_it_does_not_run(self) -> None:
-        file = make(self.top, "print('ran')")
+        file = make(self.tmp, "print('ran')")
         approved = settings(file)["approved"]
-        make(self.top, "print('other')")
+        make(self.tmp, "print('other')")
         ended = self.ask(file, approved=approved)
-        self.assertEqual((ended.outcome, len(ended.ran)), ("refused", 1))
+        self.assertEqual((ended.outcome, ended.ran), ("refused", []))
         self.assertIn("one of its files changed", ended.why)
         self.assertFalse(Path("runbook").exists())
 
-    def test_with_another_account_nothing_of_it_runs(self) -> None:
-        file = make(self.top, "open('ran', 'w')")
-        for accounts, why in (
-            ([account(user="b@example.com")], "works only with reader@example.com"),
-            ([account(), account(id=OTHER, tenant=OTHER)], "in several tenants"),
-            ([], "nobody is signed in"),
-        ):
-            with self.subTest(why):
-                self.signed_in(*accounts)
-                ended = self.ask(file)
-                self.assertEqual(ended.outcome, "refused")
-                self.assertIn(why, ended.why)
-                self.assertFalse(Path("runbook").exists())
-                self.assertEqual(run.test(settings(file)).outcome, "failed")
-
     def test_its_test_runs_nothing_of_it(self) -> None:
-        file = make(self.top, "print('ran')")
+        file = make(self.tmp, "print('ran')")
         ended = run.test(settings(file))
         self.assertEqual(ended.outcome, "done")
         self.assertIn("Nothing of it was run", ended.text)
-        self.assertIn("dw, in sql-example.database.windows.net", ended.text)
-        self.assertEqual(len(ended.ran), 1)
+        self.assertEqual(ended.ran, [])
         self.assertFalse(Path("runbook").exists())
         self.assertEqual(run.test(settings(file, False)).outcome, "failed")
 

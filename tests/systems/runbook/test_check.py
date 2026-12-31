@@ -89,13 +89,6 @@ class WhatWasApproved(WithOne):
             there = make(Path(other).resolve())
             self.assertEqual(settings(there)["approved"], self.settings["approved"])
 
-    def test_it_was_approved_for_one_server_and_one_database(self) -> None:
-        for key in ("server", "database"):
-            uses = self.settings["uses"] | {key: "other"}
-            with self.subTest(key):
-                self.assertIn("the database that it works", self.refused(uses=uses))
-        self.assertIn("dw-prod, is not there", self.refused(uses="dw-prod"))
-
 
 class WhatItIsAskedWith(WithOne):
     def test_what_fits_goes_through(self) -> None:

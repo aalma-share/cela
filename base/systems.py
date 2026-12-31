@@ -51,7 +51,6 @@ class Field:
         optional: whether it may be left out.
         choices: the only values it takes, when they are few. The first is what one left
             out is.
-        of: in one that names another connection, the type that this one has to be.
     """
 
     key: str
@@ -62,7 +61,6 @@ class Field:
     listed: bool = False
     optional: bool = False
     choices: tuple[str, ...] = ()
-    of: str = ""
 
 
 @dataclass(frozen=True)

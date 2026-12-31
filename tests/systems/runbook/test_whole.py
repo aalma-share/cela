@@ -1,14 +1,12 @@
 """A runbook from the page that approves it to the answer that the agent has."""
 
-import json
-import sys
 import threading
 import time
 import unittest
 from typing import Any
 from unittest import mock
 
-from base import apart, carry, drivers, files
+from base import carry, files
 from base.activity import Activity
 from base.config import read_connections
 from base.listing import listing
@@ -17,36 +15,12 @@ from base.page.page import Page, PageError
 from base.request import Answer, Request, new_id
 from base.running import settle
 from tests.machine import Machine, now
-from tests.systems.azure import stand_in_az
-from tests.systems.azure.test_run import account
-from tests.systems.runbook.a_runbook import USES, make
-
-DW = f"""[[connection]]
-name = "dw-prod"
-environment = "prod"
-server = "{USES["server"]}"
-database = "dw"
-signs_in_as = "{USES["signs_in_as"]}"
-"""
-# As the real one, but for the Azure CLI, which reaches nothing.
-START = (
-    "import sys; sys.path.insert(0, sys.argv[1]);"
-    " from systems.azure import cli; cli.program = lambda: {};"
-    " from base.apart import main; main(sys.argv[2])"
-)
+from tests.systems.runbook.a_runbook import make
 
 
 class ARunbook(Machine):
     def setUp(self) -> None:
         super().setUp()
-        self.connect(DW, "azuresql")
-        said = {"account list": (json.dumps([account()]), "", 0)}
-        (self.tmp / "says.json").write_text(json.dumps(said), encoding="utf-8")
-        command = [sys.executable, stand_in_az.__file__, str(self.tmp)]
-        start = START.format(repr(command))
-        self.enterContext(mock.patch.object(apart, "_START", start))
-        there = mock.patch.object(drivers.Driver, "is_installed", return_value=True)
-        self.enterContext(there)
         self.file = make(self.tmp, "import sys\nprint('ran', *sys.argv[1:])\n")
         self.page = Page(self.here)
         self.addCleanup(self.page.lock.close)
@@ -57,7 +31,7 @@ class ARunbook(Machine):
 
     def save(self, **more: Any) -> None:
         new = {"type": "runbook", "name": "rebuild", "about": "Rebuilds the feed"}
-        new |= {"file": str(self.file), "uses": "dw-prod", "was": None}
+        new |= {"file": str(self.file), "was": None}
         self.page.save(self.given(**new | more))
 
     def approve(self) -> None:
@@ -85,11 +59,10 @@ class ARunbook(Machine):
             (answer.outcome, answer.text), ("done", "ran --feeds orders\n")
         )
         received, started, ended = self.lines(answer.id)
-        self.assertEqual(received["environment"], "prod")
+        self.assertEqual(received["connection"], "rebuild")
         self.assertEqual(started["verdict"], ["RUN"])
-        self.assertTrue(
-            ended["ran"][-1]["command"].endswith("rebuild.py --feeds orders")
-        )
+        [ran] = ended["ran"]
+        self.assertTrue(ran["command"].endswith("rebuild.py --feeds orders"))
         self.assertEqual(self.ask("--feeds", "x").outcome, "refused")
         make(self.tmp, "print('other')\n")
         answer = self.ask()
@@ -97,7 +70,7 @@ class ARunbook(Machine):
         self.assertIn("one of its files changed", answer.why)
         self.assertIn("one of its files changed", self.shown()["unapproved"])
 
-    def test_the_agent_is_told_how_to_ask_and_never_the_server(self) -> None:
+    def test_the_agent_is_told_how_to_ask(self) -> None:
         self.save()
         connections = read_connections(self.here)
         said = listing(self.here, connections, ("rebuild",))
@@ -105,12 +78,10 @@ class ARunbook(Machine):
         self.assertIn("cannot be used now: the owner has not approved it yet", said)
         self.approve()
         said = listing(self.here, read_connections(self.here), ("rebuild",))
-        self.assertIn("  environment: prod\n", said)
-        self.assertIn("  works with: dw-prod\n", said)
+        self.assertIn("  what it does: Rebuilds the feed\n", said)
         self.assertIn("  may change: RUN\n", said)
         self.assertIn("  may take: 200 seconds.", said)
         self.assertIn("cela ask rebuild [--feeds <orders|returns>, up to 2]", said)
-        self.assertNotIn(USES["server"], said)
 
     def test_an_approval_is_of_what_the_page_showed(self) -> None:
         self.save()
@@ -137,33 +108,20 @@ class ARunbook(Machine):
         self.save(name="copy", approved=approved, allow=["RUN"])
         copy = read_connections(self.here).found["copy"]
         self.assertEqual((copy.allow, copy.settings["approved"]), ((), None))
-        self.connect(DW + DW.replace("dw-prod", "dw-uat"), "azuresql")
-        self.save(was="rebuild", uses="dw-uat")
+        self.save(was="rebuild", file=str(make(self.tmp / "other")))
         self.assertIn("has not approved it yet", self.shown()["unapproved"])
-        # The same connection, that now goes to another place.
-        self.approve()
-        self.connect(
-            (DW + DW.replace("dw-prod", "dw-uat")).replace('"dw"', '"other"'),
-            "azuresql",
-        )
-        self.assertIn("the database that it works with", self.shown()["unapproved"])
-        self.assertEqual(self.ask().outcome, "refused")
 
-    def test_it_stops_with_the_connection_that_it_works_with(self) -> None:
+    def test_one_of_0_19_0_is_kept_and_has_to_be_approved_again(self) -> None:
         self.save()
+        path = self.here.connections / "runbook.toml"
+        text = path.read_text(encoding="utf-8")
+        old = f'uses = "dw-prod"\napproved = "{"a" * 64}"\nallow = ["RUN"]\n'
+        path.write_text(text + old, encoding="utf-8")
+        self.assertIn("one of its files changed", self.shown()["unapproved"])
+        self.assertEqual(self.ask().outcome, "refused")
         self.approve()
-        for text, why in (
-            (DW + "paused = true\n", "dw-prod, cannot be: it is paused"),
-            (DW.replace("dw-prod", "dw-other"), "dw-prod, is not there"),
-        ):
-            self.connect(text, "azuresql")
-            answer = self.ask()
-            with self.subTest(why):
-                self.assertEqual(answer.outcome, "refused")
-                self.assertIn(why, answer.why)
-                self.assertEqual(self.steps(answer.id), ["received", "ended"])
-                with self.assertRaisesRegex(PageError, "cannot be tested"):
-                    self.page.test({"was": "rebuild"})
+        self.assertEqual(self.ask().outcome, "done")
+        self.assertNotIn("uses", path.read_text(encoding="utf-8"))
 
     def test_its_test_in_the_page_runs_nothing_of_it(self) -> None:
         self.save()
@@ -211,7 +169,7 @@ class ARunbook(Machine):
         self.assertEqual(self.steps(cut), ["received", "started", "ended"])
         self.assertEqual(self.lines(cut)[-1]["outcome"], "may have been applied")
         other = new_id(now())
-        activity.write("received", other, connection="dw-prod", request={})
+        activity.write("received", other, connection="other", request={})
         (self.here.running / other).mkdir(parents=True)
         self.assertEqual(self.ask().outcome, "done")
         # Young, and of another connection: it is for who comes after.
@@ -232,8 +190,9 @@ class ARunbook(Machine):
         self.assertFalse((self.here.running / cut).exists())
 
     def test_no_other_type_has_anything_to_approve(self) -> None:
+        self.connect()
         with self.assertRaisesRegex(PageError, "runs nothing that is approved"):
-            self.page.runbook({"name": "dw-prod"})
+            self.page.runbook({"name": "web-check"})
 
 
 if __name__ == "__main__":
