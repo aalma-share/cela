@@ -83,3 +83,9 @@ Replaced by 13.
 - **Why**: the owner can read a script once, and Cela can prove that it is still the same. To read SQL of many statements and tell what each one writes would be large, and in doubt it would refuse.
 - **Accepted**: it runs with the owner's permissions, and Cela does not see what it does inside.
 - **Rejected**: temporary tables and several statements in the read check; a procedure in the database for each one, which has to be deployed to production; and, after 0.19.0 had it, that a runbook works with a connection of Cela, which gives it the server and the database: each script had to be changed for Cela, and it could only be of Azure SQL.
+
+## 15. The page changes the permissions of the agent in a repository, by the owner's click
+
+- **Why**: which programs go round Cela depends on the connections of each machine, so no text to paste fits all. Seen beside them, the owner knows what is blocked. It is no lock (see 2): it writes the harness's own rules, which they could write by hand.
+- **Accepted**: Cela changes one file of another program and knows one harness; and what follows from the connections of one machine goes in a file that every copy of the repository gets.
+- **Rejected**: denials fixed in the README or written by the install, the same for everybody; lines to copy by hand, since one comma less leaves the file with no rule at all; and the owner's personal file, which counts in every repository, also in those that nobody named.

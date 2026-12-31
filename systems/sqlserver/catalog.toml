@@ -5,6 +5,7 @@ about = "A database on a server of the company's own"
 environment = true
 usage = '--file <a .sql with one statement> [--rows <how many, up to 5000>]'
 seconds = 300
+programs = ["sqlcmd.exe", "bcp.exe", "Invoke-Sqlcmd"]
 driver = "sqlserver"
 reads = [
   "Any SELECT: tables, views and functions of every database of the server that its login can read",

@@ -5,6 +5,7 @@ about = "A database of Db2 on Linux, UNIX or Windows"
 environment = true
 usage = '--file <a .sql with one statement> [--rows <how many, up to 5000>]'
 seconds = 300
+programs = ["db2.exe"]
 driver = "db2"
 reads = [
   "Any SELECT, WITH or VALUES: the tables, the views and the functions that its login can read",

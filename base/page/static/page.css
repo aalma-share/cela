@@ -165,6 +165,19 @@ dd { margin:0; overflow-wrap:anywhere; font-weight:600; }
 .chg2 b { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .r.h .link { min-height:0; padding:0 6px; font-size:13px; }
 .tick { display:flex; gap:8px; align-items:center; color:var(--bad); font-weight:600; }
+/* What the agent may do */
+.ag { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1fr) 84px; gap:4px 10px; align-items:center; border-bottom:1px solid var(--line); min-height:36px; }
+.ag.rule { grid-template-columns:minmax(0,1.6fr) 150px minmax(0,1fr) 84px; min-height:31px; }
+.pan>.ag,.pan .ag.rule { padding:2px 12px; }
+.pan>#rules { padding:0; border-top:1px solid var(--line); }
+.ag:last-child { border-bottom:0; }
+.ag.h { background:var(--side); color:var(--muted); font-size:13px; font-weight:600; min-height:27px; }
+.ag.look { background:var(--warnbg); }
+.ag button { min-height:25px; padding:0 9px; font-size:13px; }
+.ag .of { display:inline-flex; gap:6px; align-items:center; }
+.ag .why { display:block; }
+.file .in { color:#7fd6a0; }
+.file .out { color:#ff9d96; }
 /* The monitor */
 #mn:empty,#mk:empty { display:none; }
 #mn { display:grid; gap:6px; }

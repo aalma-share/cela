@@ -6,6 +6,7 @@ environment = true
 adds = "--subscription"
 usage = "<a command of the Azure CLI, without az>. Why a run of Data Factory failed, down to the first error in what it called: datafactory pipeline-run why -g <group> --factory-name <factory> --run-id <the run's id>"
 seconds = 300
+programs = ["az.cmd"]
 file = "words"
 finds = "The subscriptions of this machine's az login. One given since then shows after another az login"
 never = [

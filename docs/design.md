@@ -20,7 +20,7 @@ The **owner** is the person who works on that machine: they install Cela, add th
   - Every connection only reads. What changes something is an exception the owner adds to that one connection, or a script that they read and approved, a runbook. In doubt, refuse. A password, a
     token or a key is never handed over, exception or not.
   - A read of a database brings up to 5,000 rows.
-  - A local page adds, changes, tests and pauses the connections, and is the monitor of what is asked.
+  - A local page adds, changes, tests and pauses the connections, and is the monitor of what is asked. It also shows what the agent may do by itself in each repository that the owner names, and changes it when they say so.
   - Everything asked, each step and what came back stay on that machine.
   - No agent's or model's name is sent to a system.
   - One line in a terminal installs it from a public repository, with no key and no account.
@@ -30,7 +30,7 @@ The **owner** is the person who works on that machine: they install Cela, add th
 - **Constraints**: one maintainer, who has to be able to read and fix all of it. Plain Python, no framework.
 - **Blocking harms**: (1) Cela runs a change that no exception allows; (2) Cela gives a password, a token or a key to the agent; (3) something
   runs through Cela without being written down first; (4) what the agent writes in a request changes what Cela allows.
-- **Out of scope**: stopping an agent that goes round Cela (see the risks); the repositories, which the agent edits on the disk;
+- **Out of scope**: stopping an agent that goes round Cela (see the risks); the repositories, which the agent edits on the disk, but for the permissions of the agent there;
   a server many people use; macOS and Linux as the machine; for now, Databricks,
   SAP HANA and BigQuery.
 
@@ -105,9 +105,19 @@ change, whether it can be used now, and how to ask it. Never the server nor the 
 
 ### How the agent knows
 
-Nothing of Cela is tied to a harness. The README has a few lines for the instructions of the agent's own repository: use `cela` for the company's systems, begin with `cela list`, put the SQL in a file, what
+The command is tied to no harness. The README has a few lines for the instructions of the agent's own repository: use `cela` for the company's systems, begin with `cela list`, put the SQL in a file, what
 to do with a refusal. And the permissions to paste in each harness: `cela list` and `cela ask` without a question; `cela page`, `sign-in`, `update` and `back`, and the folder `cela`, denied. The owner
-puts them there: Cela changes no file of another program.
+puts them there.
+
+**What the agent may do without Cela** depends on the connections there are: with one to a Linux server, `ssh` is a way round. So the page has a view for it, **Agent**, for Claude Code and the Claude agent of VS Code, which read the same files:
+
+- The owner names the folder of a repository. The view shows what its `.claude/settings.json` blocks, asks and lets run, with the rules of its local file and of the owner's own one beside them, which it only reads.
+- Each type says in its `catalog.toml` which programs reach the same with no Cela, such as `az` or `ssh`. The view says, for the types that have a connection, whether they are blocked there, with a button to block them, and the first connection of a type offers it. Nothing is blocked by itself: a block is of the program, so also for what has no connection yet.
+- A program counts as blocked only if there is a rule for each way of calling it: by its name from PowerShell and from Git Bash, and there also with its ending, `ssh.exe`, which PowerShell takes for the same and Git Bash does not. With one missing it says so, and with a file that cannot be read it says that it is not known.
+- A change is seen before it is saved, rule by rule. One that takes out a block says which rules would then let it run. Only that list of that file changes, as text, so that the rest stays to the letter. It is not written if the file changed since it was read, has a mistake, or is reached by a link. The commit is the owner's.
+- The browser is given the rules, the names of the variables and those of the hooks, and never a value nor the file.
+
+It is the only file of another program that Cela changes, and neither an install, nor an update, nor the command ever does.
 
 ### The folder
 
@@ -118,6 +128,7 @@ cela/
   program/0.19.1/          the version in use and the one before
   drivers/<name>/<version>-<list>/
   config/app.toml          whose systems these are, which the page shows
+  config/agents.toml       the repositories that the view Agent shows
   config/connections/      one file per type of system
   config/before/           every version that a change replaced
   logs/activity/           one file per day, one JSON line per step
@@ -183,10 +194,12 @@ Each one is used before the next. What is built is proven first on a test machin
 | 3 | **The first exceptions**, on SQL Server and Azure SQL in dev: INSERT, UPDATE, DELETE, a named EXEC | One allowed changes exactly its rows, and on another connection it is refused; every case of the four shapes holds; one that was cut is not run again before the agent is told; the command cut at each point, from each harness, leaves the change whole or undone and says which, or says `may have been applied` | todo |
 | 4 | **Runbooks**: a script that the owner approved | One runs to its end on the test machine and its answer comes back; with any file changed, or an option that it does not have, nothing runs; one that is stopped or cut leaves no process and is not run again before the agent is told; the owner's own one leaves the same file by Cela as without it | done |
 | 5 | **Snowflake** | Its reads and one refusal on the real system | todo |
+| 6 | **What the agent may do by itself**, in the page | On the test machine: a repository shows its rules and whether they block what its connections reach; a block that is saved changes only that list; Claude Code refuses the program from PowerShell and from Git Bash, also in a session that was open, and `cela ask` goes on; a file with a mistake, or changed meanwhile, is not written; no value of the file reaches the browser. And on the owner's machine, the agent of VS Code refuses it too | todo |
 
 ## Risks and open questions
 
-- **The agent can go round Cela.** It has a terminal as the same Windows user, so it could change Cela's config, read what Credential Manager keeps or use the systems' own programs. It is accepted as unlikely. The harness's permissions make it less so. A login that only reads is the real protection.
+- **The agent can go round Cela.** It has a terminal as the same Windows user, so it could change Cela's config, read what Credential Manager keeps or use the systems' own programs. It is accepted as unlikely. The harness's permissions make it less so, and the page helps to set them, but they go by what is typed: a program called by its whole path, or from a script or another shell, is not stopped. A login that only reads is the real protection.
+- **What a harness makes of its permissions may change with its version.** What the view says was tried with Claude Code 2.1.304, the one inside VS Code 1.151. It does not read what a company sets for the whole machine, and a rule of the owner's local file may hold what they once let run, whole: the view shows its first 100 letters.
 - **A machine may not reach GitHub.** There the owner carries the file by hand, and each update.
 - **The machine's network may put its own certificate in between.** The line goes by Windows' own proxy and authorities. The page and `cela update` go by the authorities and by a proxy that is written in Windows, not by one that a script chooses: there they say that nobody answered, and the line still works.
 - **The harness of VS Code may cut a command, or change what is typed, in its own way.** Its limit is not known: milestone 2 finds out.

@@ -5,6 +5,7 @@ about = "The files, the logs, the services and the processes of one server, by S
 environment = true
 usage = "'<a command of the shell that only reads>', between quotes, as in 'grep -n ERROR ~/app/logs/app.log | tail -n 50'. It takes | && || ; and 2>/dev/null. In a server with Airflow, also: airflow dags overview, airflow dags why <dag> [<run id>], which says why its last failed run failed, airflow tasks log <dag> <run id> <task>, and the reads of its own command line"
 seconds = 180
+programs = ["ssh.exe", "scp.exe", "sftp.exe"]
 file = "one"
 takes = "in capitals, what goes without a dash"
 never = [

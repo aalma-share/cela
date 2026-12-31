@@ -10,7 +10,8 @@ Each type of system is one folder of code:
 
 ```
 systems/sqlserver/
-  catalog.toml    its name, its fields, what it reads, the exceptions it offers, what is never allowed
+  catalog.toml    its name, its fields, what it reads, the exceptions it offers, what is never allowed, and the
+                  programs that reach the same with no Cela, which the page can block to the agent
   check.py        check(request, connection) -> "read", or the actions it makes, or a refusal
   run.py          run(request, connection, verdict) -> the answer;  test(connection) -> one fixed read;
                   find() -> in some types, what there is to make a connection of. Where that would take looking in

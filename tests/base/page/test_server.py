@@ -197,7 +197,8 @@ class WhatItSays(Serving):
         own = self.server.address
         for rule in (
             "default-src 'none'",
-            f"script-src {own}page.js {own}dom.js {own}charts.js {own}monitor.js;",
+            f"script-src {own}page.js {own}dom.js {own}agent.js {own}charts.js"
+            f" {own}monitor.js;",
             f"style-src {own}page.css;",
             f"connect-src {own};",
             "base-uri 'none'",

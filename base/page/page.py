@@ -30,6 +30,7 @@ from base.errors import CelaError, RefusedError
 from base.folders import Folders
 from base.listing import searched, unusable
 from base.lock import hold
+from base.page import agent
 from base.page.monitor import Monitor
 from base.request import new_id
 from base.running import Run, alive, running, settle
@@ -92,6 +93,8 @@ class Page:
             "stop": self.stop,
             "install": self.install,
             "sign-in": self.sign_in,
+            "repository": self.repository,
+            "permissions": self.permissions,
         }
 
     def close(self, say: Callable[[str], None]) -> None:
@@ -108,6 +111,7 @@ class Page:
             _stamps(self.folders.config, "*.toml", "*/*.toml"),
             _stamps(self.folders.program, "in-use"),
             _stamps(self.folders.temp, self.folders.looked.name),
+            *(_stamps(x, "settings*.json") for x in agent.watched(self.folders)),
             frozenset(alive(self.folders)),
             self.newer["looked"],
             self.monitor.mark(),
@@ -152,6 +156,7 @@ class Page:
             "types": [_type(system) for system in systems().values()],
             "drivers": [self._driver(each) for each in _drivers()],
             "marks": marks,
+            "agent": agent.shown(self.folders, types.values()),
             "mistakes": connections.mistakes,
             "problem": self.monitor.last_problem(types, running_now),
             "connections": [
@@ -276,6 +281,19 @@ class Page:
         before = self._found(given.get("was"))
         value = config_edit.written(before) | {"paused": given.get("paused") is True}
         return self._saved(before.type, before.name, value, given)
+
+    def repository(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Has the page show what the agent may do in a repository, or no longer."""
+        with self._saving:
+            agent.name(
+                self.folders, _text(given, "folder"), given.get("forget") is True
+            )
+        return {}
+
+    def permissions(self, given: dict[str, Any]) -> dict[str, Any]:
+        """Says what a change of a repository's permissions would be, or makes it."""
+        with self._saving:
+            return agent.change(self.folders, given)
 
     def _saved(
         self, kind: str, was: str | None, value: dict[str, Any], given: dict[str, Any]

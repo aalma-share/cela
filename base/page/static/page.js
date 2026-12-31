@@ -1,6 +1,7 @@
 // The page: the connections, what each may do, this machine and the way to the activity.
 
 import { $, chip, clock, dayName, el, facts, fill, get, part, picture, post, sign } from './dom.js';
+import * as agent from './agent.js';
 import * as monitor from './monitor.js';
 
 // What no connection of any type allows.
@@ -62,7 +63,7 @@ function draw() {
   drawUpdate();
   $('version').textContent = state.version;
   $('client').textContent = state.client ?? '';
-  const views = { all: list, type: list, one, form, machine, activity };
+  const views = { all: list, type: list, one, form, machine, activity, agent: permissions, change: permissions };
   fill($('main'), views[at.view]());
   drawn = whatShows();
 }
@@ -89,6 +90,8 @@ function drawMenu() {
     el('hr'),
     item(at.view === 'activity', () => go('activity'), el('span', { class: 'wide' }, 'Activity'),
       monitor.unseen(state, seen) ? el('span', { class: 'dot', title: 'A request did not end well' }) : el('span'), el('span')),
+    item(at.view === 'agent' || at.view === 'change', () => go('agent'), el('span', { class: 'wide' }, 'Agent'),
+      agent.toLookAt(state) ? el('span', { class: 'dot', title: 'A file cannot be read' }) : el('span'), el('span')),
     item(at.view === 'machine', () => go('machine'), el('span', { class: 'wide' }, 'This machine'), el('span'), el('span')),
   );
 }
@@ -125,6 +128,11 @@ function drawUpdate() {
 }
 
 const activity = () => monitor.activity({ state: () => state, open: (name) => go('one', { name }) });
+
+// What the agent may do by itself, and what a view of it needs of the page.
+
+const read = async () => { state = await get('state'); };
+const permissions = () => agent.view({ state, now: () => state, at, go, act, draw, read, message, search: () => search, find: (text) => { search = text; } });
 
 // The list
 
@@ -250,6 +258,7 @@ function one() {
         el('button', { click: () => { monitor.onlyOn(connection.name); go('activity'); } }, 'Activity'),
         el('button', { click: () => pause(connection) }, connection.paused ? 'Resume' : 'Pause'))),
     message(says), mistakes(),
+    at.added && agent.offer({ state, at, go, act, draw }, type),
     lost(connection) && el('div', { class: 'msg w', role: 'status' }, el('b', {}, 'It has no environment, so it cannot be used.'), 'Every request to it is refused until you give it one in Edit.'),
     lacks(type) && missing(lacks(type)),
     type.approves && approval(connection),
@@ -536,7 +545,9 @@ function form() {
     const made = await post('save', { ...given, allow, type: type.id, was: before?.name ?? null, mark });
     state = await get('state');
     const it = found(made.name);
-    go('one', { name: made.name }, { text: `Saved in ${type.id}.toml.${it?.allow.length || type.approves ? '' : ' It only reads.'} ${it?.unapproved ? 'Now read what it runs, and approve it.' : 'Now test it.'}` });
+    // The first one of its type: what reaches the same with no Cela may be blocked now.
+    const added = !before && state.connections.filter((each) => each.type === type.id).length === 1;
+    go('one', { name: made.name, added }, { text: `Saved in ${type.id}.toml.${it?.allow.length || type.approves ? '' : ' It only reads.'} ${it?.unapproved ? 'Now read what it runs, and approve it.' : 'Now test it.'}` });
   });
   fields.append(el('div', { class: 'acts' },
     el('button', { click: () => (before || at.given.of ? go('one', { name: before?.name ?? at.given.of }) : go('form')) }, 'Cancel'),
@@ -576,7 +587,7 @@ function machine() {
               el('div', {}, el('small', {}, `${driver.licence}. ${driver.page}`))],
           ])))),
       el('section', { class: 'pan file' }, el('h2', {}, 'config ', el('small', {}, 'One file per type. Never a password')),
-        el('pre', {}, ['app.toml', 'connections/', ...state.types.map((type) => `  ${`${type.id}.toml`.padEnd(20)}${count(type)}`), 'before/                 every change'].join('\n')))),
+        el('pre', {}, ['app.toml', 'agents.toml', 'connections/', ...state.types.map((type) => `  ${`${type.id}.toml`.padEnd(20)}${count(type)}`), 'before/                 every change'].join('\n')))),
   ];
 }
 
@@ -622,7 +633,7 @@ async function refresh() {
   }
   drawUpdate();
   // A form that is being filled in, and what is being read at the top, stay as they are.
-  if (at.view === 'form') {
+  if (at.view === 'form' || at.view === 'change') {
     drawMenu();
     drawBar();
     return;

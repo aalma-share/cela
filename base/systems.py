@@ -16,6 +16,7 @@ from base import drivers
 from base.folders import PROGRAM
 
 FOLDER = PROGRAM / "systems"
+_LISTS = ("reads", "never", "programs")
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,8 @@ class System:
         approves: whether the owner approves in the page what a connection runs, which
             is what allows its exceptions. Its `check` then has `terms` and `shown`,
             and what was approved is in its settings, as `approved`.
+        programs: those that reach the same with no Cela, each by the name of its file,
+            for the page to block to the agent. Types that share one share them all.
     """
 
     id: str
@@ -111,6 +114,7 @@ class System:
     password: str = "password"
     file: str = "text"
     approves: bool = False
+    programs: tuple[str, ...] = ()
 
     def check(self) -> ModuleType:
         """Returns the code that decides for this type."""
@@ -152,7 +156,7 @@ def systems() -> dict[str, System]:
             Field(**field | {"choices": tuple(field.get("choices", ()))})
             for field in raw.pop("field")
         )
-        lists = {name: tuple(raw.pop(name, ())) for name in ("reads", "never")}
+        lists = {name: tuple(raw.pop(name, ())) for name in _LISTS}
         exceptions = raw.pop("exceptions", {})
         kind = path.parent.name
         found[kind] = System(

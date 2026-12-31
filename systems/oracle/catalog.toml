@@ -5,6 +5,7 @@ about = "A database of Oracle, 12.1 or later"
 environment = true
 usage = '--file <a .sql with one statement> [--rows <how many, up to 5000>]'
 seconds = 300
+programs = ["sqlplus.exe"]
 driver = "oracle"
 reads = [
   "Any SELECT or WITH: the tables, the views and the functions that its login can read, also as they were before",

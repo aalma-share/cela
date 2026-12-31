@@ -27,6 +27,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `base/listing.py` | What `cela list` answers |
 | `base/systems.py` | The types there are, read from their folders: what the page shows of each, and where its check and its run are |
 | `base/config.py`, `base/config_edit.py` | Reads the connections; changes one in its file and leaves the rest as the owner wrote it, keeping what it replaced |
+| `base/json_edit.py` | Adds to a list of a JSON file, or takes out of it, and leaves the rest as it was written |
 | `base/files.py` | Writes a file whole, reads one without following a link |
 | `base/folders.py` | Where everything is inside `cela`. The tests point it at a temporary folder, never at a real install |
 | `base/lock.py` | A lock held by one process at a time, free as soon as that process ends |
@@ -38,7 +39,7 @@ Where each thing is, the two patterns that the code repeats, how it is proven, a
 | `base/update.py` | Puts a version in use, writes its two launchers, goes back to the one before, looks for a newer one, and brings it |
 | `base/integrity.py` | Looks that the files of the version that runs are the ones that were published. `install/package.py` makes the same fingerprint, and a test holds the two together |
 | `base/launcher.py` | Makes `cela.exe`, by which nothing that is typed after `cela` is read by Windows' `cmd` |
-| `base/page/` | The page: its server on 127.0.0.1 (`server.py`), what the owner does in it (`page.py`), the activity as it shows it, with what its charts are drawn from (`monitor.py`), and its HTML, styles and scripts (`static/`) |
+| `base/page/` | The page: its server on 127.0.0.1 (`server.py`), what the owner does in it (`page.py`), the activity as it shows it, with what its charts are drawn from (`monitor.py`), what the agent may do by itself in a repository (`agent.py`), and its HTML, styles and scripts (`static/`) |
 | `systems/azure/` | Azure: the list of commands with the options of each, the check and the run. `start.py` is what the Azure CLI's own Python runs, and Cela never imports it. `factory.py` finds out why a run of Data Factory failed, and `kql.py` keeps a query of the logs inside them. Azure DevOps uses three of its modules too: how a command is read (`arguments.py`), how the Azure CLI is started (`cli.py`) and who is signed in (`session.py`) |
 | `systems/devops/` | Azure DevOps: its commands, the addresses and the parameters of `az rest`, the check, and the run with nothing that the owner saved. `images.py` brings the images of a work item |
 | `systems/sql/` | What every database shares, and no type of its own: how a statement is read as text (`text.py`), the check that it is one read (`guard.py`), with the words of each engine in its type, the address and the password of a login (`connect.py`), and the rows as text (`answer.py`) |

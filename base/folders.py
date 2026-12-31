@@ -31,6 +31,11 @@ class Folders:
         return self.config / "app.toml"
 
     @property
+    def agents_file(self) -> Path:
+        """The repositories whose agent's permissions the page shows."""
+        return self.config / "agents.toml"
+
+    @property
     def connections(self) -> Path:
         return self.config / "connections"
 

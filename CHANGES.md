@@ -2,6 +2,11 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## Next
+
+- **Agent, a new section of the page**: name the folder of a repository, and it shows what the agent may do there by itself, as its `.claude/settings.json` says: what is blocked, what it asks you, and what runs without asking. It says whether the agent can go round Cela with a program such as `az`, `sqlcmd` or `ssh`, for the types of system that you have connections of, and a button blocks it. You add and remove any other permission there too. You see each change before it is saved, nothing else of the file changes, and the commit is yours. It is for Claude Code and the Claude agent of VS Code.
+- **The first connection of a type offers to block** the programs that reach the same without Cela, in each repository that you named.
+
 ## 0.19.1
 
 - **A runbook is only its script**: it no longer works with a connection of Azure SQL, nor is it given a server and a database in variables. The script itself says where it goes and signs in, such as with your `az login`, so it may be of any system. It has only the files on its list, and of the variables of your terminal only those of Windows, Python and the proxy. One that you had approved has to be approved once more, and `cela back` to 0.19.0 would not read it after that.

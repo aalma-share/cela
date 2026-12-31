@@ -37,7 +37,7 @@ Cela's limits hold for what is asked through it: they do not stop a program that
 
 ## What the agent is told
 
-Cela changes no file of another program. In the instructions of the agent's own repository, such as `CLAUDE.md` or `AGENTS.md`:
+In the instructions of the agent's own repository, such as `CLAUDE.md` or `AGENTS.md`:
 
 ```
 ## The company's systems
@@ -74,6 +74,8 @@ In Claude Code, and in the Claude agent of VS Code, which reads the same file, t
   }
 }
 ```
+
+The programs that reach the same systems with no Cela, such as `az`, `sqlcmd` or `ssh`, are blocked from **Agent**, in `cela page`: it shows what this file says in each repository that you name, against the connections that you have, and changes it when you save. It is the only file of another program that Cela changes. A block goes by what is typed: a program called by its whole path, or from a script, is not stopped.
 
 Where the install, `cela update` or `cela back` says that there is no `cela.exe`, take `PowerShell(cela ask *)` out: there, Windows reads what is typed after `cela`, and an `&` in it would run another program.
 
