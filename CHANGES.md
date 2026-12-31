@@ -2,6 +2,10 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## Next
+
+- **Agent is easier to understand**. It begins with your connections: beside each type, the command that Cela replaces, such as `az` for Azure, whether the agent can still run it, and a button to block it, or all of them at once. The commands of Cela that only you should run are apart. All the rules of `settings.json` come after, each in words beside how the file writes it, and **Original file** shows the whole file. Every text of the section, and of each change before you save it, is written again.
+
 ## 0.19.3
 
 - **Agent shows the whole file**: **See the file**, beside its path, opens the repository's `settings.json` as it is on the disk, only to read it. It says too which folder to add: only the one where you open the agent.

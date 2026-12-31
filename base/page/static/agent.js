@@ -1,22 +1,27 @@
-// What the agent may do by itself in each repository: what its files say, against the
-// connections there are, and each change of them, which is seen before it is saved.
+// What the agent can do without Cela, in each folder where it is opened: the commands
+// that Cela replaces, the rules of its file, and each change of them, which is seen
+// before it is saved.
 
 import { $, chip, el, get, picture, post } from './dom.js';
 
-const LISTS = [['deny', 'Blocked'], ['ask', 'Asks you'], ['allow', 'Runs without asking']];
-const FROM = { repository: 'This repository', local: 'Its local file, only on this machine', yours: 'Yours, in every repository' };
-// Which list is shown, whichever the repository.
+// Of each list: its name in the file, its title, what it means, and how its rows begin.
+const LISTS = [
+  ['deny', 'Blocked', 'The agent cannot do any of this, even if another rule allows it.', 'The agent cannot'],
+  ['ask', 'Asks you first', 'The agent does this only after you say yes.', 'The agent asks you before it can'],
+  ['allow', 'Allowed without asking', 'The agent does this without asking you.', 'The agent can'],
+];
+// The rules of the two files that Cela only reads.
+const FROM = { local: 'Local rule', yours: 'Personal rule' };
+// Which list is shown, whichever the folder.
 let list = 'deny';
 
+const code = (word) => el('code', {}, word);
 const and = (words) => words.flatMap((word, place) => (place ? [place === words.length - 1 ? ' and ' : ', ', word] : [word]));
-const codes = (words) => and(words.map((word) => el('code', {}, word)));
-// All of them would fill the row: the change shows each one before it is saved.
-const missing = (rules) => (rules.length > 2 ? [el('code', {}, rules[0]), ` and ${rules.length - 1} more`] : codes(rules));
+const codes = (words) => and(words.map(code));
+const plural = (number, one, more) => `${number} ${number === 1 ? one : more}`;
 const typeOf = (state, id) => state.types.find((type) => type.id === id);
 const count = (state, id) => state.connections.filter((each) => each.type === id).length;
-// As a rule is written, with what may follow said by dots.
-const like = (text) => text.replaceAll(' *', ' …').replaceAll('* ', '… ');
-const isOpen = (set) => set.types.length > 0 && (set.state === 'open' || set.state === 'part');
+const isOpen = (set) => set.state === 'open' || set.state === 'part';
 
 // What is not blocked may be what the owner wants. A file with a mistake never is.
 export const toLookAt = ({ agent }) => Boolean(agent.why) || agent.repositories.some((each) => each.whys.length);
@@ -28,120 +33,218 @@ export function view(page) {
   const { repositories, why } = state.agent;
   const one = repositories.find((each) => each.folder === at.folder) ?? repositories[0];
   return [
-    el('div', {}, el('h1', {}, 'Agent'), el('small', {}, 'What the agent may do by itself in each repository, as its ', el('code', {}, '.claude/settings.json'), ' says')),
+    el('div', {}, el('h1', {}, 'Agent'), el('small', {}, 'What the agent can do without Cela, in each folder where you open it. For Claude Code, and Claude in VS Code')),
     page.message(),
-    why && el('div', { class: 'msg b', role: 'status' }, el('p', {}, `${why}. Correct it by hand, in `, el('code', {}, `${state.folder}/config`), '.')),
+    why && el('div', { class: 'msg b', role: 'status' }, el('p', {}, `${why}. Correct it by hand, in `, code(`${state.folder}/config`), '.')),
     !why && el('div', { class: 'tools' },
       repositories.length > 0 && el('div', { class: 'seg' }, repositories.map((each) => el('button', { 'aria-pressed': String(each === one), title: each.folder, click: () => page.go('agent', { folder: each.folder }) }, each.name))),
-      el('button', { class: one ? '' : 'main', click: () => page.go('change') }, 'Add a repository'),
-      one && el('small', {}, el('code', {}, one.file)),
-      one && el('button', { click: () => (at.whole === undefined ? see(page, one) : page.go('agent', { folder: one.folder })) }, at.whole === undefined ? 'See the file' : 'Close the file')),
-    !why && !one && el('p', { class: 'hint' }, 'Add only the folder where you open the agent. Here you will see what it may do there without asking, what it asks and what is blocked, and whether it can reach your systems without Cela. Nothing changes in the repository until you save a change.'),
-    one && (at.whole === undefined ? repository(page, one) : el('section', { class: 'pan file' },
-      el('h2', {}, 'settings.json ', el('small', {}, 'The whole file, as it is on the disk. Here it is only read')), el('pre', {}, at.whole))),
+      el('button', { class: one ? '' : 'main', click: () => page.go('change') }, 'Add a folder')),
+    !why && !one && el('p', { class: 'hint' }, 'Add the folder where you open the agent. Cela will show which commands the agent can still use there to reach your systems without Cela, and you can block them.'),
+    one && folder(page, one),
   ];
 }
 
-// Only when it is asked for: a value in it may be a secret.
-const see = (page, one) => page.act(async () => {
-  const { text } = await get(`settings?${new URLSearchParams({ folder: one.folder })}`);
-  page.go('agent', { folder: one.folder, whole: text });
-});
-
-function repository(page, one) {
-  const has = (name) => one.rules[name].length;
-  const also = [
-    one.folders && `${one.folders} extra ${one.folders === 1 ? 'folder' : 'folders'}`,
-    one.variables.length && `${one.variables.length === 1 ? 'the variable' : 'the variables'} ${one.variables.join(', ')}`,
-    one.hooks.length && `hooks on ${one.hooks.join(', ')}`,
-    ...one.modes.map(({ mode, of }) => `the mode ${mode} (${FROM[of].toLowerCase()})`),
-  ].filter(Boolean);
+function folder(page, one) {
+  const { state } = page;
+  const own = one.sets.find((set) => !set.types.length);
+  const sets = one.sets.filter((set) => set.types.length);
+  const open = sets.filter(isOpen);
+  const all = { names: open.flatMap((set) => set.names), types: open.flatMap((set) => set.types) };
+  const typed = state.types.flatMap((type) => sets.filter((set) => set.types.includes(type.id)).map((set) => ({ type, set })));
+  const head = (...names) => el('div', { class: 'ag h' }, names.map((name) => el('span', {}, name)));
   return [
-    one.whys.map((why) => el('div', { class: 'msg b', role: 'status' }, el('b', {}, `${why}.`), 'So what it blocks is not known, and is not counted here. Put it right by hand.')),
-    el('section', { class: 'pan' }, el('h2', {}, 'The programs that go round Cela ', el('small', {}, 'Those that reach the types of system that you have connections of')),
-      el('div', { class: 'ag h' }, ['Programs', 'Reach the same as your connections of', 'In this repository', ''].map((name) => el('span', {}, name))),
-      one.sets.map((set) => programs(page, one, set))),
-    el('section', { class: 'pan' }, el('h2', {}, 'Everything it says ', el('small', {}, 'What is blocked wins over the other two')),
-      el('div', { class: 'tools' },
-        el('div', { class: 'tabs' }, LISTS.map(([name, title]) => el('button', { 'aria-pressed': String(list === name), click: () => { list = name; page.draw(); } }, `${title} ${has(name)}`))),
-        el('input', { type: 'search', id: 'rule', 'aria-label': 'Find a rule', placeholder: 'Find a rule', value: page.search(), input: (event) => { page.find(event.target.value); $('rules').replaceWith(rules(page, one)); } }),
-        one.changes && el('button', { click: () => page.go('change', { repository: one, list }) }, 'Add')),
-      rules(page, one)),
-    also.length > 0 && el('div', { class: 'strip' }, el('div', {}, el('small', {}, 'Also set, and not changed from here'), also.join(', '))),
-    el('small', {}, 'Read here: this repository’s file, its local one and yours, which Claude Code and the Claude agent of VS Code go by. A block stops a program called by its name, which is how the agent usually calls it. It does not stop one called by its whole path, from a script or, in Git Bash, in capitals. If another setting of a file has a value that is wrong, Claude Code passes over the whole file, and says so when it opens. A login that can only read is the real protection.'),
+    one.whys.map((why) => el('div', { class: 'msg b', role: 'status' }, el('b', {}, `${why}.`), 'Cela does not know what this file blocks or allows. Correct it by hand.')),
+    el('section', { class: 'pan' },
+      el('h2', {}, 'Commands that Cela replaces', el('small', {},
+        one.changes && open.length > 1 ? el('button', { class: 'main', click: () => ask(page, one, { list: 'deny', programs: open.flatMap((set) => set.programs) }, all) }, 'Block all')
+          : sets.length > 0 && sets.every((set) => set.state === 'blocked') && chip('OK', 'ok', 'All blocked'))),
+      typed.length > 0
+        ? [el('p', { class: 'say' }, 'The agent now reaches these systems through Cela, so it does not need these commands any more. If a command is not blocked, the agent can still run it in its terminal. What the agent does there is not controlled by Cela and is not in Activity.'),
+          head('Your connections', 'Command that Cela replaces', 'Can the agent still run it?', ''),
+          typed.map(({ type, set }) => commands(page, one, set, [picture(type.id), el('span', {}, el('b', {}, type.name), el('small', {}, plural(count(state, type.id), 'connection', 'connections')))], shared(state, type, set)))]
+        : el('p', { class: 'say' }, 'You have no connection that replaces a command yet.')),
+    el('section', { class: 'pan' }, el('h2', {}, 'Cela commands that only you should run'),
+      el('p', { class: 'say' }, 'They open this page, save passwords or change the version of Cela. The agent only needs ', codes(['cela list', 'cela ask']), '.'),
+      head('', 'Command', 'Can the agent run it?', ''),
+      commands(page, one, own, [el('span', { class: 'ic', 'aria-hidden': 'true' }, 'C'), el('b', {}, 'Cela')])),
+    settings(page, one),
+    el('div', { class: 'note' }, el('b', {}, 'What a block does not stop'), el('p', {}, 'The agent can still run a blocked program if it uses its full path, such as ', code('C:\\Windows\\System32\\OpenSSH\\ssh.exe'), ', if a script runs it or, in Git Bash, if it writes the name in capitals. For full protection, give each connection a user that can only read.')),
     el('div', {}, el('button', { class: 'link', click: () => page.act(async () => {
       await post('repository', { folder: one.folder, forget: true });
       await page.read();
-      page.go('agent', {}, { text: `${one.name} is not shown here any more. Nothing changed in it.` });
-    }) }, `Stop showing ${one.name}`)),
+      page.go('agent', {}, { text: `Cela does not show ${one.name} any more. Its file did not change.` });
+    }) }, 'Stop showing this folder'), ' ', el('small', {}, 'Its file does not change.')),
   ];
 }
 
-function programs(page, one, set) {
-  const { state } = page;
+// Which other connections the same commands are of.
+function shared(state, type, set) {
+  const others = set.types.filter((id) => id !== type.id).map((id) => typeOf(state, id).name);
+  return others.length > 0 && el('small', {}, and(others), others.length > 1 ? ' use ' : ' uses ', set.names.length > 1 ? 'them' : 'it', ` too, so one block covers ${others.length > 1 ? 'all' : 'both'}`);
+}
+
+function commands(page, one, set, whose, more = false) {
   const states = {
-    blocked: () => chip('OK', 'ok', 'Blocked'),
-    open: () => chip('warn', 'bad', 'Not blocked'),
-    part: () => [chip('warn', 'bad', 'Only in part'), el('small', { class: 'why' }, 'Missing: ', missing(set.missing))],
-    unknown: () => chip('off', 'off', 'Not known'),
+    blocked: () => [chip('OK', 'ok', 'No, blocked'), !set.rules.length && el('small', {}, 'By a rule that is not in this file')],
+    open: () => chip('bad', 'bad', 'Yes'),
+    part: () => [chip('warn', 'bad', 'Partly'), el('small', {}, left(set))],
+    unknown: () => [chip('off', 'off', 'Not known'), el('small', {}, 'A file cannot be read')],
   };
   const block = set.state !== 'blocked';
   return el('div', { class: `ag ${isOpen(set) ? 'look' : ''}` },
-    el('span', {}, codes(set.names)),
-    el('span', { class: 'chips' }, set.types.length ? set.types.map((id) => el('span', { class: 'of' }, picture(id), typeOf(state, id).name, ' ', el('small', {}, count(state, id)))) : 'What is only yours in Cela'),
+    el('span', { class: 'whose' }, whose),
+    el('span', {}, codes(set.names), more),
     el('span', {}, states[set.state]()),
-    one.changes && block ? el('button', { class: isOpen(set) ? 'main' : '', click: () => ask(page, one, { list: 'deny', programs: set.programs }, set) }, 'Block')
-      : one.changes && set.rules.length ? el('button', { click: () => ask(page, one, { list: 'deny', rules: set.rules }) }, 'Remove') : el('span'));
+    one.changes && block ? el('button', { class: 'main', click: () => ask(page, one, { list: 'deny', programs: set.programs }, set) }, 'Block')
+      : one.changes && set.rules.length ? el('button', { click: () => ask(page, one, { list: 'deny', rules: set.rules }, set) }, 'Unblock') : el('span'));
+}
+
+// What is still open of some commands, in words: a program has another name with its
+// ending, such as `az.cmd`, which only Git Bash takes for another one.
+function left(set) {
+  const open = new Map();
+  for (const rule of set.missing) {
+    const [, shell, text] = /^(\w+)\((.*) \*\)$/.exec(rule);
+    open.set(text, [...(open.get(text) ?? []), shell === 'Bash' ? 'Git Bash' : shell]);
+  }
+  const files = [...new Set([...open.keys()].map((text) => text.split(' ')[0]))];
+  if (files.every((name) => name.includes('.'))) {
+    if (files.length === 1 && set.names.length === 1) return [code(set.names[0]), ' is blocked, but its other name ', code(files[0]), ' is not'];
+    return [files.length === 1 ? 'The other name ' : 'The other names ', codes(files), files.length === 1 ? ' is not blocked' : ' are not blocked'];
+  }
+  const words = [...open].map(([text, shells]) => el('span', {}, code(text), shells.length === 1 && !text.split(' ')[0].includes('.') && ` in ${shells[0]}`));
+  return ['Not blocked yet: ', and(words.length > 3 ? [...words.slice(0, 2), `${words.length - 2} more`] : words)];
+}
+
+// The whole file of the permissions, each rule in words or as it is on the disk.
+function settings(page, one) {
+  const { at } = page;
+  const [, , means, begins] = LISTS.find(([name]) => name === list);
+  const whole = at.whole !== undefined;
+  const shows = (text) => { at.whole = text; page.draw(); };
+  const modes = Object.fromEntries(one.modes.map(({ mode, of }) => [of, mode]));
+  const also = [
+    one.folders > 0 && [plural(one.folders, 'extra folder', 'extra folders'), ' where the agent can work'],
+    one.variables.length > 0 && [one.variables.length === 1 ? 'the variable ' : 'the variables ', codes(one.variables)],
+    one.hooks.length > 0 && ['hooks on ', codes(one.hooks)],
+    modes.repository && ['the mode ', code(modes.repository)],
+  ].filter(Boolean).map((each) => el('span', {}, each));
+  // A file that Cela only reads: where it is, if a rule here or the mode comes from it.
+  const other = (of, whose, where) => [
+    LISTS.some(([name]) => one.rules[name].some((row) => row.of === of)) && el('p', { class: 'say' }, `A ${whose} rule is not in this file. It is in `, code(one.others[of]), `, ${where}. Cela shows it but does not change it.`),
+    modes[of] && el('p', { class: 'say' }, 'The mode ', code(modes[of]), ' is set in ', code(one.others[of]), `, ${where}.`)];
+  return el('section', { class: 'pan' },
+    el('h2', {}, el('span', {}, 'All the rules in ', code('settings.json')), one.there && el('span', { class: 'seg' },
+      el('button', { 'aria-pressed': String(!whole), click: () => shows(undefined) }, 'List'),
+      // Only when it is asked for: a value in it may be a secret.
+      el('button', { 'aria-pressed': String(whole), click: () => page.act(async () => shows((await get(`settings?${new URLSearchParams({ folder: one.folder })}`)).text)) }, 'Original file'))),
+    el('p', { class: 'say' }, 'The agent follows the rules in this file: ', code(one.file), '. ', one.there || one.whys.length ? 'When you block a command above, the rule is saved here.' : 'It does not exist yet. Cela creates it when you save the first rule.'),
+    whole ? el('pre', { class: 'whole' }, at.whole) : [
+      el('div', { class: 'tools' },
+        el('div', { class: 'tabs' }, LISTS.map(([name, title]) => el('button', { 'aria-pressed': String(list === name), click: () => { list = name; page.draw(); } }, `${title} ${one.rules[name].length}`))),
+        el('input', { type: 'search', id: 'rule', 'aria-label': 'Find a rule', placeholder: 'Find a rule', value: page.search(), input: (event) => { page.find(event.target.value); $('rules').replaceWith(rules(page, one)); } }),
+        one.changes && el('button', { click: () => page.go('change', { repository: one, list }) }, 'Add a rule')),
+      el('p', { class: 'say' }, means),
+      el('div', { class: 'ag rule h' }, el('span', {}, begins), el('span', {}, 'As written in the file, in its list ', code(list)), el('span')),
+      rules(page, one)],
+    other('yours', 'personal', 'which applies in every folder'),
+    other('local', 'local', 'which is only for you in this folder'),
+    also.length > 0 && el('p', { class: 'say' }, 'This file also has ', and(also), '. To change them, edit the file.'));
 }
 
 function rules(page, one) {
   const words = page.search().toLowerCase().split(/\s+/);
-  const there = one.rules[list].filter((row) => words.every((word) => row.text.toLowerCase().includes(word)));
-  const row = (each) => el('div', { class: 'ag rule' },
-    el('code', {}, each.in.length ? like(each.text) : each.text), el('small', {}, each.in.join(', ')), el('small', {}, FROM[each.of]),
-    one.changes && each.rules.length ? el('button', { click: () => ask(page, one, { list, rules: each.rules }) }, 'Remove') : el('span'));
-  const commands = there.filter((each) => each.in.length);
-  const others = there.filter((each) => !each.in.length);
-  const head = (...names) => el('div', { class: 'ag rule h' }, names.map((name) => el('span', {}, name)));
-  return el('div', { id: 'rules' },
-    commands.length > 0 && [head('Commands like', 'In', 'Written in', ''), commands.map(row)],
-    others.length > 0 && [head('Files and other tools', '', 'Written in', ''), others.map(row)],
-    there.length === 0 && el('div', { class: 'ag rule' }, el('span', { class: 'off' }, 'Nothing.')));
+  const there = one.rules[list].filter((row) => words.every((word) => [row.text, ...row.written].join(' ').toLowerCase().includes(word)));
+  return el('div', { id: 'rules' }, there.map((row) => el('div', { class: 'ag rule' },
+    el('span', {}, says(row)), el('span', { class: 'as' }, row.written.map(code)),
+    row.of !== 'repository' ? el('small', {}, FROM[row.of])
+      : one.changes ? el('button', { click: () => ask(page, one, { list, rules: row.rules }, { does: () => says(row) }) }, list === 'deny' ? 'Unblock' : 'Remove') : el('span'))),
+  there.length === 0 && el('div', { class: 'ag rule' }, el('small', {}, one.rules[list].length ? 'No rule has that.' : 'No rule yet.')));
+}
+
+// What a rule is of, in words. One of a form that is not known here is shown as it is.
+function says(row) {
+  if (row.in.length) {
+    const shell = row.in.length === 1 && ` in ${row.in[0]}`;
+    const begins = row.text.endsWith(' *') ? row.text.slice(0, -2) : null;
+    if (row.text === '*') return ['Run any command', shell];
+    if (begins && !begins.includes('*')) return ['Run commands that start with ', code(begins), shell];
+    return [row.text.includes('*') ? 'Run commands like ' : 'Run exactly ', code(row.text.replaceAll('*', '…')), shell];
+  }
+  const [, tool, of] = /^(\w+)(?:\((.*)\))?$/.exec(row.text) ?? [];
+  if (of === undefined && (tool === 'Bash' || tool === 'PowerShell')) return [`Run any command in ${tool === 'Bash' ? 'Git Bash' : tool}`];
+  const does = { Read: 'Read', Edit: 'Change', Write: 'Write' }[tool];
+  if (!does) return ['Use the tool ', code(row.text)];
+  if (of === undefined) return [`${does} any file`];
+  const [, folder, slash, name] = /^(.*?)(\/?)\*\*(?:\/([^/]+))?$/.exec(of) ?? [];
+  if (folder === '' && !slash) return name ? [`${does} any file named `, code(name), ', in this folder or in one inside it'] : [`${does} anything inside this folder`];
+  if (folder && !folder.includes('*')) return name ? [`${does} any file named `, code(name), ' inside ', code(folder)] : [`${does} anything inside `, code(folder)];
+  return [`${does} the files `, code(of)];
 }
 
 // Asks what a change would be, and shows it before it is saved.
-const ask = (page, one, wants, set = null) => page.act(async () => {
+const ask = (page, one, wants, of = {}) => page.act(async () => {
   const wanted = { repository: one.folder, ...wants };
   const shows = await post('permissions', wanted);
-  page.go('change', { repository: one, wanted, shows, set });
+  page.go('change', { repository: one, wanted, shows, of });
 });
 
+// The title of a change and what it means, by its list and by what it is of.
+function meaning({ state, at: { repository: one, wanted, of } }) {
+  // Made again in each place: an element is only in one.
+  const it = () => (wanted.command ? code(wanted.command.trim()) : of.names ? codes(of.names) : 'a rule');
+  const many = of.names?.length > 1;
+  const does = () => (of.does ? of.does() : ['Run ', codes(of.names)]);
+  const again = (text) => [el('p', {}, text), el('p', {}, does())];
+  if (wanted.rules) {
+    return {
+      deny: [['Unblock ', it(), ' in ', one.name], again('The agent will be able to do this again, unless another rule blocks it:')],
+      ask: [['Stop asking me in ', one.name], again('The agent will not ask you before it does this any more, unless another rule says so:')],
+      allow: [['Stop allowing in ', one.name], again('The agent will not do this without asking you any more, unless another rule allows it:')],
+    }[wanted.list];
+  }
+  if (wanted.programs) {
+    const types = (of.types ?? []).map((id) => typeOf(state, id).name);
+    return [['Block ', it(), ' in ', one.name], [
+      el('p', {}, 'The agent will not be able to run ', it(), ' in its terminal. ', types.length ? ['It can still use your ', and(types), ' connections through Cela.'] : ['It can still use ', codes(['cela list', 'cela ask']), '.'], ` You can still use ${many ? 'them' : 'it'} in your own terminal.`),
+      types.length > 0 && el('p', {}, `Cela only does what each connection allows. Anything else that the agent did with ${many ? 'these commands' : 'this command'} will stop working.`)]];
+  }
+  return {
+    deny: [['Block ', it(), ' in ', one.name], el('p', {}, 'The agent will not be able to run commands that start with ', it(), '.')],
+    ask: [['Ask me before ', it(), ' in ', one.name], el('p', {}, 'The agent will ask you before it runs a command that starts with ', it(), '.')],
+    allow: [['Allow ', it(), ' in ', one.name, ' without asking'], el('p', {}, 'The agent will run any command that starts with ', it(), ' without asking you, whatever comes after it.')],
+  }[wanted.list];
+}
+
 function change(page) {
-  const { state, at: { repository: one, wanted, shows, set } } = page;
-  const title = LISTS.find(([name]) => name === wanted.list)[1];
+  const { at: { repository: one, wanted, shows, of } } = page;
   const adds = shows.added.length > 0;
+  const loosens = !adds && wanted.list !== 'allow';
+  const [title, means] = meaning(page);
   const line = (rule, sign = ' ', last = false) => `${sign}     ${JSON.stringify(rule)}${last ? '' : ','}\n`;
   const save = () => page.act(async () => {
     await post('permissions', { ...wanted, mark: shows.mark, save: true });
     await page.read();
-    page.go('agent', { folder: one.folder }, { text: `Saved in ${one.name}. A session of the agent that is open goes by it at once. The commit is yours.` });
+    page.go('agent', { folder: one.folder }, { text: `Saved in ${one.name}. The agent follows it from its next command, even if it is already open.` });
   });
   return [
-    el('div', {}, el('h1', {}, set ? ['Block ', and(set.names)] : `${adds ? 'Add to' : 'Remove from'} “${title}”`), el('p', {}, 'In ', el('code', {}, shows.file), '. Nothing is saved yet.')),
+    el('div', {}, el('h1', {}, title), el('p', {}, 'Nothing is saved until you press Save.')),
     page.message(),
-    set && el('div', { class: 'msg' }, el('p', {}, 'The agent will not run ', codes(set.names), ' by itself, in PowerShell nor in Git Bash.', set.types.length > 0 && [' It goes on reaching your connections of ', and(set.types.map((id) => typeOf(state, id).name)), ' with ', el('code', {}, 'cela ask'), '.'])),
-    set?.types.length > 0 && el('div', { class: 'msg w' }, el('p', {}, 'This is for all that they reach, also what has no connection in Cela yet. Your own terminal does not change.')),
-    !adds && wanted.list !== 'allow' && el('div', { class: 'msg w' }, el('p', {}, wanted.list === 'deny' ? 'The agent will no longer be stopped by this.' : 'The agent will no longer ask you because of this.', ' Whether it asks you then depends on its other rules, on its mode and on what it is: it reads the files of the repository without asking.')),
-    shows.allows.length > 0 && el('div', { class: 'msg w' }, el('p', {}, 'These are all the rules by which something runs without asking you here. Look whether one of them covers what you take out:'), shows.allows.map((rule) => el('div', {}, el('code', {}, rule.text), ' ', el('small', {}, FROM[rule.of])))),
-    !adds && wanted.list !== 'allow' && one.whys.map((why) => el('div', { class: 'msg b' }, el('p', {}, `${why}. What it lets run is not known.`))),
-    adds && wanted.list === 'allow' && el('div', { class: 'msg w' }, el('p', {}, 'The agent will run whatever begins like this without asking you, whatever follows it.')),
-    el('section', { class: 'pan file' }, el('h2', {}, `permissions.${wanted.list} `, el('small', {}, `${shows.added.length || shows.removed.length} ${shows.added.length + shows.removed.length === 1 ? 'rule' : 'rules'} ${adds ? 'more, none less' : 'less, none more'}. The rest of the file stays as it is`)),
+    el('div', { class: `msg ${adds && wanted.list !== 'allow' ? '' : 'w'}` }, means),
+    loosens && el('div', { class: 'msg' }, el('p', {}, el('b', {}, 'Will the agent ask you before it does this? '),
+      shows.allows.length ? 'Not if one of these rules includes it. They are all the rules that allow something without asking:' : 'No rule allows anything without asking here, so it depends on the mode of the agent.'),
+    el('div', {}, shows.allows.map((rule) => el('div', {}, code(rule.text), ' ', el('small', {}, FROM[rule.of] ?? '')))),
+    shows.allows.length > 0 && el('p', {}, 'If none of them includes it, it depends on the mode of the agent.'),
+    shows.removed.some((rule) => rule.startsWith('Read')) && el('p', {}, 'Files inside this folder are different: the agent always reads them without asking you.')),
+    loosens && one.whys.map((why) => el('div', { class: 'msg b' }, el('p', {}, `${why}. Cela does not know what that file allows.`))),
+    el('section', { class: 'pan file' }, el('h2', {}, adds ? 'Lines that will be added to settings.json' : 'Lines that will be removed from settings.json', el('small', {}, `In the list "${wanted.list}" (${LISTS.find(([name]) => name === wanted.list)[1]}). The rest of the file does not change`)),
       el('pre', {}, el('span', { class: 'cm' }, shows.before.map((rule) => line(rule))),
         el('span', { class: 'in' }, shows.added.map((rule, place) => line(rule, '+', place === shows.added.length - 1))),
         el('span', { class: 'out' }, shows.removed.map((rule) => line(rule, '−'))))),
+    [...shows.added, ...shows.removed].some((rule) => /^Bash\(\S+\.(exe|cmd) /.test(rule)) && el('small', {}, 'A name that ends in .exe or .cmd is the same program. Git Bash needs a separate rule for it; PowerShell does not.'),
     el('div', { class: 'tools' },
       el('button', { click: () => page.go('agent', { folder: one.folder }) }, 'Cancel'), el('button', { class: 'main', click: save }, 'Save'),
-      el('small', {}, 'The commit is yours. The file goes with the repository, to every machine that has a copy of it.')),
+      el('small', {}, 'If other people use this repository, they also get this change after you commit and push it.')),
   ];
 }
 
@@ -153,8 +256,8 @@ function box(page, title, note, holds, name, done) {
   return [el('div', {}, el('h1', {}, title), el('p', {}, note)), page.message(), fields];
 }
 
-const naming = (page) => box(page, 'Add a repository', 'Cela only reads it, until you save a change.',
-  el('label', {}, 'Folder', el('input', { type: 'text', name: 'folder', placeholder: 'C:\\repos\\etl', autocomplete: 'off', spellcheck: 'false' }), el('small', {}, 'Its whole path. Add only the folder where you open the agent: what its file says counts for all that it does from there, also in other folders.')),
+const naming = (page) => box(page, 'Add a folder', 'Cela will show what the agent can do there. Adding it changes nothing in the folder.',
+  el('label', {}, 'Folder', el('input', { type: 'text', name: 'folder', placeholder: 'C:\\repos\\etl', autocomplete: 'off', spellcheck: 'false' }), el('small', {}, 'The full path. Add only the folder where you open the agent. Its rules also apply when the agent works in other folders from there.')),
   'Add', (fields) => page.act(async () => {
     const { value } = fields.querySelector('[name=folder]');
     await post('repository', { folder: value });
@@ -162,21 +265,23 @@ const naming = (page) => box(page, 'Add a repository', 'Cela only reads it, unti
     page.go('agent', { folder: page.now().agent.repositories.at(-1)?.folder });
   }));
 
-const asking = (page) => box(page, 'Add a command', ['In ', el('code', {}, page.at.repository.file), '. You will see the change before it is saved.'], [
-  el('label', {}, 'Command', el('input', { type: 'text', name: 'command', placeholder: 'git push', autocomplete: 'off', spellcheck: 'false' }), el('small', {}, 'What it begins with. It is for whatever follows, in PowerShell and in Git Bash.')),
-  el('label', {}, 'What the agent does', el('select', { name: 'list' }, LISTS.map(([name, title]) => el('option', { value: name, selected: name === page.at.list }, title)))),
-], 'See the change', (fields) => {
+const asking = (page) => box(page, `Add a rule in ${page.at.repository.name}`, 'You will see the change before it is saved.', [
+  el('label', {}, 'Command', el('input', { type: 'text', name: 'command', placeholder: 'git push', autocomplete: 'off', spellcheck: 'false' }), el('small', {}, 'The first words of the command. For example, ', code('git push'), ' also includes ', code('git push origin main'), '.')),
+  el('label', {}, 'When the agent wants to run it', el('select', { name: 'list' }, [['deny', 'Block it'], ['ask', 'Ask me first'], ['allow', 'Allow it without asking me']].map(([name, title]) => el('option', { value: name, selected: name === page.at.list }, title)))),
+], 'Next', (fields) => {
   const value = (name) => fields.querySelector(`[name=${name}]`).value;
   return ask(page, page.at.repository, { list: value('list'), command: value('command') });
 });
 
-// After the first connection of a type: what reaches the same with no Cela, to block it.
+// After the first connection of a type: the commands that it replaces, to block them.
 export function offer(page, type) {
   const open = page.state.agent.repositories.filter((each) => each.changes).flatMap((one) =>
     one.sets.filter((set) => set.types.includes(type.id) && set.state !== 'blocked').map((set) => ({ one, set })));
   if (!open.length) return null;
+  const { names } = open[0].set;
+  const them = names.length > 1 ? ['these commands', 'them'] : ['this command', 'it'];
   return el('div', { class: 'msg w', role: 'status' },
-    el('p', {}, `This is your first connection of ${type.name}. In `, and(open.map(({ one }) => el('b', {}, one.name))), ' the agent may still use ', codes(open[0].set.names), ' without Cela.'),
+    el('p', {}, el('b', {}, 'Block ', codes(names), ' for the agent?'), ` This is your first ${type.name} connection. The agent can now use Cela for that, so it does not need ${them[0]} any more. It can still run ${them[1]} in `, and(open.map(({ one }) => el('b', {}, one.name))), '.'),
     el('div', { class: 'tools' },
       open.map(({ one, set }) => el('button', { class: 'main', click: () => ask(page, one, { list: 'deny', programs: set.programs }, set) }, `Block in ${one.name}`)),
       el('button', { class: 'link', click: () => { page.at.added = false; page.draw(); } }, 'Not now')));

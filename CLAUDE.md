@@ -95,9 +95,9 @@ the page would take for a newer one.
 | type | The kind of system a connection is: one config file and one way to reach it each | `sqlserver`, `azuresql`, `db2`… |
 | exception | An action that changes something, added by the owner to one connection | `allow`; `[exceptions]` in the type's `catalog.toml` |
 | runbook | A script that the owner read and approved, which may change things. It runs only while its files are as they were approved. What says which they are is its own file, `runbook.toml` | `systems/runbook/`, type `runbook` |
-| repository | A folder where the agent works, which the owner named in the page | `config/agents.toml`, `base/page/agent.py` |
-| rule | One line of the harness's permissions, such as `Bash(ssh *)`. Each list of them is shown by what the harness does: blocked, asks you, runs without asking | `deny`, `ask`, `allow` of `.claude/settings.json` |
-| programs | Those that reach the same as a type with no Cela, to be blocked to the agent | `programs` in the type's `catalog.toml` |
+| repository | A folder where the owner opens the agent, which they named in the page. The page says folder | `config/agents.toml`, `base/page/agent.py` |
+| rule | One line of the harness's permissions, such as `Bash(ssh *)`. Each list of them is shown by what the harness does: blocked, asks you first, allowed without asking | `deny`, `ask`, `allow` of `.claude/settings.json` |
+| programs | Those that reach the same as a type with no Cela, to be blocked to the agent. The page says the commands that Cela replaces | `programs` in the type's `catalog.toml` |
 | approve | What the owner does in the page to let a runbook run as it is now | `approved`, its fingerprint, in `config/connections/runbook.toml`; `approves` in the type's `catalog.toml` |
 | environment | dev, uat, pre or prod. In a type that has them, a connection without one cannot be used | `environment` |
 | request | What the agent asks, with its id | `request`, `id` |

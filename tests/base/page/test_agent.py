@@ -85,7 +85,9 @@ class WhatItShows(ARepository):
                 ("Read(**/.env)", []),
             ],
         )
-        self.assertEqual(rules["deny"][0]["rules"], ["Bash(az *)", "PowerShell(az *)"])
+        both = ["Bash(az *)", "PowerShell(az *)"]
+        self.assertEqual(rules["deny"][0]["rules"], both)
+        self.assertEqual(rules["deny"][0]["written"], both)
         self.assertEqual(rules["ask"], [])
         self.assertEqual(len(rules["allow"]), 1)
 
@@ -127,9 +129,10 @@ class WhatItShows(ARepository):
         [row] = self.shown()["rules"]["allow"]
         self.assertEqual((row["of"], row["rules"]), ("local", []))
         self.assertLess(len(row["text"]), 110)
+        self.assertLess(len(row["written"][0]), 110)
         there = self.set("linux")
         self.assertEqual((there["state"], there["rules"]), ("blocked", []))
-        with self.assertRaisesRegex(CelaError, "does not say that"):
+        with self.assertRaisesRegex(CelaError, "not in the file"):
             self.change(rules=[SSH_RULES[0]])
 
     def test_only_the_programs_of_the_types_there_are(self) -> None:
@@ -221,8 +224,14 @@ class WhatItChanges(ARepository):
     def test_only_what_is_missing_is_added(self) -> None:
         self.assertEqual(self.change(programs=["az.cmd"])["added"], ["Bash(az.cmd *)"])
         self.save(programs=["az.cmd"])
-        with self.assertRaisesRegex(CelaError, "says that already"):
+        with self.assertRaisesRegex(CelaError, "there already"):
             self.change(programs=["az.cmd"])
+
+    def test_those_of_several_types_are_blocked_at_once(self) -> None:
+        shown = self.save(programs=["az.cmd", *SSH])
+        self.assertEqual(shown["added"], ["Bash(az.cmd *)", *SSH_RULES])
+        self.assertEqual(self.set("linux")["state"], "blocked")
+        self.assertEqual(self.set("azure")["state"], "blocked")
 
     def test_a_repository_with_no_file_gets_one(self) -> None:
         self.file.unlink()
@@ -240,7 +249,8 @@ class WhatItChanges(ARepository):
             with self.subTest(command), self.assertRaises(CelaError):
                 self.change(command=command)
         for given in (
-            {"programs": ["ssh.exe"]},
+            {"programs": []},
+            {"programs": ["ssh.exe", "rm.exe"]},
             {"programs": "ssh"},
             {"programs": ["rm.exe"]},
             {"rules": []},

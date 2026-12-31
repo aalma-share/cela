@@ -163,7 +163,7 @@ def change(folders: Folders, given: dict[str, Any]) -> dict[str, Any]:
     Args:
         folders: this machine's `cela`.
         given: the `repository`; the `list`, one of LISTS; and either the `programs` of
-            a type, or a `command`, to add to it, or the `rules` to take out. With
+            some types, or a `command`, to add to it, or the `rules` to take out. With
             `save`, the change is made, if the file still has the `mark` given.
 
     Returns:
@@ -209,7 +209,7 @@ def _named(folders: Folders, folder: object) -> Path:
     for each in repositories(folders):
         if str(each) == folder:
             return each
-    raise AgentError("that repository is not in the page any more: look again")
+    raise AgentError("that folder is not in the page any more: look again")
 
 
 def _write(
@@ -240,22 +240,22 @@ def _asked_in(given: dict[str, Any], there: list[str]) -> list[str]:
     """Returns the rules to add, without those that the list already has."""
     programs, command = given.get("programs"), given.get("command")
     if programs is not None:
-        known = {*(x.programs for x in systems().values() if x.programs), OWN}
-        if not isinstance(programs, list) or tuple(programs) not in known:
+        known = {*OWN, *(one for x in systems().values() for one in x.programs)}
+        if not isinstance(programs, list) or not known.issuperset(programs):
             raise AgentError("no type of system has those programs")
         wanted = _rules_of(programs)
     else:
         text = command.strip() if isinstance(command, str) else ""
         if not _COMMAND.fullmatch(text) or text.endswith(":"):
             raise AgentError(
-                "write what the command begins with, such as git push, in one line and"
-                " with no ( ) nor *"
+                "write the first words of the command, such as git push, in one line"
+                " and without ( ) or *"
             )
         wanted = [f"{shell}({text} *)" for shell in _SHELLS]
     has = {_plain(rule) for rule in there}
     added = [rule for rule in wanted if rule not in has]
     if not added:
-        raise AgentError("the file says that already")
+        raise AgentError("that rule is there already")
     return added
 
 
@@ -266,7 +266,7 @@ def _asked_out(given: dict[str, Any], there: list[str]) -> list[str]:
     if not isinstance(rules, list) or not rules:
         raise AgentError("it does not say which rules")
     if any(rule not in there for rule in rules):
-        raise AgentError("the file does not say that any more: look again")
+        raise AgentError("that rule is not in the file any more: look again")
     return rules
 
 
@@ -329,6 +329,8 @@ def _repository(
         "folder": str(folder),
         "name": folder.name or str(folder),
         "file": str(own.path),
+        "there": own.data is not None,
+        "others": {file.of: str(file.path) for file in read[1:]},
         "whys": [f"{x.path}: {x.why}" for x in read if x.why],
         "changes": own.why is None,
         "sets": [_set(programs, kinds, read) for programs, kinds in sets.items()],
@@ -363,7 +365,11 @@ def _set(
 
 
 def _rows(read: list[Settings], name: str) -> list[dict[str, Any]]:
-    """Returns the rules of a list, the same one of both shells as one row."""
+    """Returns the rules of a list, the same one of both shells as one row.
+
+    Of each row: its `text`; the shells it is `in`, if it is of a command; the rules as
+    they are `written`; whose file it is `of`; and the `rules` that can be taken out.
+    """
     rows: dict[tuple[str, ...], dict[str, Any]] = {}
     for file in read:
         for rule in file.rules(name):
@@ -371,8 +377,15 @@ def _rows(read: list[Settings], name: str) -> list[dict[str, Any]]:
             text = match[2] if match else rule
             row = rows.setdefault(
                 (file.of, "shell" if match else "", text),
-                {"text": _shown(text, file), "in": [], "of": file.of, "rules": []},
+                {
+                    "text": _shown(text, file),
+                    "in": [],
+                    "written": [],
+                    "of": file.of,
+                    "rules": [],
+                },
             )
+            row["written"].append(_shown(rule, file))
             if match and _SHELLS[match[1]] not in row["in"]:
                 row["in"].append(_SHELLS[match[1]])
             if file.of == "repository":
@@ -478,14 +491,15 @@ def _no_constant(_: str) -> None:
 def _new(folders: Folders, folder: Path, named: list[Path]) -> Path:
     """Looks that a folder can be one of the repositories."""
     if not folder.is_absolute() or not folder.is_dir():
-        raise AgentError("write the whole path of the repository's folder")
+        raise AgentError("write the full path of a folder that exists")
     real = folder.resolve()
     if real == _home(folders).resolve():
         raise AgentError(
-            "that is your own folder, whose settings are yours and of every repository"
+            "that is your user folder: its rules are your personal ones, for all"
+            " folders"
         )
     if real in [each.resolve() for each in named]:
-        raise AgentError("that repository is there already")
+        raise AgentError("that folder is there already")
     return folder
 
 
