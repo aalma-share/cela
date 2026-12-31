@@ -4,7 +4,7 @@ What each published version brings, the newest first. The page shows it before a
 
 ## Next
 
-- **A runbook is only its script**: it no longer works with a connection of Azure SQL, nor is it given a server and a database in variables. The script goes where it goes and signs in as it does when you run it yourself, so it may be of any system and needs no change for Cela. One that you had approved asks to be approved once more.
+- **A runbook is only its script**: it no longer works with a connection of Azure SQL, nor is it given a server and a database in variables. The script itself says where it goes and signs in, such as with your `az login`, so it may be of any system. It has only the files on its list, and of the variables of your terminal only those of Windows, Python and the proxy. One that you had approved has to be approved once more, and `cela back` to 0.19.0 would not read it after that.
 - **A runbook says What it does**, with an example of its own, in place of What is in it.
 
 ## 0.19.0

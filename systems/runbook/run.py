@@ -35,16 +35,15 @@ _STOP_SECONDS = 5
 def run(request: dict[str, Any], settings: dict[str, Any], verdict: object) -> Outcome:
     """Runs it, once it is looked at again: what is run is what is read here."""
     del verdict
-    ran: list[dict[str, Any]] = []
     try:
         # Two at once would write in the same tables.
         with _alone(Path(request["alone"]), Path(settings["file"])):
             runbook = asked(request, settings)
             where = runbook.copy_to(Path.cwd() / "runbook")
             command = [str(runbook.program), *runbook.words, *request["args"]]
-            return _run(command, where, ran)
+            return _run(command, where)
     except (RefusedError, HeldError) as exc:
-        return Outcome("refused", str(exc), ran=ran)
+        return Outcome("refused", str(exc))
 
 
 def test(settings: dict[str, Any]) -> Outcome:
@@ -66,9 +65,9 @@ def _alone(folder: Path, runbook: Path) -> Any:
     return hold(folder / f"{of[:32]}.lock", "it is running now: ask when it ends")
 
 
-def _run(command: list[str], where: Path, ran: list[dict[str, Any]]) -> Outcome:
+def _run(command: list[str], where: Path) -> Outcome:
     line: dict[str, Any] = {"command": subprocess.list2cmdline(command)}
-    ran.append(line)
+    ran = [line]
     began, said = time.monotonic(), Path.cwd() / "said"
     with open(said, "wb") as output:
         process = subprocess.Popen(

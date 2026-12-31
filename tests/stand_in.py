@@ -54,13 +54,13 @@ def _die_after(owner: object, name: str, when: object) -> None:
 
 
 def _die_when_it_waits() -> None:
-    """Kills this process once the process apart has said that it runs."""
+    """Kills this process once the process apart has said what it started."""
     real = apart._Output.wait
 
     def wait(self: apart._Output, what: object, ends: float) -> bool:
         if what is self.ended:
-            ran = folders.here().root / "ran"
-            while not ran.exists():
+            other = folders.here().root / "other"
+            while not other.exists() or not other.read_text(encoding="utf-8"):
                 what.wait(0.02)
             _die()
         return real(self, what, ends)

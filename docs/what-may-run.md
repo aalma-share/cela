@@ -183,7 +183,7 @@ name = "--dry-run"   # with no takes, it has no value
   to stay it writes elsewhere, by a whole path or from the home folder.
 - **The agent gives only the options on the list**, each once, with values that fit. Neither a batch file, nor anything else that is not an `.exe`, nor a script out of its files is run, nor one written by its whole path, which would not be the one of the copy, alone or after a flag in its usual forms (`-f/x`, `--file=/x`). There may be others, so the owner reads the line of `run` before they approve it. Nor may its list have a file whose name says that it holds a secret.
 - **Where it goes and how it signs in is the script's own matter**, as when the owner runs it by hand: so it may be of any system. The servers that are written in it are part of what is approved. Cela gives it no password and no token, and it signs in as whoever it finds, such as the session of `az login`. Of the variables of the terminal it has
-  those that Windows, Python and a proxy need, and no other.
+  those that Windows, Python and a proxy need, and no other. A `.env` beside the script is not in the copy, since its name says that it holds a secret.
 - **One at a time**, by whatever connection it is asked. It always has its own time, whatever `--seconds` says, since one that is stopped leaves its work halfway. What stops it stops what it started too, but for a program that the script itself cut loose from it. After one that was cut, the next does not run until the agent has been told.
 - What it prints is its answer. A token of Azure in it is hidden, and so is the signature of an address of Azure Storage. Any other secret that the script printed would be given to the agent: that is for the owner to look at before they approve it.
 

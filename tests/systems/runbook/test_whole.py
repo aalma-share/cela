@@ -117,7 +117,7 @@ class ARunbook(Machine):
         text = path.read_text(encoding="utf-8")
         old = f'uses = "dw-prod"\napproved = "{"a" * 64}"\nallow = ["RUN"]\n'
         path.write_text(text + old, encoding="utf-8")
-        self.assertIn("one of its files changed", self.shown()["unapproved"])
+        self.assertIn("has not approved it yet", self.shown()["unapproved"])
         self.assertEqual(self.ask().outcome, "refused")
         self.approve()
         self.assertEqual(self.ask().outcome, "done")

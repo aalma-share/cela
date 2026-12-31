@@ -288,16 +288,15 @@ class Page:
             made = config_edit.save(self.folders, kind, was, value, mark)
         return {"name": made.name}
 
-    def _found(self, name: object, there: Connections | None = None) -> Connection:
-        connection = (there or read_connections(self.folders)).found.get(str(name))
+    def _found(self, name: object) -> Connection:
+        connection = read_connections(self.folders).found.get(str(name))
         if connection is None:
             raise PageError("that connection is not in its file any more: look again")
         return connection
 
     def test(self, given: dict[str, Any]) -> dict[str, Any]:
         """Runs the one fixed read of a connection's type, written down first."""
-        connections = read_connections(self.folders)
-        connection = self._found(given.get("was"), connections)
+        connection = self._found(given.get("was"))
         if why := unusable(self.folders, connection):
             raise PageError(f"{connection.name} cannot be tested: {why}")
         # What was tested goes with it: changed since, it counts as not tested.

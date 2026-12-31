@@ -216,7 +216,8 @@ def _connection(value: object, system: System) -> Connection:
         raise ValueError("allow has an exception that this type does not offer")
     settings = {field.key: _setting(value, field) for field in system.fields}
     if system.approves:
-        settings["approved"] = value.get("approved")
+        # What was approved in 0.19.0 was of more than its files.
+        settings["approved"] = None if "uses" in value else value.get("approved")
     system.check().check_settings(settings)
     about = value.get("about")
     return Connection(
