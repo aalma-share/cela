@@ -259,6 +259,12 @@ class WhatItChanges(ARepository):
             ("deny", "Bash", "Bash(rm *)"),
             ("deny", "Read(**/.env)", "Read(**)"),
             ("deny", "mcp__db__drop", "mcp__db"),
+            ("deny", "PowerShell(rm *)", "PowerShell(Remove-Item *)"),
+            ("deny", "PowerShell(Remove-Item *)", "PowerShell(rm *)"),
+            ("deny", "*", "Bash(npm *)"),
+            ("deny", "B*", "Bash(npm *)"),
+            ("deny", "Bash(run_in_background:true)", "Bash(npm *)"),
+            ("deny", "Edit(~/cela/**)", "Write"),
         ):
             with self.subTest(held=held, lets=lets):
                 self.write(json.dumps({"permissions": {which: [held]}}))
@@ -292,6 +298,7 @@ class WhatItChanges(ARepository):
             '{"permissions": {"deny": [1]}}',
             '{"permissions": {"defaultMode": "never"}}',
             '{"permissions": {"defaultMode": 7}}',
+            '{"permissions": {"disableBypassPermissionsMode": "x"}}',
             '{"permissions": {"additionalDirectories": "x"}}',
             '{"permissions": {"additionalDirectories": [5]}}',
             '// a note\n{"permissions": {}}',

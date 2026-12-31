@@ -75,7 +75,7 @@ In Claude Code, and in the Claude agent of VS Code, which reads the same file, t
 }
 ```
 
-The programs that reach the same systems with no Cela, such as `az`, `sqlcmd` or `ssh`, are blocked from **Agent**, in `cela page`: it shows what this file says in each repository that you name, against the connections that you have, and changes it when you save. Its button also completes the commands of Cela above, which Git Bash finds as `cela.exe` and `cela.cmd` too. It is the only file of another program that Cela changes. A block goes by what is typed: a program called by its whole path, or from a script, is not stopped.
+The programs that reach the same systems with no Cela, such as `az`, `sqlcmd` or `ssh`, are blocked from **Agent**, in `cela page`: it shows what this file says in each repository that you name, against the connections that you have, and changes it when you save. Its button also completes the commands of Cela above, which Git Bash finds as `cela.exe` and `cela.cmd` too. It is the only file of another program that Cela changes. A block goes by what is typed: a program called by its whole path, from a script or, in Git Bash, in capitals, is not stopped.
 
 Where the install, `cela update` or `cela back` says that there is no `cela.exe`, take `PowerShell(cela ask *)` out: there, Windows reads what is typed after `cela`, and an `&` in it would run another program.
 

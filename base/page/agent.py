@@ -385,9 +385,14 @@ def _let_through(read: list[Settings], removed: list[str]) -> list[dict[str, str
 
 def _may_meet(one: str, other: str) -> bool:
     (tool, word, whole), (its_tool, its_word, its_whole) = map(_beginning, (one, other))
+    if "*" in tool + its_tool:
+        return True
     if tool != its_tool:
         return False
     if tool not in _SHELLS:
+        return True
+    if tool == "PowerShell" and "-" in word + its_word:
+        # `rm` is another name of Remove-Item, and a rule for one is of both.
         return True
     if whole and its_whole:
         return word == its_word
@@ -399,6 +404,12 @@ def _beginning(rule: str) -> tuple[str, str, bool]:
     tool, _, of = _plain(rule).removesuffix(")").partition("(")
     if tool.startswith("mcp__"):
         return "mcp", "", False
+    if tool in ("Write", "NotebookEdit"):
+        # What a rule for Edit is of too.
+        tool = "Edit"
+    if re.fullmatch(r"\w+:\S+", of):
+        # How the tool is called, such as in the background, and not a command.
+        of = "*"
     word, wild, _ = (of.split() or ["*"])[0].lower().partition("*")
     return tool, word.partition(".")[0], not wild
 
@@ -457,6 +468,8 @@ def _value(data: bytes) -> dict[str, Any]:
             raise ValueError(f"{name} is not a list of texts")
     if permissions.get("defaultMode", MODES[0]) not in MODES:
         raise ValueError("its defaultMode is not one that Cela knows")
+    if permissions.get("disableBypassPermissionsMode", "disable") != "disable":
+        raise ValueError("disableBypassPermissionsMode can only be disable")
     more = permissions.get("additionalDirectories", [])
     if not isinstance(more, list) or not all(isinstance(x, str) for x in more):
         raise ValueError("additionalDirectories is not a list of texts")

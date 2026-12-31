@@ -60,7 +60,7 @@ function repository(page, one) {
         one.changes && el('button', { click: () => page.go('change', { repository: one, list }) }, 'Add')),
       rules(page, one)),
     also.length > 0 && el('div', { class: 'strip' }, el('div', {}, el('small', {}, 'Also in the file, only shown'), also.join(', '))),
-    el('small', {}, 'Read here: this repository’s file, its local one and yours, which Claude Code and the Claude agent of VS Code go by. A block stops a program called by its name, which is how the agent usually calls it. It does not stop one called by its whole path, nor from a script. If another setting of a file has a value that is wrong, Claude Code passes over the whole file, and says so when it opens. A login that can only read is the real protection.'),
+    el('small', {}, 'Read here: this repository’s file, its local one and yours, which Claude Code and the Claude agent of VS Code go by. A block stops a program called by its name, which is how the agent usually calls it. It does not stop one called by its whole path, from a script or, in Git Bash, in capitals. If another setting of a file has a value that is wrong, Claude Code passes over the whole file, and says so when it opens. A login that can only read is the real protection.'),
     el('div', {}, el('button', { class: 'link', click: () => page.act(async () => {
       await post('repository', { folder: one.folder, forget: true });
       await page.read();
@@ -164,7 +164,7 @@ const asking = (page) => box(page, 'Add a command', ['In ', el('code', {}, page.
 // After the first connection of a type: what reaches the same with no Cela, to block it.
 export function offer(page, type) {
   const open = page.state.agent.repositories.filter((each) => each.changes).flatMap((one) =>
-    one.sets.filter((set) => set.types.includes(type.id) && isOpen(set)).map((set) => ({ one, set })));
+    one.sets.filter((set) => set.types.includes(type.id) && set.state !== 'blocked').map((set) => ({ one, set })));
   if (!open.length) return null;
   return el('div', { class: 'msg w', role: 'status' },
     el('p', {}, `This is your first connection of ${type.name}. In `, and(open.map(({ one }) => el('b', {}, one.name))), ' the agent may still use ', codes(open[0].set.names), ' without Cela.'),
