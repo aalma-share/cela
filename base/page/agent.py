@@ -154,8 +154,9 @@ def change(folders: Folders, given: dict[str, Any]) -> dict[str, Any]:
             `save`, the change is made, if the file still has the `mark` given.
 
     Returns:
-        The rules `added` and `removed`, the ones `before` the added, those that let
-        through what is taken out, as `allows`, and the file's `mark`. Nothing else of
+        The rules `added` and `removed`, the ones `before` the added, all that
+        runs without a question if a block or a question is taken out, as `allows`, and
+        the file's `mark`. Nothing else of
         the file, which may hold a secret.
 
     Raises:
@@ -190,7 +191,7 @@ def change(folders: Folders, given: dict[str, Any]) -> dict[str, Any]:
         "before": [one_line(rule) for rule in there[-2:]] if added else [],
         "added": added,
         "removed": [one_line(rule) for rule in removed],
-        "allows": _let_through(read, removed) if loosens else [],
+        "allows": _without_asking(read) if loosens else [],
     }
 
 
@@ -369,55 +370,17 @@ def _shown(text: str, file: Settings) -> str:
     return f"{text[:_MOST_SHOWN]}…"
 
 
-def _let_through(read: list[Settings], removed: list[str]) -> list[dict[str, str]]:
-    """Returns the rules that may let run without a question what these held back.
+def _without_asking(read: list[Settings]) -> list[dict[str, str]]:
+    """Returns every rule by which something runs without a question.
 
-    What a rule covers is for the harness to say. Here only those that are clearly of
-    something else are left out: another tool, or a command of another program.
+    All of them, and not those of what is taken out: which rules cover the same is for
+    the harness to say, and one left out by mistake would be one that nobody looks at.
     """
     return [
         {"text": _shown(rule, file), "of": file.of}
         for file in read
         for rule in file.rules("allow")
-        if any(_may_meet(rule, each) for each in removed)
     ]
-
-
-def _may_meet(one: str, other: str) -> bool:
-    (tool, word, whole), (its_tool, its_word, its_whole) = map(_beginning, (one, other))
-    if "*" in tool + its_tool:
-        return True
-    if tool != its_tool:
-        return False
-    if tool not in _SHELLS:
-        return True
-    if tool == "PowerShell" and not {word, its_word} & _no_other_name():
-        # `rm` and `del` are both Remove-Item, and a rule for one is of them all.
-        return True
-    if whole and its_whole:
-        return word == its_word
-    return word.startswith(its_word) or its_word.startswith(word)
-
-
-def _no_other_name() -> set[str]:
-    """Returns the programs that PowerShell is known to have no other name for."""
-    programs = [*OWN, *(x for kind in systems().values() for x in kind.programs)]
-    return {x.partition(".")[0].lower() for x in programs if "." in x}
-
-
-def _beginning(rule: str) -> tuple[str, str, bool]:
-    """Returns a rule's tool, the first word of its command, and if that is whole."""
-    tool, _, of = _plain(rule).removesuffix(")").partition("(")
-    if tool.startswith("mcp__"):
-        return "mcp", "", False
-    if tool in ("Write", "NotebookEdit"):
-        # What a rule for Edit is of too.
-        tool = "Edit"
-    if re.fullmatch(r"\w+:\S+", of):
-        # How the tool is called, such as in the background, and not a command.
-        of = "*"
-    word, wild, _ = (of.split() or ["*"])[0].lower().partition("*")
-    return tool, word.partition(".")[0], not wild
 
 
 def _files(folders: Folders, folder: Path) -> list[Settings]:

@@ -238,51 +238,27 @@ class WhatItChanges(ARepository):
                 self.change(**given)
         self.assertEqual(self.text(), FILE)
 
-    def test_a_removal_shows_what_would_then_run_without_a_question(self) -> None:
-        local = self.file.with_name("settings.local.json")
-        rules = ["Bash(az group list)", "Bash(azcopy *)", "PowerShell(az group list)"]
-        rules += ["Read(**)", "mcp__db"]
-        self.write(json.dumps({"permissions": {"allow": rules}}), local)
-        shown = self.change(rules=["Bash(az *)"])
-        self.assertEqual(
-            shown["allows"], [{"text": "Bash(az group list)", "of": "local"}]
-        )
-        for which, held, lets in (
-            ("deny", "Bash(az *)", "Bash"),
-            ("deny", "Bash(az *)", "Bash(*)"),
-            ("deny", "Bash(az *)", "Bash(a*)"),
-            ("deny", "Bash(az *)", "Bash(az.cmd *)"),
-            ("deny", "Bash(az *)", "Bash(* --help)"),
-            ("deny", "PowerShell(az *)", "PowerShell(AZ:*)"),
-            ("ask", "Bash(git push *)", "Bash(git*)"),
-            ("deny", "Bash(* push *)", "Bash(git *)"),
-            ("deny", "Bash", "Bash(rm *)"),
-            ("deny", "Read(**/.env)", "Read(**)"),
-            ("deny", "mcp__db__drop", "mcp__db"),
-            ("deny", "PowerShell(rm *)", "PowerShell(Remove-Item *)"),
-            ("deny", "PowerShell(Remove-Item *)", "PowerShell(rm *)"),
-            ("deny", "PowerShell(del *)", "PowerShell(rm *)"),
-            ("deny", "*", "Bash(npm *)"),
-            ("deny", "B*", "Bash(npm *)"),
-            ("deny", "Bash(run_in_background:true)", "Bash(npm *)"),
-            ("deny", "Edit(~/cela/**)", "Write"),
-        ):
-            with self.subTest(held=held, lets=lets):
-                self.write(json.dumps({"permissions": {which: [held]}}))
-                self.write(json.dumps({"permissions": {"allow": [lets]}}), local)
-                [shown] = self.change(rules=[held], list=which)["allows"]
-                self.assertEqual(shown["text"], lets)
-        for held, lets in (
-            ("PowerShell(az *)", "PowerShell(cela ask *)"),
-            ("Bash(az *)", "Bash(cela ask *)"),
-        ):
-            self.write(json.dumps({"permissions": {"deny": [held], "allow": [lets]}}))
-            self.write("{}", local)
-            self.assertEqual(self.change(rules=[held])["allows"], [])
+    def test_a_removal_shows_all_that_runs_without_a_question(self) -> None:
+        own = {"deny": ["Read(**/.env)"], "ask": ["Bash(az *)"], "allow": ["Edit"]}
+        lets = {"permissions": {"allow": ["Bash(npm *)", "mcp__db"]}}
+        self.write(json.dumps({"permissions": own}))
+        self.write(json.dumps(lets), self.file.with_name("settings.local.json"))
+        self.write(json.dumps(lets), self.home / ".claude" / "settings.json")
+        for which in ("deny", "ask"):
+            with self.subTest(which):
+                shown = self.change(rules=own[which], list=which)
+                self.assertEqual(
+                    shown["allows"],
+                    [
+                        {"text": "Edit", "of": "repository"},
+                        {"text": "Bash(npm *)", "of": "local"},
+                        {"text": "mcp__db", "of": "local"},
+                        {"text": "Bash(npm *)", "of": "yours"},
+                        {"text": "mcp__db", "of": "yours"},
+                    ],
+                )
         # What only takes a right away has nothing to tell.
-        self.write(json.dumps({"permissions": {"allow": ["Bash(a *)", "Bash"]}}))
-        shown = self.change(rules=["Bash(a *)"], list="allow")
-        self.assertEqual(shown["allows"], [])
+        self.assertEqual(self.change(rules=["Edit"], list="allow")["allows"], [])
 
     def test_a_file_changed_meanwhile_is_left_as_it_is(self) -> None:
         mark = self.change(programs=SSH)["mark"]
