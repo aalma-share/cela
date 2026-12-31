@@ -36,6 +36,8 @@ let notice = '';
 
 const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
 const typeOf = (connection) => state.types.find((type) => type.id === connection.type);
+// A runbook holds nothing: it does something.
+const aboutOf = (type) => (type?.approves ? 'What it does' : 'What is in it');
 const found = (name) => state.connections.find((each) => each.name === name);
 const lost = (connection) => typeOf(connection).environment && !connection.environment;
 // The driver that a connection's type is reached with, when it is not installed here.
@@ -162,7 +164,7 @@ function rows() {
   const broken = Object.keys(state.mistakes).length > 0;
   const none = state.connections.length || broken ? 'No connection to show.' : 'There is no connection yet: add the first one.';
   return el('div', { class: `list ${all ? '' : 'tp'}`, id: 'rows' },
-    el('div', { class: 'r h' }, ['Name', 'Env.', 'What is in it', 'May change', 'State'].map((name) => el('span', {}, name))),
+    el('div', { class: 'r h' }, ['Name', 'Env.', aboutOf(state.types.find((type) => type.id === at.type)), 'May change', 'State'].map((name) => el('span', {}, name))),
     body.length ? body : el('div', { class: 'r' }, el('span', { class: 'off' }, none)));
 }
 
@@ -266,7 +268,7 @@ function one() {
         el('section', { class: 'pan' }, el('h2', {}, 'Details'), facts([
           ['System', type.name],
           type.environment && ['Environment', connection.environment ? connection.environment.toUpperCase() : 'Not set'],
-          ['What is in it', connection.about ?? 'Not said. The agent has only the name to choose by'],
+          [aboutOf(type), connection.about ?? 'Not said. The agent has only the name to choose by'],
           ...type.fields.map((field) => [field.label, [connection.settings[field.key]].flat().join(', ') || (field.choices[0] ?? 'Not said')]),
         ])),
         el('section', { class: 'pan file' }, el('h2', {}, `${type.id}.toml `, el('small', {}, 'How it is saved. Never a password')), el('pre', {}, coloured(connection.file))))),
@@ -522,7 +524,7 @@ function form() {
   const fields = el('div', { class: 'form' },
     field('name', 'Name', name, `${type.id}-check`, 'What the agent calls it.'),
     type.environment && choice('environment', 'Environment', before?.environment, [['', 'Choose one'], ...state.environments.map((name) => [name, name.toUpperCase()])], 'Left empty, the agent cannot use it.'),
-    field('about', 'What is in it', about, 'Orders, invoices and the load log', 'The agent reads it to choose the right one.'),
+    field('about', aboutOf(type), about, type.approves ? 'Rebuilds the rows of the orders feed, by date' : 'Orders, invoices and the load log', 'The agent reads it to choose the right one.'),
     asks.map((each) => (each.of
       ? choice(each.key, each.label, settings?.[each.key], [['', 'Choose one'], ...state.connections.filter((one) => one.type === each.of).map((one) => [one.name, one.name])], each.help)
       : each.choices.length

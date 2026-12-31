@@ -2,6 +2,10 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
+## Next
+
+- **A runbook asks What it does**, with an example of its own, in place of What is in it.
+
 ## 0.19.0
 
 - **Runbook, a new type of connection**: a script of yours that the agent may start, for what takes several steps or writes, which no read can do. A small file beside the script says what it runs, its files, its options and its time. You read all of it in the page and press **Approve**, and it runs only while every one of those files, and the database that it works with, are as you approved them. It always has its own time, from 30 seconds to an hour. The agent gives only the options that it has, with values that fit. It works with one of your Azure SQL connections, which goes on only reading for all the rest, and signs in with your own `az login`. The activity has the exact command, what it printed and how it ended, but not what it did inside.
