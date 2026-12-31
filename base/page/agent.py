@@ -196,7 +196,6 @@ def change(folders: Folders, given: dict[str, Any]) -> dict[str, Any]:
     loosens = removed and which != "allow"
     return {
         "mark": mark,
-        "file": str(own.path),
         "before": [one_line(rule) for rule in there[-2:]] if added else [],
         "added": added,
         "removed": [one_line(rule) for rule in removed],

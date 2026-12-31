@@ -8,7 +8,7 @@ import { $, chip, el, get, picture, post } from './dom.js';
 const LISTS = [
   ['deny', 'Blocked', 'The agent cannot do any of this, even if another rule allows it.', 'The agent cannot'],
   ['ask', 'Asks you first', 'The agent does this only after you say yes.', 'The agent asks you before it can'],
-  ['allow', 'Allowed without asking', 'The agent does this without asking you.', 'The agent can'],
+  ['allow', 'Allowed without asking', 'The agent does this without asking you, unless another rule blocks it or asks you first.', 'The agent can'],
 ];
 // The rules of the two files that Cela only reads.
 const FROM = { local: 'Local rule', yours: 'Personal rule' };
@@ -68,7 +68,9 @@ function folder(page, one) {
       head('', 'Command', 'Can the agent run it?', ''),
       commands(page, one, own, [el('span', { class: 'ic', 'aria-hidden': 'true' }, 'C'), el('b', {}, 'Cela')])),
     settings(page, one),
-    el('div', { class: 'note' }, el('b', {}, 'What a block does not stop'), el('p', {}, 'The agent can still run a blocked program if it uses its full path, such as ', code('C:\\Windows\\System32\\OpenSSH\\ssh.exe'), ', if a script runs it or, in Git Bash, if it writes the name in capitals. For full protection, give each connection a user that can only read.')),
+    el('div', { class: 'note' }, el('b', {}, 'What a block does not stop'), 
+      el('p', {}, 'The agent can still run a blocked program if it uses its full path, such as ', code('C:\\Windows\\System32\\OpenSSH\\ssh.exe'), ', or if a script runs it. In Git Bash it can also write the name in capitals or, for a rule that you added yourself, with its ending, such as ', code('git.exe'), '. A rule about files may not stop a script that opens them. For full protection, give each connection a user that can only read.'),
+      el('p', {}, 'If any other setting in the file has a wrong value, Claude Code ignores the whole file, with its blocks, and says so when it opens. Cela does not check those settings.')),
     el('div', {}, el('button', { class: 'link', click: () => page.act(async () => {
       await post('repository', { folder: one.folder, forget: true });
       await page.read();
@@ -85,7 +87,7 @@ function shared(state, type, set) {
 
 function commands(page, one, set, whose, more = false) {
   const states = {
-    blocked: () => [chip('OK', 'ok', 'No, blocked'), !set.rules.length && el('small', {}, 'By a rule that is not in this file')],
+    blocked: () => [chip('OK', 'ok', 'No, blocked'), !set.rules.length && el('small', {}, 'By a wider rule, or by one in another file. Look for it in the list below')],
     open: () => chip('bad', 'bad', 'Yes'),
     part: () => [chip('warn', 'bad', 'Partly'), el('small', {}, left(set))],
     unknown: () => [chip('off', 'off', 'Not known'), el('small', {}, 'A file cannot be read')],
@@ -138,7 +140,8 @@ function settings(page, one) {
       el('button', { 'aria-pressed': String(!whole), click: () => shows(undefined) }, 'List'),
       // Only when it is asked for: a value in it may be a secret.
       el('button', { 'aria-pressed': String(whole), click: () => page.act(async () => shows((await get(`settings?${new URLSearchParams({ folder: one.folder })}`)).text)) }, 'Original file'))),
-    el('p', { class: 'say' }, 'The agent follows the rules in this file: ', code(one.file), '. ', one.there || one.whys.length ? 'When you block a command above, the rule is saved here.' : 'It does not exist yet. Cela creates it when you save the first rule.'),
+    el('p', { class: 'say' }, one.changes ? 'The agent follows the rules in this file: ' : 'Cela cannot read the rules in this file: ', code(one.file), '. ',
+      one.changes && (one.there ? 'When you block a command above, the rule is saved here.' : 'It does not exist yet. Cela creates it when you save the first rule.')),
     whole ? el('pre', { class: 'whole' }, at.whole) : [
       el('div', { class: 'tools' },
         el('div', { class: 'tabs' }, LISTS.map(([name, title]) => el('button', { 'aria-pressed': String(list === name), click: () => { list = name; page.draw(); } }, `${title} ${one.rules[name].length}`))),
@@ -154,32 +157,54 @@ function settings(page, one) {
 
 function rules(page, one) {
   const words = page.search().toLowerCase().split(/\s+/);
-  const there = one.rules[list].filter((row) => words.every((word) => [row.text, ...row.written].join(' ').toLowerCase().includes(word)));
+  const name = list;
+  const there = one.rules[name].filter((row) => words.every((word) => [row.text, ...row.written].join(' ').toLowerCase().includes(word)));
   return el('div', { id: 'rules' }, there.map((row) => el('div', { class: 'ag rule' },
-    el('span', {}, says(row)), el('span', { class: 'as' }, row.written.map(code)),
+    el('span', {}, says(row, name)), el('span', { class: 'as' }, row.written.map(code)),
     row.of !== 'repository' ? el('small', {}, FROM[row.of])
-      : one.changes ? el('button', { click: () => ask(page, one, { list, rules: row.rules }, { does: () => says(row) }) }, list === 'deny' ? 'Unblock' : 'Remove') : el('span'))),
-  there.length === 0 && el('div', { class: 'ag rule' }, el('small', {}, one.rules[list].length ? 'No rule has that.' : 'No rule yet.')));
+      : one.changes ? el('button', { click: () => ask(page, one, { list: name, rules: row.rules }, { does: () => says(row, name) }) }, name === 'deny' ? 'Unblock' : 'Remove') : el('span'))),
+  there.length === 0 && el('div', { class: 'ag rule' }, el('small', {}, one.rules[list].length ? 'No rule has that.' : one.changes ? 'No rule yet.' : 'Not known.')));
 }
 
-// What a rule is of, in words. One of a form that is not known here is shown as it is.
-function says(row) {
+// What a rule is of, in words, only for the forms whose meaning is sure: words that say
+// more or less than the rule would be worse than none.
+function says(row, name) {
+  if (row.text.endsWith('…')) return 'A long rule: only its beginning is shown';
+  const unsure = 'See the rule as it is written';
   if (row.in.length) {
     const shell = row.in.length === 1 && ` in ${row.in[0]}`;
     const begins = row.text.endsWith(' *') ? row.text.slice(0, -2) : null;
     if (row.text === '*') return ['Run any command', shell];
     if (begins && !begins.includes('*')) return ['Run commands that start with ', code(begins), shell];
+    // Such as `run_in_background:true`: it is of how a command is run, and not of its text.
+    if (/^\w+:\S/.test(row.text)) return unsure;
     return [row.text.includes('*') ? 'Run commands like ' : 'Run exactly ', code(row.text.replaceAll('*', '…')), shell];
   }
-  const [, tool, of] = /^(\w+)(?:\((.*)\))?$/.exec(row.text) ?? [];
+  const [, tool, given] = /^([\w-]+)(?:\((.*)\))?$/.exec(row.text) ?? [];
+  if (!tool) return unsure;
+  const of = given === '*' ? undefined : given;
   if (of === undefined && (tool === 'Bash' || tool === 'PowerShell')) return [`Run any command in ${tool === 'Bash' ? 'Git Bash' : tool}`];
+  if (of !== undefined && ['Write', 'NotebookEdit', 'Glob', 'Grep'].includes(tool)) return ['Nothing: Claude Code does not follow a rule of files with ', code(tool), ', only with ', codes(['Read', 'Edit'])];
+  // An exception to other rules, so what it does is the opposite.
+  if (of?.startsWith('!')) return unsure;
   const does = { Read: 'Read', Edit: 'Change', Write: 'Write' }[tool];
   if (!does) return ['Use the tool ', code(row.text)];
-  if (of === undefined) return [`${does} any file`];
-  const [, folder, slash, name] = /^(.*?)(\/?)\*\*(?:\/([^/]+))?$/.exec(of) ?? [];
-  if (folder === '' && !slash) return name ? [`${does} any file named `, code(name), ', in this folder or in one inside it'] : [`${does} anything inside this folder`];
-  if (folder && !folder.includes('*')) return name ? [`${does} any file named `, code(name), ' inside ', code(folder)] : [`${does} anything inside `, code(folder)];
-  return [`${does} the files `, code(of)];
+  return of === undefined ? [`${does} any file`] : files(row, name === 'deny' && tool === 'Read' ? 'Read or change' : does, of);
+}
+
+// The files of a rule. What goes with no `~` nor `/` before it is at any depth in some
+// lists and not in others, and one `/` is from the folder of the file that says it.
+function files(row, does, of) {
+  const written = [`${does} the files `, code(of)];
+  const found = /^(?:(.*)\/)?\*\*(?:\/([^/]+))?$/.exec(of);
+  if (!found) return written;
+  const [, folder, name] = found;
+  const what = name ? [`${does} any file or folder named `, code(name)] : [`${does} anything`];
+  if (folder === undefined) return [what, name ? ', in this folder or in one inside it' : ' inside this folder'];
+  if (folder.includes('*')) return written;
+  if (folder.startsWith('~')) return [what, ' inside ', code(folder)];
+  if (/^\/\/./.test(folder)) return [what, ' inside ', code(folder.slice(1))];
+  return /^\/[^/]/.test(folder) && row.of !== 'yours' ? [what, ' inside ', code(folder.slice(1)), ', in this folder'] : written;
 }
 
 // Asks what a change would be, and shows it before it is saved.
@@ -200,7 +225,7 @@ function meaning({ state, at: { repository: one, wanted, of } }) {
     return {
       deny: [['Unblock ', it(), ' in ', one.name], again('The agent will be able to do this again, unless another rule blocks it:')],
       ask: [['Stop asking me in ', one.name], again('The agent will not ask you before it does this any more, unless another rule says so:')],
-      allow: [['Stop allowing in ', one.name], again('The agent will not do this without asking you any more, unless another rule allows it:')],
+      allow: [['Stop allowing in ', one.name], again('The agent will not do this without asking you any more, unless another rule or the mode of the agent allows it:')],
     }[wanted.list];
   }
   if (wanted.programs) {
@@ -211,8 +236,8 @@ function meaning({ state, at: { repository: one, wanted, of } }) {
   }
   return {
     deny: [['Block ', it(), ' in ', one.name], el('p', {}, 'The agent will not be able to run commands that start with ', it(), '.')],
-    ask: [['Ask me before ', it(), ' in ', one.name], el('p', {}, 'The agent will ask you before it runs a command that starts with ', it(), '.')],
-    allow: [['Allow ', it(), ' in ', one.name, ' without asking'], el('p', {}, 'The agent will run any command that starts with ', it(), ' without asking you, whatever comes after it.')],
+    ask: [['Ask me before ', it(), ' in ', one.name], el('p', {}, 'The agent will ask you before it runs a command that starts with ', it(), ', unless another rule blocks it.')],
+    allow: [['Allow ', it(), ' in ', one.name, ' without asking'], el('p', {}, 'The agent will run any command that starts with ', it(), ' without asking you, whatever comes after it, unless another rule blocks it or asks you first.')],
   }[wanted.list];
 }
 
@@ -234,8 +259,8 @@ function change(page) {
     loosens && el('div', { class: 'msg' }, el('p', {}, el('b', {}, 'Will the agent ask you before it does this? '),
       shows.allows.length ? 'Not if one of these rules includes it. They are all the rules that allow something without asking:' : 'No rule allows anything without asking here, so it depends on the mode of the agent.'),
     el('div', {}, shows.allows.map((rule) => el('div', {}, code(rule.text), ' ', el('small', {}, FROM[rule.of] ?? '')))),
-    shows.allows.length > 0 && el('p', {}, 'If none of them includes it, it depends on the mode of the agent.'),
-    shows.removed.some((rule) => rule.startsWith('Read')) && el('p', {}, 'Files inside this folder are different: the agent always reads them without asking you.')),
+    shows.allows.length > 0 && el('p', {}, 'If none of them includes it, it depends on the mode of the agent.')),
+    shows.removed.some((rule) => /^Read\b/.test(rule)) && el('div', { class: 'msg w' }, el('p', {}, 'Without a rule that blocks it or asks you first, the agent reads any file inside this folder without asking you.')),
     loosens && one.whys.map((why) => el('div', { class: 'msg b' }, el('p', {}, `${why}. Cela does not know what that file allows.`))),
     el('section', { class: 'pan file' }, el('h2', {}, adds ? 'Lines that will be added to settings.json' : 'Lines that will be removed from settings.json', el('small', {}, `In the list "${wanted.list}" (${LISTS.find(([name]) => name === wanted.list)[1]}). The rest of the file does not change`)),
       el('pre', {}, el('span', { class: 'cm' }, shows.before.map((rule) => line(rule))),
@@ -281,7 +306,7 @@ export function offer(page, type) {
   const { names } = open[0].set;
   const them = names.length > 1 ? ['these commands', 'them'] : ['this command', 'it'];
   return el('div', { class: 'msg w', role: 'status' },
-    el('p', {}, el('b', {}, 'Block ', codes(names), ' for the agent?'), ` This is your first ${type.name} connection. The agent can now use Cela for that, so it does not need ${them[0]} any more. It can still run ${them[1]} in `, and(open.map(({ one }) => el('b', {}, one.name))), '.'),
+    el('p', {}, el('b', {}, 'Block ', codes(names), ' for the agent?'), ` This is your first ${type.name} connection. The agent can now use Cela for that, so it does not need ${them[0]} any more. It may still be able to run ${them[1]} in `, and(open.map(({ one }) => el('b', {}, one.name))), '.'),
     el('div', { class: 'tools' },
       open.map(({ one, set }) => el('button', { class: 'main', click: () => ask(page, one, { list: 'deny', programs: set.programs }, set) }, `Block in ${one.name}`)),
       el('button', { class: 'link', click: () => { page.at.added = false; page.draw(); } }, 'Not now')));
