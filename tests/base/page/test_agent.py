@@ -127,6 +127,12 @@ class WhatItShows(ARepository):
         both = self.shown("devops", "azure", "azure")["sets"]
         self.assertEqual([x["types"] for x in both], [["azure", "devops"], []])
 
+    def test_the_mode_of_each_file_is_shown(self) -> None:
+        mode = json.dumps({"permissions": {"defaultMode": "bypassPermissions"}})
+        self.write(mode, self.file.with_name("settings.local.json"))
+        wanted = [{"mode": "bypassPermissions", "of": "local"}]
+        self.assertEqual(self.shown()["modes"], wanted)
+
     def test_a_repository_that_went_away_says_so(self) -> None:
         self.file.unlink()
         self.file.parent.rmdir()
@@ -153,8 +159,7 @@ class WhetherItIsBlocked(ARepository):
         for rules in (
             ["Bash", "PowerShell"],
             ["Bash(*)", "PowerShell(*)"],
-            ["Bash(az:*)", "powershell(AZ *)".replace("powershell", "PowerShell")]
-            + ["Bash(az.cmd:*)"],
+            ["Bash(az:*)", "PowerShell(AZ *)", "Bash(az.cmd:*)"],
             ["Bash(az*)", "PowerShell(az*)", "Bash(az.cmd *)"],
         ):
             with self.subTest(rules):
@@ -169,6 +174,9 @@ class WhetherItIsBlocked(ARepository):
             "Bash(* az *)",
             "Bash(azcopy *)",
             "Read(az *)",
+            "bash(az *)",
+            "powershell(az *)",
+            "powershell",
         ):
             with self.subTest(rule):
                 self.deny(rule)
@@ -206,7 +214,7 @@ class WhatItChanges(ARepository):
         self.file.unlink()
         self.file.parent.rmdir()
         self.save(programs=list(agent.OWN))
-        self.assertEqual(len(json.loads(self.text())["permissions"]["deny"]), 8)
+        self.assertEqual(len(json.loads(self.text())["permissions"]["deny"]), 16)
 
     def test_a_command_of_the_owners_goes_to_the_list_they_chose(self) -> None:
         self.save(command=" git push ", list="ask")
@@ -233,13 +241,34 @@ class WhatItChanges(ARepository):
     def test_a_removal_shows_what_would_then_run_without_a_question(self) -> None:
         local = self.file.with_name("settings.local.json")
         rules = ["Bash(az group list)", "Bash(azcopy *)", "PowerShell(az group list)"]
+        rules += ["Read(**)", "mcp__db"]
         self.write(json.dumps({"permissions": {"allow": rules}}), local)
         shown = self.change(rules=["Bash(az *)"])
         self.assertEqual(
             shown["allows"], [{"text": "Bash(az group list)", "of": "local"}]
         )
-        self.write(json.dumps({"permissions": {"allow": ["Bash"]}}), local)
-        self.assertEqual(self.change(rules=["Bash(az *)"])["allows"][0]["text"], "Bash")
+        for which, held, lets in (
+            ("deny", "Bash(az *)", "Bash"),
+            ("deny", "Bash(az *)", "Bash(*)"),
+            ("deny", "Bash(az *)", "Bash(a*)"),
+            ("deny", "Bash(az *)", "Bash(az.cmd *)"),
+            ("deny", "Bash(az *)", "Bash(* --help)"),
+            ("deny", "PowerShell(az *)", "PowerShell(AZ:*)"),
+            ("ask", "Bash(git push *)", "Bash(git*)"),
+            ("deny", "Bash(* push *)", "Bash(git *)"),
+            ("deny", "Bash", "Bash(rm *)"),
+            ("deny", "Read(**/.env)", "Read(**)"),
+            ("deny", "mcp__db__drop", "mcp__db"),
+        ):
+            with self.subTest(held=held, lets=lets):
+                self.write(json.dumps({"permissions": {which: [held]}}))
+                self.write(json.dumps({"permissions": {"allow": [lets]}}), local)
+                [shown] = self.change(rules=[held], list=which)["allows"]
+                self.assertEqual(shown["text"], lets)
+        # What only takes a right away has nothing to tell.
+        self.write(json.dumps({"permissions": {"allow": ["Bash(a *)", "Bash"]}}))
+        shown = self.change(rules=["Bash(a *)"], list="allow")
+        self.assertEqual(shown["allows"], [])
 
     def test_a_file_changed_meanwhile_is_left_as_it_is(self) -> None:
         mark = self.change(programs=SSH)["mark"]
@@ -261,6 +290,10 @@ class WhatItChanges(ARepository):
             '{"permissions": []}',
             '{"permissions": {"deny": "Bash"}}',
             '{"permissions": {"deny": [1]}}',
+            '{"permissions": {"defaultMode": "never"}}',
+            '{"permissions": {"defaultMode": 7}}',
+            '{"permissions": {"additionalDirectories": "x"}}',
+            '{"permissions": {"additionalDirectories": [5]}}',
             '// a note\n{"permissions": {}}',
         ):
             with self.subTest(text):

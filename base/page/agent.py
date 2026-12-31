@@ -22,8 +22,22 @@ from base.systems import systems
 from base.text import one_line
 
 LISTS = ("deny", "ask", "allow")
-# What is only the owner's in Cela.
-OWN = ("cela page", "cela sign-in", "cela update", "cela back")
+# The harness passes over a whole file that has another one.
+MODES = (
+    "default",
+    "manual",
+    "acceptEdits",
+    "plan",
+    "auto",
+    "dontAsk",
+    "bypassPermissions",
+)
+# What is only the owner's in Cela, by both of its programs.
+OWN = tuple(
+    f"{program} {word}"
+    for word in ("page", "sign-in", "update", "back")
+    for program in ("cela.exe", "cela.cmd")
+)
 _SHELLS = {"Bash": "Git Bash", "PowerShell": "PowerShell"}
 _SHELL_RULE = re.compile(r"(Bash|PowerShell)\((.*)\)", re.DOTALL)
 # What a rule means something else by.
@@ -211,7 +225,7 @@ def _asked_in(given: dict[str, Any], there: list[str]) -> list[str]:
         known = {*(x.programs for x in systems().values() if x.programs), OWN}
         if not isinstance(programs, list) or tuple(programs) not in known:
             raise AgentError("no type of system has those programs")
-        wanted = [rule for program in programs for rule in _rules_of(program)]
+        wanted = _rules_of(programs)
     else:
         text = command.strip() if isinstance(command, str) else ""
         if not _COMMAND.fullmatch(text) or text.endswith(":"):
@@ -238,16 +252,24 @@ def _asked_out(given: dict[str, Any], there: list[str]) -> list[str]:
     return rules
 
 
-def _rules_of(program: str) -> list[str]:
-    """Returns the rules that refuse a program, by the name of its file.
+def _rules_of(programs: Iterable[str]) -> list[str]:
+    """Returns the rules that refuse some programs, by the names of their files.
 
     In PowerShell the name alone is enough. In Git Bash the name with its ending is
     another command. Both shells always, since rules only for Git Bash may take the
     other one away from the agent.
     """
-    name, dot, _ = program.partition(".")
-    rules = [f"{shell}({name} *)" for shell in _SHELLS]
-    return [*rules, f"Bash({program} *)"] if dot else rules
+    rules: dict[str, None] = {}
+    for program in programs:
+        rules |= {f"{shell}({_name(program)} *)": None for shell in _SHELLS}
+        rules[f"Bash({program} *)"] = None
+    return list(rules)
+
+
+def _name(program: str) -> str:
+    """Returns how a program is usually called: `ssh` for `ssh.exe`."""
+    file, space, word = program.partition(" ")
+    return file.partition(".")[0] + space + word
 
 
 def _plain(rule: str) -> str:
@@ -258,11 +280,12 @@ def _plain(rule: str) -> str:
 def _refuses(rule: str, wanted: str) -> bool:
     """Whether a rule refuses all that the wanted one would. In doubt, it does not."""
     shell, _, command = wanted.removesuffix(" *)").partition("(")
+    tool, begins, of = _plain(rule).partition("(")
     if shell == "PowerShell":
-        rule, command = rule.lower(), command.lower()
-        shell = shell.lower()
-    wide = {shell, f"{shell}(*)", f"{shell}({command} *)", f"{shell}({command}*)"}
-    return _plain(rule) in wide
+        of, command = of.lower(), command.lower()
+    # The name of the tool counts only as the harness writes it.
+    wide = ("*)", f"{command} *)", f"{command}*)")
+    return tool == shell and (not begins or of in wide)
 
 
 def _sets(connected: Iterable[str]) -> dict[tuple[str, ...], list[str]]:
@@ -282,6 +305,7 @@ def _repository(
     value = own.value
     # Each only counted or named: what they hold may be a secret.
     env, hooks = value.get("env"), value.get("hooks")
+    modes = [(x.value.get("permissions", {}).get("defaultMode"), x.of) for x in read]
     more = value.get("permissions", {}).get("additionalDirectories")
     return {
         "folder": str(folder),
@@ -293,7 +317,8 @@ def _repository(
         "rules": {name: _rows(read, name) for name in LISTS},
         "variables": [one_line(x) for x in env] if isinstance(env, dict) else [],
         "hooks": [one_line(x) for x in hooks] if isinstance(hooks, dict) else [],
-        "folders": len(more) if isinstance(more, list) else 0,
+        "folders": len(more or []),
+        "modes": [{"mode": mode, "of": of} for mode, of in modes if mode],
     }
 
 
@@ -301,7 +326,7 @@ def _set(
     programs: tuple[str, ...], kinds: list[str], read: list[Settings]
 ) -> dict[str, Any]:
     """Returns whether a set of programs is refused, by the text of the rules."""
-    wanted = [rule for program in programs for rule in _rules_of(program)]
+    wanted = _rules_of(programs)
     refused = [rule for file in read for rule in file.rules("deny")]
     missing = [x for x in wanted if not any(_refuses(rule, x) for rule in refused)]
     state = "blocked" if not missing else "part"
@@ -311,7 +336,7 @@ def _set(
         state = "unknown"
     return {
         "programs": programs,
-        "names": [program.partition(".")[0] for program in programs],
+        "names": list(dict.fromkeys(_name(program) for program in programs)),
         "types": kinds,
         "state": state,
         "missing": missing if state == "part" else [],
@@ -345,21 +370,37 @@ def _shown(text: str, file: Settings) -> str:
 
 
 def _let_through(read: list[Settings], removed: list[str]) -> list[dict[str, str]]:
-    """Returns the rules that let run without a question what begins as these do."""
-    begin = {_beginning(rule) for rule in removed}
-    tools = {tool for tool, _ in begin}
+    """Returns the rules that may let run without a question what these held back.
+
+    What a rule covers is for the harness to say. Here only those that are clearly of
+    something else are left out: another tool, or a command of another program.
+    """
     return [
         {"text": _shown(rule, file), "of": file.of}
         for file in read
         for rule in file.rules("allow")
-        if _beginning(rule) in begin or (rule in tools or rule[:-3] in tools)
+        if any(_may_meet(rule, each) for each in removed)
     ]
 
 
-def _beginning(rule: str) -> tuple[str, str]:
-    """Returns a rule's tool and the first word of what it is of."""
+def _may_meet(one: str, other: str) -> bool:
+    (tool, word, whole), (its_tool, its_word, its_whole) = map(_beginning, (one, other))
+    if tool != its_tool:
+        return False
+    if tool not in _SHELLS:
+        return True
+    if whole and its_whole:
+        return word == its_word
+    return word.startswith(its_word) or its_word.startswith(word)
+
+
+def _beginning(rule: str) -> tuple[str, str, bool]:
+    """Returns a rule's tool, the first word of its command, and if that is whole."""
     tool, _, of = _plain(rule).removesuffix(")").partition("(")
-    return tool, (of.split() or [""])[0].lower().partition(".")[0]
+    if tool.startswith("mcp__"):
+        return "mcp", "", False
+    word, wild, _ = (of.split() or ["*"])[0].lower().partition("*")
+    return tool, word.partition(".")[0], not wild
 
 
 def _files(folders: Folders, folder: Path) -> list[Settings]:
@@ -414,6 +455,11 @@ def _value(data: bytes) -> dict[str, Any]:
         rules = permissions.get(name, [])
         if not isinstance(rules, list) or not all(isinstance(x, str) for x in rules):
             raise ValueError(f"{name} is not a list of texts")
+    if permissions.get("defaultMode", MODES[0]) not in MODES:
+        raise ValueError("its defaultMode is not one that Cela knows")
+    more = permissions.get("additionalDirectories", [])
+    if not isinstance(more, list) or not all(isinstance(x, str) for x in more):
+        raise ValueError("additionalDirectories is not a list of texts")
     return value
 
 

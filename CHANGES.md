@@ -4,7 +4,7 @@ What each published version brings, the newest first. The page shows it before a
 
 ## Next
 
-- **Agent, a new section of the page**: name the folder of a repository, and it shows what the agent may do there by itself, as its `.claude/settings.json` says: what is blocked, what it asks you, and what runs without asking. It says whether the agent can go round Cela with a program such as `az`, `sqlcmd` or `ssh`, for the types of system that you have connections of, and a button blocks it. You add and remove any other permission there too. You see each change before it is saved, nothing else of the file changes, and the commit is yours. It is for Claude Code and the Claude agent of VS Code.
+- **Agent, a new section of the page**: name the folder of a repository, and it shows what the agent may do there by itself, as its `.claude/settings.json` says: what is blocked, what it asks you, and what runs without asking. It says whether the agent can go round Cela with a program such as `az`, `sqlcmd` or `ssh`, for the types of system that you have connections of, and a button blocks it. You add any other command to each list, and remove any rule. You see each change before it is saved, nothing else of the file changes, and the commit is yours. It is for Claude Code and the Claude agent of VS Code.
 - **The first connection of a type offers to block** the programs that reach the same without Cela, in each repository that you named.
 
 ## 0.19.1

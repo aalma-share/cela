@@ -46,9 +46,10 @@ function repository(page, one) {
     one.folders && `${one.folders} extra ${one.folders === 1 ? 'folder' : 'folders'}`,
     one.variables.length && `${one.variables.length === 1 ? 'the variable' : 'the variables'} ${one.variables.join(', ')}`,
     one.hooks.length && `hooks on ${one.hooks.join(', ')}`,
+    ...one.modes.map(({ mode, of }) => `the mode ${mode} (${FROM[of].toLowerCase()})`),
   ].filter(Boolean);
   return [
-    one.whys.map((why) => el('div', { class: 'msg b', role: 'status' }, el('b', {}, `${why}.`), 'Its rules are not here, and Claude Code passes over a file with a mistake, with all that it blocks. Correct it by hand.')),
+    one.whys.map((why) => el('div', { class: 'msg b', role: 'status' }, el('b', {}, `${why}.`), 'So what it blocks is not known, and is not counted here. Put it right by hand.')),
     el('section', { class: 'pan' }, el('h2', {}, 'The programs that go round Cela ', el('small', {}, 'Those that reach the types of system that you have connections of')),
       el('div', { class: 'ag h' }, ['Programs', 'Reach the same as your connections of', 'In this repository', ''].map((name) => el('span', {}, name))),
       one.sets.map((set) => programs(page, one, set))),
@@ -59,7 +60,7 @@ function repository(page, one) {
         one.changes && el('button', { click: () => page.go('change', { repository: one, list }) }, 'Add')),
       rules(page, one)),
     also.length > 0 && el('div', { class: 'strip' }, el('div', {}, el('small', {}, 'Also in the file, only shown'), also.join(', '))),
-    el('small', {}, 'Read here: this repository’s file, its local one and yours, which Claude Code and the Claude agent of VS Code go by. A block stops a program called by its name, which is how the agent usually calls it. It does not stop one called by its whole path, nor from a script. A login that can only read is the real protection.'),
+    el('small', {}, 'Read here: this repository’s file, its local one and yours, which Claude Code and the Claude agent of VS Code go by. A block stops a program called by its name, which is how the agent usually calls it. It does not stop one called by its whole path, nor from a script. If another setting of a file has a value that is wrong, Claude Code passes over the whole file, and says so when it opens. A login that can only read is the real protection.'),
     el('div', {}, el('button', { class: 'link', click: () => page.act(async () => {
       await post('repository', { folder: one.folder, forget: true });
       await page.read();
@@ -76,7 +77,7 @@ function programs(page, one, set) {
     part: () => [chip('warn', 'bad', 'Only in part'), el('small', { class: 'why' }, 'Missing: ', missing(set.missing))],
     unknown: () => chip('off', 'off', 'Not known'),
   };
-  const block = set.state === 'open' || set.state === 'part';
+  const block = set.state !== 'blocked';
   return el('div', { class: `ag ${isOpen(set) ? 'look' : ''}` },
     el('span', {}, codes(set.names)),
     el('span', { class: 'chips' }, set.types.length ? set.types.map((id) => el('span', { class: 'of' }, picture(id), typeOf(state, id).name, ' ', el('small', {}, count(state, id)))) : 'What is only yours in Cela'),
@@ -122,8 +123,8 @@ function change(page) {
     page.message(),
     set && el('div', { class: 'msg' }, el('p', {}, 'The agent will not run ', codes(set.names), ' by itself, in PowerShell nor in Git Bash.', set.types.length > 0 && [' It goes on reaching your connections of ', and(set.types.map((id) => typeOf(state, id).name)), ' with ', el('code', {}, 'cela ask'), '.'])),
     set?.types.length > 0 && el('div', { class: 'msg w' }, el('p', {}, 'This is for all that they reach, also what has no connection in Cela yet. Your own terminal does not change.')),
-    !adds && wanted.list === 'deny' && el('div', { class: 'msg w' }, el('p', {}, 'The agent will no longer be stopped by this. It will ask you, unless another rule blocks it or lets it run.')),
-    shows.allows.length > 0 && el('div', { class: 'msg b' }, el('p', {}, 'These rules let run without a question what begins the same way:'), shows.allows.map((rule) => el('div', {}, el('code', {}, rule.text), ' ', el('small', {}, FROM[rule.of])))),
+    !adds && wanted.list !== 'allow' && el('div', { class: 'msg w' }, el('p', {}, wanted.list === 'deny' ? 'The agent will no longer be stopped by this.' : 'The agent will no longer ask you because of this.', ' Whether it asks you then depends on its other rules, on its mode and on what it is: it reads the files of the repository without asking.')),
+    shows.allows.length > 0 && el('div', { class: 'msg b' }, el('p', {}, 'These rules may then let it run without asking you:'), shows.allows.map((rule) => el('div', {}, el('code', {}, rule.text), ' ', el('small', {}, FROM[rule.of])))),
     adds && wanted.list === 'allow' && el('div', { class: 'msg w' }, el('p', {}, 'The agent will run whatever begins like this without asking you, whatever follows it.')),
     el('section', { class: 'pan file' }, el('h2', {}, `permissions.${wanted.list} `, el('small', {}, `${shows.added.length || shows.removed.length} ${shows.added.length + shows.removed.length === 1 ? 'rule' : 'rules'} ${adds ? 'more, none less' : 'less, none more'}. The rest of the file stays as it is`)),
       el('pre', {}, el('span', { class: 'cm' }, shows.before.map((rule) => line(rule))),
@@ -152,7 +153,7 @@ const naming = (page) => box(page, 'Add a repository', 'Cela only reads it, unti
     page.go('agent', { folder: page.now().agent.repositories.at(-1)?.folder });
   }));
 
-const asking = (page) => box(page, 'Add a permission', ['In ', el('code', {}, page.at.repository.file), '. You will see the change before it is saved.'], [
+const asking = (page) => box(page, 'Add a command', ['In ', el('code', {}, page.at.repository.file), '. You will see the change before it is saved.'], [
   el('label', {}, 'Command', el('input', { type: 'text', name: 'command', placeholder: 'git push', autocomplete: 'off', spellcheck: 'false' }), el('small', {}, 'What it begins with. It is for whatever follows, in PowerShell and in Git Bash.')),
   el('label', {}, 'What the agent does', el('select', { name: 'list' }, LISTS.map(([name, title]) => el('option', { value: name, selected: name === page.at.list }, title)))),
 ], 'See the change', (fields) => {

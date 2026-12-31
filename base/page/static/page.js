@@ -220,7 +220,7 @@ function condition(connection) {
 // What is said at the top of a view
 
 function message(says = said) {
-  return says && el('div', { class: `msg ${says.kind ?? ''}`, role: 'status' }, el('b', {}, says.text), says.more && el('pre', {}, says.more));
+  return says && el('div', { class: `msg said ${says.kind ?? ''}`, role: 'status' }, el('b', {}, says.text), says.more && el('pre', {}, says.more));
 }
 
 const mistakes = () => Object.entries(state.mistakes).map(([file, why]) =>
@@ -233,7 +233,7 @@ async function act(does) {
     await does();
   } catch (failure) {
     said = { kind: 'b', text: failure.message };
-    const old = document.querySelector('main > .msg');
+    const old = document.querySelector('main > .said');
     if (old) old.replaceWith(message());
     else $('main').firstElementChild.after(message());
   }
