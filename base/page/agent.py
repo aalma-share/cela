@@ -391,12 +391,18 @@ def _may_meet(one: str, other: str) -> bool:
         return False
     if tool not in _SHELLS:
         return True
-    if tool == "PowerShell" and "-" in word + its_word:
-        # `rm` is another name of Remove-Item, and a rule for one is of both.
+    if tool == "PowerShell" and not {word, its_word} & _no_other_name():
+        # `rm` and `del` are both Remove-Item, and a rule for one is of them all.
         return True
     if whole and its_whole:
         return word == its_word
     return word.startswith(its_word) or its_word.startswith(word)
+
+
+def _no_other_name() -> set[str]:
+    """Returns the programs that PowerShell is known to have no other name for."""
+    programs = [*OWN, *(x for kind in systems().values() for x in kind.programs)]
+    return {x.partition(".")[0].lower() for x in programs if "." in x}
 
 
 def _beginning(rule: str) -> tuple[str, str, bool]:

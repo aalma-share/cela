@@ -261,6 +261,7 @@ class WhatItChanges(ARepository):
             ("deny", "mcp__db__drop", "mcp__db"),
             ("deny", "PowerShell(rm *)", "PowerShell(Remove-Item *)"),
             ("deny", "PowerShell(Remove-Item *)", "PowerShell(rm *)"),
+            ("deny", "PowerShell(del *)", "PowerShell(rm *)"),
             ("deny", "*", "Bash(npm *)"),
             ("deny", "B*", "Bash(npm *)"),
             ("deny", "Bash(run_in_background:true)", "Bash(npm *)"),
@@ -271,6 +272,13 @@ class WhatItChanges(ARepository):
                 self.write(json.dumps({"permissions": {"allow": [lets]}}), local)
                 [shown] = self.change(rules=[held], list=which)["allows"]
                 self.assertEqual(shown["text"], lets)
+        for held, lets in (
+            ("PowerShell(az *)", "PowerShell(cela ask *)"),
+            ("Bash(az *)", "Bash(cela ask *)"),
+        ):
+            self.write(json.dumps({"permissions": {"deny": [held], "allow": [lets]}}))
+            self.write("{}", local)
+            self.assertEqual(self.change(rules=[held])["allows"], [])
         # What only takes a right away has nothing to tell.
         self.write(json.dumps({"permissions": {"allow": ["Bash(a *)", "Bash"]}}))
         shown = self.change(rules=["Bash(a *)"], list="allow")
