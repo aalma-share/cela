@@ -68,9 +68,9 @@ function folder(page, one) {
       head('', 'Command', 'Can the agent run it?', ''),
       commands(page, one, own, [el('span', { class: 'ic', 'aria-hidden': 'true' }, 'C'), el('b', {}, 'Cela')])),
     settings(page, one),
-    el('div', { class: 'note' }, el('b', {}, 'What a block does not stop'), 
+    el('div', { class: 'note' }, el('b', {}, 'What a block does not stop'),
       el('p', {}, 'The agent can still run a blocked program if it uses its full path, such as ', code('C:\\Windows\\System32\\OpenSSH\\ssh.exe'), ', or if a script runs it. In Git Bash it can also write the name in capitals or, for a rule that you added yourself, with its ending, such as ', code('git.exe'), '. A rule about files may not stop a script that opens them. For full protection, give each connection a user that can only read.'),
-      el('p', {}, 'If any other setting in the file has a wrong value, Claude Code ignores the whole file, with its blocks, and says so when it opens. Cela does not check those settings.')),
+      el('p', {}, 'If another setting in the file has a wrong value, Claude Code may ignore the whole file, with its blocks. It says so when it opens. Cela does not check those settings.')),
     el('div', {}, el('button', { class: 'link', click: () => page.act(async () => {
       await post('repository', { folder: one.folder, forget: true });
       await page.read();
@@ -175,19 +175,18 @@ function says(row, name) {
     const shell = row.in.length === 1 && ` in ${row.in[0]}`;
     const begins = row.text.endsWith(' *') ? row.text.slice(0, -2) : null;
     if (row.text === '*') return ['Run any command', shell];
-    if (begins && !begins.includes('*')) return ['Run commands that start with ', code(begins), shell];
     // Such as `run_in_background:true`: it is of how a command is run, and not of its text.
-    if (/^\w+:\S/.test(row.text)) return unsure;
+    if (/^\w+:/.test(row.text)) return unsure;
+    if (begins && !begins.includes('*')) return ['Run commands that start with ', code(begins), shell];
     return [row.text.includes('*') ? 'Run commands like ' : 'Run exactly ', code(row.text.replaceAll('*', '…')), shell];
   }
-  const [, tool, given] = /^([\w-]+)(?:\((.*)\))?$/.exec(row.text) ?? [];
+  const [, tool, of] = /^([\w-]+)(?:\((.*)\))?$/.exec(row.text) ?? [];
   if (!tool) return unsure;
-  const of = given === '*' ? undefined : given;
-  if (of === undefined && (tool === 'Bash' || tool === 'PowerShell')) return [`Run any command in ${tool === 'Bash' ? 'Git Bash' : tool}`];
-  if (of !== undefined && ['Write', 'NotebookEdit', 'Glob', 'Grep'].includes(tool)) return ['Nothing: Claude Code does not follow a rule of files with ', code(tool), ', only with ', codes(['Read', 'Edit'])];
+  if ((of === undefined || of === '*') && (tool === 'Bash' || tool === 'PowerShell')) return [`Run any command in ${tool === 'Bash' ? 'Git Bash' : tool}`];
+  if (of !== undefined && of !== '*' && ['Write', 'Glob', 'Grep'].includes(tool)) return ['Nothing: Claude Code does not follow a rule of files with ', code(tool), ', only with ', codes(['Read', 'Edit'])];
   // An exception to other rules, so what it does is the opposite.
   if (of?.startsWith('!')) return unsure;
-  const does = { Read: 'Read', Edit: 'Change', Write: 'Write' }[tool];
+  const does = { Read: 'Read', Edit: 'Change' }[tool];
   if (!does) return ['Use the tool ', code(row.text)];
   return of === undefined ? [`${does} any file`] : files(row, name === 'deny' && tool === 'Read' ? 'Read or change' : does, of);
 }
@@ -220,7 +219,8 @@ function meaning({ state, at: { repository: one, wanted, of } }) {
   const it = () => (wanted.command ? code(wanted.command.trim()) : of.names ? codes(of.names) : 'a rule');
   const many = of.names?.length > 1;
   const does = () => (of.does ? of.does() : ['Run ', codes(of.names)]);
-  const again = (text) => [el('p', {}, text), el('p', {}, does())];
+  // Words that are not sure come as plain text.
+  const again = (text) => (typeof does() === 'string' ? el('p', {}, 'This rule will be removed. Cela does not describe what it does: see it below as it is written.') : [el('p', {}, text), el('p', {}, does())]);
   if (wanted.rules) {
     return {
       deny: [['Unblock ', it(), ' in ', one.name], again('The agent will be able to do this again, unless another rule blocks it:')],
