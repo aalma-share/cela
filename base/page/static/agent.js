@@ -183,7 +183,7 @@ function says(row, name) {
   const [, tool, of] = /^([\w-]+)(?:\((.*)\))?$/.exec(row.text) ?? [];
   if (!tool) return unsure;
   if ((of === undefined || of === '*') && (tool === 'Bash' || tool === 'PowerShell')) return [`Run any command in ${tool === 'Bash' ? 'Git Bash' : tool}`];
-  if (of !== undefined && of !== '*' && ['Write', 'Glob', 'Grep'].includes(tool)) return ['Nothing: Claude Code does not follow a rule of files with ', code(tool), ', only with ', codes(['Read', 'Edit'])];
+  if (of !== undefined && of !== '*' && ['Write', 'NotebookEdit', 'Glob', 'Grep'].includes(tool)) return ['Nothing: Claude Code does not follow a rule of files with ', code(tool), ', only with ', codes(['Read', 'Edit'])];
   // An exception to other rules, so what it does is the opposite.
   if (of?.startsWith('!')) return unsure;
   const does = { Read: 'Read', Edit: 'Change' }[tool];
