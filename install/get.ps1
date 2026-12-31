@@ -12,9 +12,9 @@
     $ErrorActionPreference = 'Stop'
     # Without it, what comes is slowed down by the bar that shows how it goes.
     $ProgressPreference = 'SilentlyContinue'
-    $version = '0.19.1'
+    $version = '0.19.2'
     $address = 'https://raw.githubusercontent.com/aalma-share/cela/main'
-    $fingerprint = '5616868a7409ef2ad8398525aaf0e158cf9725e2ae3469483e4630954ec8b429'
+    $fingerprint = 'cf195b208126d62f37de6249e42897519f02460f7dbfc4ba5028e5bdb51005bc'
     $program = Join-Path $env:USERPROFILE 'cela\program'
     $isFirst = -not (Test-Path -LiteralPath (Join-Path $program 'in-use'))
     $place = Join-Path ([IO.Path]::GetTempPath()) "cela-$([guid]::NewGuid().ToString('N'))"
