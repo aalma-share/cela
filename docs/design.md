@@ -125,7 +125,7 @@ Everything is in `C:\Users\<owner>\cela`:
 
 ```
 cela/
-  program/0.19.2/          the version in use and the one before
+  program/0.19.3/          the version in use and the one before
   drivers/<name>/<version>-<list>/
   config/app.toml          whose systems these are, which the page shows
   config/agents.toml       the repositories that the view Agent shows

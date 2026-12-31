@@ -2,7 +2,7 @@
 
 What each published version brings, the newest first. The page shows it before an update. What comes next is written under `## Next`.
 
-## Next
+## 0.19.3
 
 - **Agent shows the whole file**: **See the file**, beside its path, opens the repository's `settings.json` as it is on the disk, only to read it. It says too which folder to add: only the one where you open the agent.
 
